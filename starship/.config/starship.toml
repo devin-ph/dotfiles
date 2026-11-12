@@ -1,0 +1,107 @@
+"$schema" = "https://starship.rs/config-schema.json"
+
+# Two lines, no decoration.
+#   top-left:     where am I          (directory, git)
+#   top-right:    what is active /    (ssh, venv, jobs, how long the last
+#                 what just ran        command took)
+#   bottom-left:  the prompt character
+#   bottom-right: the exit code of the last command, only when it failed
+#
+# ANSI colour names only: every colour is taken from the terminal palette, so
+# the prompt changes with the wallust theme and nothing here is a fixed value.
+# Glyphs are written as \u escapes and need a Nerd Font (kitty ships one).
+
+add_newline = true
+format = """
+$directory$git_branch$git_state$git_status\
+$fill\
+($username$hostname  )$python$jobs$cmd_duration\
+$line_break$character"""
+right_format = "$status"
+
+[fill]
+symbol = " "
+
+# --- top-left: location -----------------------------------------------------
+
+# Inside a repository the path before the repo is dimmed and the repo root is
+# bold, so the eye lands on the project name.
+[directory]
+truncation_length = 5
+truncate_to_repo = false
+style = "blue"
+before_repo_root_style = "bright-black"
+repo_root_style = "bold bright-blue"
+read_only = " "
+read_only_style = "red"
+
+[git_branch]
+symbol = " "
+style = "purple"
+format = " [$symbol$branch]($style) "
+
+[git_state]
+style = "bold yellow"
+format = "[$state( $progress_current/$progress_total)]($style) "
+
+[git_status]
+format = "($ahead_behind$conflicted$staged$modified$renamed$deleted$untracked$stashed)"
+ahead = "[⇡$count](cyan) "
+behind = "[⇣$count](cyan) "
+diverged = "[⇡$ahead_count⇣$behind_count](cyan) "
+conflicted = "[=$count](bold red) "
+staged = "[+$count](green) "
+modified = "[!$count](yellow) "
+renamed = "[»$count](yellow) "
+deleted = "[✘$count](red) "
+untracked = "[?$count](bright-black) "
+stashed = "[*$count](bright-black) "
+
+# --- top-right: context, then the last command's duration -------------------
+
+[username]
+format = "[$user]($style)"
+style_user = "bright-black"
+style_root = "bold red"
+
+[hostname]
+ssh_only = true
+format = "[@$hostname]($style)"
+style = "bright-black"
+
+# Only an active virtualenv, never the interpreter version.
+[python]
+symbol = " "
+style = "bright-green"
+format = "([$symbol$virtualenv]($style)  )"
+detect_extensions = []
+detect_files = []
+detect_folders = []
+
+[jobs]
+symbol = " "
+style = "cyan"
+number_threshold = 1
+format = "[$symbol$number]($style)  "
+
+[cmd_duration]
+min_time = 2000
+style = "yellow"
+format = "[ $duration]($style)"
+
+# --- bottom ------------------------------------------------------------------
+
+[character]
+success_symbol = "[❯](green)"
+error_symbol = "[❯](red)"
+
+# Bottom-right, on the same line as the prompt character.
+[status]
+disabled = false
+style = "red"
+symbol = "✘"
+not_executable_symbol = "✘"
+not_found_symbol = "✘"
+sigint_symbol = "✘"
+signal_symbol = "✘"
+format = "[$symbol $status( $signal_name)]($style)"

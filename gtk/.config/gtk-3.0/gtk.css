@@ -1,0 +1,40 @@
+/* GTK3 rules on top of the Wallust theme (adw-gtk3-dark plus the wallpaper palette, see
+   ~/.config/theme/tools/install-gtk-theme). No colours are defined here: every @name below is a
+   named colour the theme imports from theme-generated/gtk-colors.css. GTK3 reads this file once
+   per app, but reloads the theme when its name changes, which is how running apps follow a
+   wallpaper change. */
+
+/* Text on the accent is the palette's on-accent colour (adw-gtk3 draws it white). */
+button.suggested-action,
+button.suggested-action:hover,
+button.suggested-action:active,
+button.suggested-action:checked {
+    color: @accent_fg_color;
+    background-color: @accent_bg_color;
+}
+
+button.suggested-action:hover {
+    background-image: image(alpha(@accent_fg_color, 0.08));
+}
+
+button.suggested-action:active,
+button.suggested-action:checked {
+    background-image: image(alpha(@accent_fg_color, 0.16));
+}
+
+/* Selected rows and list views: the accent, with on-accent text. */
+treeview:selected,
+treeview:selected:focus,
+list row:selected {
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+}
+
+scale slider:hover {
+    background-color: @accent_bright;
+}
+
+/* Entry focus ring */
+entry:focus {
+    border-color: @border_active;
+}

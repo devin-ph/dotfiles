@@ -1,0 +1,26 @@
+/* GTK4 and libadwaita: the wallpaper palette as named colours (read when an app starts; GTK4
+   has no way to reload it while running). Plain GTK4 apps also get adw-gtk3-dark's libadwaita
+   look through the Wallust theme (settings.ini). */
+@import url("../theme-generated/gtk-colors.css");
+
+/* libadwaita can take the accent from the desktop's accent setting; use the palette's. */
+:root {
+    --accent-bg-color: @accent_bg_color;
+    --accent-fg-color: @accent_fg_color;
+}
+
+/* Selected rows and list views: the accent, with on-accent text. */
+listview row:selected,
+list row:selected {
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+}
+
+scale slider:hover {
+    background-color: @accent_bright;
+}
+
+/* Focus indicators */
+*:focus {
+    outline-color: @border_active;
+}

@@ -1,0 +1,6 @@
+neovim
+git                 # lazy.nvim fetches plugins
+ripgrep
+fd
+tree-sitter-cli
+wl-clipboard

@@ -1,0 +1,26 @@
+-- Nerd Font glyphs, by name. Written as \u{...} escapes so the files stay plain text
+-- (the glyphs live in Unicode's private use area and render through Symbols Nerd Font Mono).
+return {
+  fold_open = "\u{f078}",
+  fold_closed = "\u{f054}",
+  prompt = "\u{f054}",
+  file = "\u{f15b}",
+  folder = "\u{f07b}",
+  search = "\u{f002}",
+  history = "\u{f1da}",
+  repo = "\u{f401}",
+  plus = "\u{f067}",
+  cog = "\u{f013}",
+  lazy = "\u{f04b2}",
+  quit = "\u{f426}",
+  branch = "\u{e725}",
+  lock = "\u{f023}",
+  server = "\u{f085}",
+  git_delete = "\u{f0da}",
+  headings = { "\u{f0ca1}", "\u{f0ca3}", "\u{f0ca5}", "\u{f0ca7}", "\u{f0ca9}", "\u{f0cab}" },
+  unchecked = "\u{f0131}",
+  checked = "\u{f0c52}",
+  todo = "\u{f0954}",
+  image = "\u{f0976}",
+  link = "\u{f0339}",
+}

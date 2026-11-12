@@ -1,0 +1,6 @@
+# Style for this config (stylua runs on save via conform).
+column_width = 120
+indent_type = "Spaces"
+indent_width = 2
+quote_style = "AutoPreferDouble"
+collapse_simple_statement = "Always"

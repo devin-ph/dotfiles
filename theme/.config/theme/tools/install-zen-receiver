@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Install the Zen theme receiver and chrome stylesheet into a Zen profile (ADR-0007).
+
+  install-zen-receiver [--profile DIR]
+
+Without --profile it uses the profile Zen starts with: the Default= of the first install in
+~/.config/zen/installs.ini (else the Default=1 profile of profiles.ini).
+
+It writes, all of which Zen reads when it next starts (nothing changes in a running Zen):
+  extensions/zen-theme-receiver@desktop-theme.invalid.xpi
+      the receiver (built from ~/.config/theme/zen-receiver/), an unsigned extension with a
+      privileged experiment API. Zen installs it at startup from the profile's extensions dir.
+  user.js
+      the preferences it needs, in a block of its own (other lines are kept):
+        xpinstall.signatures.required = false      install an unsigned extension
+        extensions.experiments.enabled = true      let it use an experiment API
+        extensions.autoDisableScopes = 14          do not disable an extension dropped into
+                                                   the profile dir (scope 1) until approved
+        toolkit.legacyUserProfileCustomizations.stylesheets = true    load userChrome.css
+  chrome/userChrome.css
+      @imports $XDG_CONFIG_HOME/theme-generated/zen-colors.css (accent, selection, URL bar;
+      read on launch), in a block of its own at the top (other rules are kept).
+
+Re-running it is safe: it only replaces what it wrote.
+"""
+import argparse
+import configparser
+import io
+import os
+from pathlib import Path
+import sys
+import tempfile
+import zipfile
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or HOME / '.config')
+ZEN = HOME / '.config' / 'zen'
+SOURCE = CONFIG / 'theme' / 'zen-receiver'
+SOURCE_FILES = ('manifest.json', 'schema.json', 'api.js')
+ADDON_ID = 'zen-theme-receiver@desktop-theme.invalid'
+COLOURS = CONFIG / 'theme-generated' / 'zen-colors.css'
+BEGIN = '// >>> desktop theme: Zen receiver (~/.config/theme/tools/install-zen-receiver)'
+END = '// <<< desktop theme: Zen receiver'
+CSS_BEGIN = '/* >>> desktop theme: palette colours (~/.config/theme/tools/install-zen-receiver) */'
+CSS_END = '/* <<< desktop theme */'
+PREFS = (
+    ('xpinstall.signatures.required', 'false'),
+    ('extensions.experiments.enabled', 'true'),
+    ('extensions.autoDisableScopes', '14'),
+    ('toolkit.legacyUserProfileCustomizations.stylesheets', 'true'),
+)
+
+
+def default_profile():
+    for name in ('installs.ini', 'profiles.ini'):
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.optionxform = str
+        if not parser.read(ZEN / name):
+            continue
+        for section in parser.sections():
+            entry = parser[section]
+            if name == 'installs.ini' and entry.get('Default'):
+                return ZEN / entry['Default']
+            if name == 'profiles.ini' and entry.get('Default') == '1' and entry.get('Path'):
+                path = Path(entry['Path'])
+                return ZEN / path if entry.get('IsRelative', '1') == '1' else path
+    raise SystemExit(f'no Zen profile found in {ZEN}; pass --profile')
+
+
+def xpi():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for name in SOURCE_FILES:
+            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, (SOURCE / name).read_bytes(), zipfile.ZIP_DEFLATED)
+    return buffer.getvalue()
+
+
+def write(path, data, mode=0o644):
+    """Atomic replacement: a running Zen keeps reading the file it opened."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix='.theme-', dir=path.parent)
+    try:
+        with os.fdopen(descriptor, 'wb') as handle:
+            handle.write(data)
+        os.chmod(temporary, mode)
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def without_block(text, begin, end):
+    lines, inside = [], False
+    for line in text.splitlines():
+        if line.strip() == begin:
+            inside = True
+        elif inside and line.strip() == end:
+            inside = False
+        elif not inside:
+            lines.append(line)
+    return lines
+
+
+def user_js(text):
+    block = [BEGIN, *(f'user_pref("{name}", {value});' for name, value in PREFS), END]
+    rest = without_block(text, BEGIN, END)
+    while rest and not rest[-1].strip():
+        rest.pop()
+    return '\n'.join([*rest, *([''] if rest else []), *block]) + '\n'
+
+
+def user_chrome(text):
+    block = [CSS_BEGIN, f'@import url("{COLOURS.as_uri()}");', CSS_END]
+    rest = without_block(text, CSS_BEGIN, CSS_END)
+    # @import must come first; only an @charset may precede it.
+    head = [rest.pop(0)] if rest and rest[0].lstrip().lower().startswith('@charset') else []
+    while rest and not rest[0].strip():
+        rest.pop(0)
+    return '\n'.join([*head, *block, *([''] if rest else []), *rest]) + '\n'
+
+
+def read(path):
+    try:
+        return path.read_text()
+    except FileNotFoundError:
+        return ''
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('--profile', type=Path, help='Zen profile directory')
+    args = parser.parse_args()
+    profile = args.profile or default_profile()
+    if not profile.is_dir():
+        raise SystemExit(f'{profile} is not a Zen profile directory')
+    write(profile / 'extensions' / f'{ADDON_ID}.xpi', xpi())
+    write(profile / 'user.js', user_js(read(profile / 'user.js')).encode())
+    write(profile / 'chrome' / 'userChrome.css', user_chrome(read(profile / 'chrome' / 'userChrome.css')).encode())
+    print(f'Installed the Zen theme receiver into {profile}')
+    if (profile / 'lock').is_symlink():
+        print('Zen may be running on this profile: it takes effect when Zen next starts.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

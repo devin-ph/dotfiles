@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Install the desktop's icon and cursor themes user-locally: Papirus, papirus-folders, Bibata.
+
+  install-icons-and-cursor [--cursor-only] [--icons-dir DIR] [--bin-dir DIR] [--archives DIR]
+
+Every download is a pinned upstream release, checked against its sha256 before anything is
+unpacked (no package, no sudo):
+
+  Papirus-Dark (and Papirus, whose icons it links to)  -> $XDG_DATA_HOME/icons
+  papirus-folders (the folder-colour switcher)          -> ~/.local/bin/papirus-folders
+  Bibata-Modern-Classic (the one cursor, 24 px)         -> $XDG_DATA_HOME/icons
+  default/index.theme inheriting Bibata-Modern-Classic  -> $XDG_DATA_HOME/icons
+
+The "default" cursor theme is what X11 apps fall back to when nothing names a theme.
+
+theme-update picks the Papirus folder colour nearest the accent in its post phase (the
+"Folder icons" consumer). After installing Papirus this applies the colour last picked
+(theme-generated/papirus-folder), if any, so a reinstall keeps it.
+
+--cursor-only installs only the Bibata-Modern-Classic directory, not the "default" theme
+(the login screen, ticket 11, reuses it:
+`sudo install-icons-and-cursor --cursor-only --icons-dir /usr/share/icons`).
+--archives DIR takes the archives from DIR (same file names as below) instead of downloading.
+
+Re-running it is safe: it skips what is already installed at the pinned version and never
+replaces a theme it did not install.
+"""
+import argparse
+import hashlib
+import io
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+PAPIRUS_VERSION = '20260801'
+PAPIRUS = {
+    'name': 'Papirus',
+    'file': f'papirus-icon-theme-{PAPIRUS_VERSION}.tar.gz',
+    'url': ('https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/archive/refs/tags/'
+            f'{PAPIRUS_VERSION}.tar.gz'),
+    # Same archive as Arch's papirus-icon-theme 20260801 (its sha512 matches).
+    'sha256': '646f622e9e7e9e65eef9d0ab58999d4920ddb33d98e6a75232627cfe3bd508f9',
+    'prefix': f'papirus-icon-theme-{PAPIRUS_VERSION}/',
+    # Always dark (ADR-0002): Papirus-Light is left out. Papirus-Dark links most of its icons
+    # (every places/ folder icon among them) to ../Papirus, so both are needed.
+    'themes': ('Papirus', 'Papirus-Dark'),
+}
+FOLDERS_VERSION = 'v1.14.0'
+FOLDERS = {
+    'name': 'papirus-folders',
+    'file': f'papirus-folders-{FOLDERS_VERSION}.tar.gz',
+    'url': ('https://github.com/PapirusDevelopmentTeam/papirus-folders/archive/refs/tags/'
+            f'{FOLDERS_VERSION}.tar.gz'),
+    # Its contents equal the signed git tag the AUR package builds from.
+    'sha256': '658723db46638ad988ef91ed7d28e9941b528418f7c83d51fe17cdf4985e6dd2',
+    'member': f'papirus-folders-{FOLDERS_VERSION[1:]}/papirus-folders',
+}
+BIBATA_VERSION = 'v2.0.7'
+CURSOR_THEME = 'Bibata-Modern-Classic'
+BIBATA = {
+    'name': CURSOR_THEME,
+    'file': f'{CURSOR_THEME}-{BIBATA_VERSION}.tar.xz',
+    'url': f'https://github.com/ful1e5/Bibata_Cursor/releases/download/{BIBATA_VERSION}/{CURSOR_THEME}.tar.xz',
+    # Same files as Bibata-Modern-Classic/ in the release's Bibata.tar.xz, whose sha256 the AUR
+    # package bibata-cursor-theme-bin pins.
+    'sha256': '7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8',
+    'prefix': '',
+    'themes': (CURSOR_THEME,),
+}
+MARKER = '.installed-by-theme'
+DEFAULT_CURSOR = f"""[Icon Theme]
+Name=Default
+Comment=The desktop cursor (~/.config/theme/tools/install-icons-and-cursor; do not edit)
+Inherits={CURSOR_THEME}
+"""
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or HOME / '.config')
+DATA = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local/share')
+FOLDER_COLOUR = CONFIG / 'theme-generated' / 'papirus-folder'
+
+
+def stamp(spec):
+    return f'{spec["name"]} {spec["url"]} {spec["sha256"]}\n'
+
+
+def installed(directory, spec):
+    try:
+        return (directory / MARKER).read_text() == stamp(spec)
+    except OSError:
+        return False
+
+
+def ours(directory):
+    return not (directory.exists() or directory.is_symlink()) or (directory / MARKER).is_file()
+
+
+def archive(spec, archives):
+    """The verified archive bytes: from --archives, else downloaded."""
+    if archives is not None:
+        data = (archives / spec['file']).read_bytes()
+    else:
+        with urllib.request.urlopen(spec['url'], timeout=120) as response:
+            data = response.read()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != spec['sha256']:
+        raise SystemExit(f'{spec["file"]} has sha256 {digest}, expected {spec["sha256"]}; not installing it')
+    return data
+
+
+def replace_dir(staged, target):
+    """Swap a staged directory into place; an old copy is removed only after the swap."""
+    old = None
+    if target.is_symlink() or target.exists():
+        old = target.with_name(f'.{target.name}.old-{os.getpid()}')
+        os.rename(target, old)
+    os.rename(staged, target)
+    if old is not None:
+        if old.is_symlink() or not old.is_dir():
+            old.unlink()
+        else:
+            shutil.rmtree(old)
+
+
+def install_themes(spec, icons, archives):
+    """Unpack the spec's theme dirs side by side (Papirus-Dark links into ../Papirus)."""
+    targets = [icons / name for name in spec['themes']]
+    if all(installed(t, spec) for t in targets):
+        return f'{", ".join(spec["themes"])} already installed in {icons}'
+    for target in targets:
+        if not ours(target):
+            raise SystemExit(f'{target} exists and was not installed by this tool; not replacing it')
+    data = archive(spec, archives)
+    icons.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f'.{spec["name"]}-', dir=icons))
+    try:
+        prefix = spec['prefix']
+        wanted = tuple(prefix + name for name in spec['themes'])
+        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+            members = []
+            for member in tar.getmembers():
+                if member.name.rstrip('/') in wanted or member.name.startswith(tuple(w + '/' for w in wanted)):
+                    member.name = member.name[len(prefix):]
+                    members.append(member)
+            if not members:
+                raise SystemExit(f'{spec["file"]} has none of {", ".join(spec["themes"])}')
+            tar.extractall(staging, members=members, filter='data')
+        for name in spec['themes']:
+            if not (staging / name / 'index.theme').is_file():
+                raise SystemExit(f'{spec["file"]} has no {name}/index.theme')
+            (staging / name / MARKER).write_text(stamp(spec))
+            (staging / name).chmod(0o755)
+        for name in spec['themes']:
+            replace_dir(staging / name, icons / name)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    for name in spec['themes']:
+        if (icons / name / 'icon-theme.cache').exists() or 'Papirus' in name:
+            subprocess.run(['gtk-update-icon-cache', '-q', '-f', str(icons / name)], check=False)
+    return f'{", ".join(spec["themes"])} {spec["url"].rsplit("/", 1)[-1]} installed in {icons}'
+
+
+def install_folders(bin_dir, archives):
+    target = bin_dir / 'papirus-folders'
+    data = None
+    with contextlib_suppress():
+        data = archive(FOLDERS, archives)
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        script = tar.extractfile(FOLDERS['member']).read()
+    if target.is_file() and target.read_bytes() == script:
+        return f'papirus-folders {FOLDERS_VERSION} already installed in {bin_dir}'
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(prefix='.papirus-folders-', dir=bin_dir, delete=False)
+    with handle:
+        handle.write(script)
+    os.chmod(handle.name, 0o755)
+    os.replace(handle.name, target)
+    return f'papirus-folders {FOLDERS_VERSION} installed in {bin_dir}'
+
+
+class contextlib_suppress:
+    """Let SystemExit through, nothing else to catch: a readable name for the block above."""
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def install_default_cursor(icons):
+    target = icons / 'default' / 'index.theme'
+    if target.is_file() and target.read_text() == DEFAULT_CURSOR:
+        return
+    if (target.exists() or target.is_symlink()) and 'install-icons-and-cursor' not in target.read_text():
+        raise SystemExit(f'{target} exists and was not installed by this tool; not replacing it')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(DEFAULT_CURSOR)
+
+
+def apply_folder_colour(icons, bin_dir):
+    """Re-apply the folder colour theme-update last picked (a fresh Papirus is blue)."""
+    try:
+        colour = FOLDER_COLOUR.read_text().strip()
+    except OSError:
+        return None
+    result = subprocess.run([str(bin_dir / 'papirus-folders'), '-o', '-t', str(icons / 'Papirus'), '-C', colour],
+                            capture_output=True, text=True, env={**os.environ, 'DISABLE_UPDATE_ICON_CACHE': '1'})
+    if result.returncode:
+        print(f'papirus-folders -C {colour} failed: {result.stdout}{result.stderr}', file=sys.stderr)
+        return None
+    for name in PAPIRUS['themes']:
+        subprocess.run(['gtk-update-icon-cache', '-q', '-f', str(icons / name)], check=False)
+    return colour
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--cursor-only', action='store_true', help='install only the cursor theme')
+    parser.add_argument('--icons-dir', type=Path, default=DATA / 'icons')
+    parser.add_argument('--bin-dir', type=Path, default=HOME / '.local/bin')
+    parser.add_argument('--archives', type=Path, help='read the pinned archives from this dir')
+    args = parser.parse_args()
+    print(install_themes(BIBATA, args.icons_dir, args.archives))
+    if args.cursor_only:
+        return 0
+    install_default_cursor(args.icons_dir)
+    print(f'default cursor theme -> {CURSOR_THEME}')
+    print(install_themes(PAPIRUS, args.icons_dir, args.archives))
+    print(install_folders(args.bin_dir, args.archives))
+    colour = apply_folder_colour(args.icons_dir, args.bin_dir)
+    if colour:
+        print(f'folder colour {colour} applied')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

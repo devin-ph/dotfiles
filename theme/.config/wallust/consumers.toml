@@ -1,0 +1,237 @@
+# Consumer manifest (ADR-0004). theme-update reads this file; it has no consumer list of its own.
+# Adding or removing a consumer is one edit here (plus its template in ~/.config/wallust/semantic-templates/).
+#
+# Each [[consumer]]:
+#   name       display name, used in warnings ("<name> template unavailable ...", "<name> reload failed")
+#   template   file name in wallust/semantic-templates/, expanded with ${role} values; a list for a
+#              consumer built from several files (Kvantum). semantic.env, glass.env and palette.json
+#              are the pipeline's own outputs (palette interpreter, glass policy, palette output),
+#              not templates; so is papirus-folder, the name of the Papirus folder colour nearest
+#              the accent by OKLab ΔE, and login-screen.json, the lock screen's roles and blur from
+#              the palette output plus the wallpaper's path, size and mtime (the login screen's inputs).
+#   targets    where the built file goes, relative to $XDG_CONFIG_HOME. A plain string, or a table:
+#                path   the destination
+#                when   only write it if this config dir exists (the app is set up)
+#                write  "atomic" (default: temp file + rename, rolled back on failure)
+#                       "betterdiscord": in-place write (BetterDiscord's watcher misses renames), also
+#                                        enables the theme in BetterDiscord/data/stable/themes.json
+#                       "kvantum-generation": publish an immutable Wallust-<sha256> generation under
+#                                        path and point the stable name Wallust at it, after the wallpaper
+#                                        change and outside rollback; a failure is only a warning
+#   required   true: an invalid build fails the theme request. false: the consumer is dropped with a
+#              warning and keeps its previous theme; a reload of it that raises is only a warning
+#              (a required one's rolls the activation back).
+#   validator  lua | toml | ini | css | rasi | kvantum | json | none (none: non-empty, no unexpanded
+#              ${...}/{{...}} tokens; every kind also runs those checks)
+#   phase      when it changes along the transition clock (spec: Activation order, ADR-0003). Nothing is
+#              committed before the wallpaper transition starts (the clock start); then
+#                animate    committed and told at the clock start, or once awww img has returned
+#                           if the image started before that (follows the clock itself)
+#                on-launch  committed at the clock start, never told (read on next launch)
+#                midpoint   committed and told at clock start + 450 ms
+#                post       after the transition (+1.1 s), in a detached job that never delays the
+#                           request; outside rollback, a failure is only a warning
+#              A failure after the clock start rolls back animate, on-launch and midpoint commits and
+#              the wallpaper, and tells again whoever was already told.
+#   reload     how it is told to change: an argv list ("$UID" expands to the user id) or a builtin:
+#                "hyprland"  live, never a config reload, and only inside a Hyprland session:
+#                            hyprctl eval runs hypr/theme.lua's apply() on the committed file, which
+#                            sets borders, shadow and blur and holds the border fade to the rest of
+#                            the transition clock
+#                "spotify"   spicetify refresh --no-restart when spicetify's current_theme is "text",
+#                            then spotify-live-reload if spotify is running
+#                "gtk-theme" running GTK3 apps reload their theme when the desktop's gtk-theme
+#                            changes: switch it between Wallust and Wallust-alt (the same theme,
+#                            installed by theme/tools/install-gtk-theme). Only when one of them is
+#                            set; a theme of the user's own choice is left alone
+#                "lxqt-portal" restart the LXQt file-dialog portal (it loads Kvantum once) when
+#                            it runs and has no dialog open; restarts are at least 3 s apart (systemd's
+#                            start limit), a superseded post phase leaves it to the newer one, and a
+#                            refused restart is reset and started again, never left failed
+#                "papirus-folders" give the user's Papirus copy's folder icons the colour in the
+#                            committed file (papirus-folders), unless they already show it,
+#                            then refresh the icon caches in a detached process
+#                "login-screen" stage the login screen for the root-owned sync (ADR-0006): the
+#                            wallpaper blurred like hyprlock's background and the lock screen's
+#                            colours in $XDG_STATE_HOME/theme/sddm/, then their checksum, which the
+#                            system path unit (theme/tools/install-login-screen) watches. Unchanged
+#                            staging is not rewritten
+#                "zen"       ask each running Zen's theme receiver ($XDG_RUNTIME_DIR/zen-theme/
+#                            *.sock, theme/tools/install-zen-receiver) to apply palette.json: it
+#                            sets Zen's workspace gradient, fading along the rest of the clock.
+#                            No socket, or nobody listening, is a silent skip
+#              Omitted: the consumer watches its file or reads it on launch.
+#              The consumers of a phase are told all at once (one thread each: process check, then
+#              reload), so a slow one delays neither the others nor the next commit; the log lists
+#              them in manifest order. Only consumers whose content actually changed are told
+#              (theme-update --reload-only reloads every consumer).
+#   process    only reload if a process with exactly this name runs for the user (pgrep -x)
+
+# The palette output: every role, the glass policy and the transition clock
+# {start (epoch ms), duration_ms, bezier}. The UI host animates along its clock (file watch); the
+# Zen receiver and the login-screen staging (11) read only this.
+[[consumer]]
+name = "Palette output"
+template = "palette.json"
+targets = ["theme-generated/palette.json"]
+required = true
+validator = "json"
+phase = "animate"
+
+# The semantic palette and glass policy as env files, for scripts and inspection. No consumer reads
+# them; the UI host reads palette.json.
+[[consumer]]
+name = "Semantic palette"
+template = "semantic.env"
+targets = ["theme-generated/semantic.env"]
+required = true
+validator = "none"
+phase = "animate"
+
+[[consumer]]
+name = "Glass policy"
+template = "glass.env"
+targets = ["theme-generated/glass.env"]
+required = true
+validator = "none"
+phase = "animate"
+
+# Window borders, shadow and blur (hypr/theme.lua reads it at config load and on each live change).
+[[consumer]]
+name = "Hyprland"
+template = "hyprland-colors.lua"
+targets = ["theme-generated/hyprland-colors.lua"]
+required = true
+validator = "lua"
+phase = "animate"
+reload = "hyprland"
+
+[[consumer]]
+name = "kitty"
+template = "kitty-colors.conf"
+targets = ["theme-generated/kitty-colors.conf"]
+required = true
+validator = "none"
+phase = "midpoint"
+reload = ["pkill", "-u", "$UID", "-x", "-USR1", "kitty"]
+process = "kitty"
+
+[[consumer]]
+name = "Yazi"
+template = "yazi-theme.toml"
+targets = ["theme-generated/yazi-theme.toml",
+           { path = "yazi/theme.toml", when = "yazi" }]
+required = false
+validator = "toml"
+phase = "midpoint"
+reload = ["ya", "emit-to", "0", "app:theme"]
+process = "yazi"
+
+# Spotify's layout: the fork of the Spicetify "text" theme's user.css. It has no reload of its
+# own: it is committed in the same phase as the colours, whose reload compiles both. After
+# editing only the template, run theme-update --generate-only, then theme-update --reload-only.
+[[consumer]]
+name = "Spotify layout"
+template = "spotify-text.css"
+targets = ["theme-generated/spotify-text.css",
+           { path = "spicetify/Themes/text/user.css", when = "spicetify" }]
+required = false
+validator = "css"
+phase = "midpoint"
+
+[[consumer]]
+name = "Spotify"
+template = "spotify-text.ini"
+targets = ["theme-generated/spotify-text.ini",
+           { path = "spicetify/Themes/text/color.ini", when = "spicetify" }]
+required = false
+validator = "ini"
+phase = "midpoint"
+reload = "spotify"
+
+# Neovim re-reads the file on FocusGained and :ThemeReload.
+[[consumer]]
+name = "Neovim"
+template = "neovim-colors.lua"
+targets = ["theme-generated/neovim-colors.lua"]
+required = false
+validator = "lua"
+phase = "midpoint"
+
+# BetterDiscord watches its theme file.
+[[consumer]]
+name = "BetterDiscord"
+template = "discord.theme.css"
+targets = ["theme-generated/discord.theme.css",
+           { path = "BetterDiscord/themes/wallust.theme.css", when = "BetterDiscord", write = "betterdiscord" }]
+required = false
+validator = "css"
+phase = "midpoint"
+
+[[consumer]]
+name = "Hyprlock"
+template = "hyprlock-colors.conf"
+targets = ["theme-generated/hyprlock-colors.conf"]
+required = true
+validator = "none"
+phase = "on-launch"
+
+# Zen (ADR-0007). Both follow live through the theme receiver: its chrome (accent, selection, URL
+# bar) is this file, re-registered as a user sheet when told; its workspace gradient is read from
+# palette.json; the file carries the gradient's inputs too, so it changes whenever the gradient does.
+[[consumer]]
+name = "Zen"
+template = "zen-colors.css"
+targets = ["theme-generated/zen-colors.css"]
+required = false
+validator = "css"
+phase = "midpoint"
+reload = "zen"
+
+# GTK and libadwaita named colours. GTK3 reads them through the Wallust theme (adw-gtk3-dark
+# underneath) and is refreshed at the midpoint; GTK4 and libadwaita read them on launch through
+# ~/.config/gtk-4.0/gtk.css (a toolkit limit).
+[[consumer]]
+name = "GTK"
+template = "gtk-colors.css"
+targets = ["theme-generated/gtk-colors.css"]
+required = true
+validator = "css"
+phase = "midpoint"
+reload = "gtk-theme"
+
+# All Qt apps (QT_STYLE_OVERRIDE=kvantum) and the LXQt file-dialog portal read the stable theme
+# name Wallust, a link to the newest generation; Qt apps pick it up on launch.
+[[consumer]]
+name = "Kvantum"
+template = ["lxqt-wallust.svg", "lxqt-wallust.kvconfig"]
+targets = [{ path = "Kvantum", write = "kvantum-generation" }]
+required = false
+validator = "kvantum"
+phase = "post"
+reload = "lxqt-portal"
+
+# Folder icons in file managers and file dialogs (Papirus-Dark, installed by
+# theme/tools/install-icons-and-cursor): the Papirus folder colour nearest the accent. The file
+# only changes when that nearest colour does, so papirus-folders only runs then.
+[[consumer]]
+name = "Folder icons"
+template = "papirus-folder"
+targets = ["theme-generated/papirus-folder"]
+required = false
+validator = "none"
+phase = "post"
+reload = "papirus-folders"
+
+# The login screen (SDDM, ADR-0006): the greeter shows the last activated wallpaper, blurred like
+# the lock screen, with its clock, date and password layout and colours (theme/login-screen/).
+# The post phase stages it in user state; a root-owned path unit validates it and publishes it
+# where the greeter reads it (theme/tools/install-login-screen, once, with sudo).
+[[consumer]]
+name = "Login screen"
+template = "login-screen.json"
+targets = ["theme-generated/login-screen.json"]
+required = false
+validator = "json"
+phase = "post"
+reload = "login-screen"

@@ -1,0 +1,19 @@
+{
+  "manifest_version": 2,
+  "name": "Desktop theme receiver",
+  "description": "Animates Zen's workspace gradient and chrome colours to the desktop palette (~/.config/theme, ADR-0007).",
+  "version": "1.1.0",
+  "browser_specific_settings": {
+    "gecko": { "id": "zen-theme-receiver@desktop-theme.invalid" }
+  },
+  "experiment_apis": {
+    "desktopTheme": {
+      "schema": "schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "events": ["startup"],
+        "script": "api.js"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Quickshell is the single UI host; the lock screen stays hyprlock
+
+Bar, OSD, notifications/control centre, launcher, wallpaper picker and audio mixer move into Quickshell so they share one palette, one animation engine and one transition clock, replacing Waybar, SwayNC, Rofi and the themed pavucontrol. The lock screen is the explicit exception: it is security-critical, hyprlock is mature, and a shell crash must never be able to weaken it; it only follows the semantic palette and glass policy.
+
+## Consequences
+
+- Each replaced app is removed only after its Quickshell replacement is verified; Rofi and pavucontrol stay installed as fallbacks.

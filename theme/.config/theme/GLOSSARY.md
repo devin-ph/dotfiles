@@ -1,0 +1,91 @@
+# Desktop Theme System
+
+The system that derives one coherent look for the whole Hyprland desktop from the current wallpaper, and carries every themed surface from the old look to the new one as a single, seamless change.
+
+## Language
+
+### Colour
+
+**Wallpaper**:
+The image the user has chosen as the desktop background; the sole input from which a theme is derived.
+_Avoid_: background (that word is a role), image
+
+**Raw palette**:
+The colours extracted from the wallpaper by Wallust, before any interpretation. Never shown to a consumer.
+_Avoid_: wallust colours, colour16, scheme
+
+**Semantic palette**:
+The complete set of roles derived from one raw palette, with its readability guarantees already met.
+_Avoid_: theme, colorscheme, colours
+
+**Role**:
+A named colour with a single meaning in the semantic palette, such as `background`, `surface`, `accent`, `selection` or `error`.
+_Avoid_: token, variable, colour slot
+
+**On-role**:
+The role meant for content drawn on top of another role, such as `on_accent` or `on_selection`, chosen so that pairing is always readable.
+_Avoid_: foreground-of, text colour, contrast colour
+
+**Status role**:
+A role that carries state rather than identity (`error`, `warning`, `success`, `info`). Its hue is anchored to the meaning and only tinted by the wallpaper, so a status never looks like the accent.
+_Avoid_: state colour, alert colour
+
+**Glass policy**:
+The translucency and blur levels derived alongside the semantic palette for glass surfaces.
+_Avoid_: opacity settings, transparency
+
+### Change
+
+**Theme request**:
+One ask to apply a wallpaper and its derived theme to the desktop.
+_Avoid_: update, run, job
+
+**Superseded request**:
+A theme request that a newer theme request replaced before it became visible. It is dropped, never applied.
+_Avoid_: cancelled, stale
+
+**Preview**:
+A fully built and validated theme for a wallpaper that is never shown on the desktop.
+_Avoid_: dry run, test build
+
+**Activation**:
+The moment a built theme becomes the desktop's visible theme, from the start of the wallpaper transition to the last consumer changing.
+_Avoid_: apply, deploy, reload
+
+**Transition clock**:
+The shared start time, duration and easing curve of one activation. Every animating consumer follows it.
+_Avoid_: animation timer, fade
+
+**Phase**:
+When a consumer changes during an activation: **animate** (interpolates along the transition clock), **midpoint** (switches at once near the visual middle), **post** (slow work after the transition), **on-launch** (picks up the theme the next time it starts).
+_Avoid_: stage, step, priority
+
+**Rollback**:
+Returning every consumer to the previous theme when an activation cannot complete.
+_Avoid_: undo, revert
+
+**Generation**:
+An immutable, published copy of the theme for a consumer that must not change under a running reader (Kvantum, the login screen).
+_Avoid_: version, snapshot (that word means a backup)
+
+### Desktop
+
+**Consumer**:
+Any application or surface that displays the semantic palette, declared once with its phase and how it is told to change.
+_Avoid_: target, app, client, integration
+
+**UI host**:
+The single shell process (Quickshell) that draws the bar, OSD, notifications, launcher, wallpaper picker and audio mixer, so they share one palette and one animation engine.
+_Avoid_: bar, shell, widgets
+
+**Glass surface**:
+A translucent, blurred panel of the UI host whose tint and translucency follow the semantic palette and glass policy.
+_Avoid_: island, card, popup background
+
+**Login screen**:
+The greeter shown before the session starts (SDDM). It shows the last activated wallpaper and semantic palette.
+_Avoid_: greeter theme, display manager
+
+**Lock screen**:
+The screen that hides the running session (hyprlock). Deliberately not part of the UI host.
+_Avoid_: lockscreen widget, session lock UI

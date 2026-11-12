@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# First-run steps for the theme that are not symlinks. Each one is safe to re-run.
+set -euo pipefail
+tools=$HOME/.config/theme/tools
+
+"$tools/install-gtk-theme"          # adw-gtk3-dark + the Wallust GTK theme, user-locally
+"$tools/install-icons-and-cursor"   # Papirus icons, Bibata cursor, papirus-folders
+
+if [[ -d $HOME/.config/zen ]]; then
+    "$tools/install-zen-receiver" || echo "theme: start Zen once, close it, then: ./install theme"
+fi
+
+# A first palette, from one of the sample wallpapers.
+if [[ ! -s $HOME/.local/state/theme/current-wallpaper ]]; then
+    wallpaper=$(find "$HOME/Pictures/Wallpapers" -maxdepth 1 -name '*.jpg' | sort | head -1)
+    if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+        "$HOME/.local/bin/theme-update" "$wallpaper"
+    else
+        echo "theme: log in to Hyprland, then run: theme-update '$wallpaper'"
+    fi
+fi

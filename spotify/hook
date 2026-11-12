@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Point spicetify at the "text" theme, whose user.css and color.ini theme-update writes from
+# the wallpaper, and patch Spotify with it. Spotify must have been started once.
+set -euo pipefail
+command -v spicetify >/dev/null || { echo "spotify: spicetify not installed, skipped"; exit 0; }
+spicetify config current_theme text color_scheme Spotify \
+    inject_css 1 replace_colors 1 inject_theme_js 1 \
+    spotify_launch_flags "--remote-debugging-port=9222|--remote-allow-origins=http://localhost:9222"
+spicetify backup apply || echo "spotify: start Spotify once, close it, then: spicetify backup apply"

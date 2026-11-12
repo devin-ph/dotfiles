@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Spotify runs under XWayland (--ozone-platform=x11). With the Wayland session variables in its
+# environment its GPU process takes the X display for a Wayland one, segfaults in EGL
+# (wl_proxy_create_wrapper), and after three crashes falls back to slow software drawing.
+# Hide the Wayland session from it.
+exec env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 /usr/bin/spotify-launcher "$@"

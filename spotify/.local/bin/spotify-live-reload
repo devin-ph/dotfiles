@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""
+Trigger a live palette update via Spotify's local CDP endpoint.
+Connects to localhost:9222, locates the main page target, and injects a
+DOM stylesheet cache-buster query parameter (colors.css?v=<timestamp>) via
+Runtime.evaluate, forcing CEF to fetch updated CSS variables without restarting,
+reloading the document, or interrupting audio playback.
+"""
+
+import urllib.request
+import json
+import socket
+import base64
+import sys
+import time
+import os
+
+def main():
+    try:
+        # 1. Query the CDP endpoint for targets
+        req = urllib.request.Request("http://127.0.0.1:9222/json/list")
+        with urllib.request.urlopen(req, timeout=2.0) as response:
+            data = json.loads(response.read().decode('utf-8'))
+    except Exception as e:
+        print(f"CDP endpoint http://127.0.0.1:9222/json/list unavailable: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    # 2. Find the correct Spotify page target deterministically
+    try:
+        url = next(d['webSocketDebuggerUrl'] for d in data if d.get('type') == 'page' and 'index.html' in d.get('url', ''))
+    except StopIteration:
+        try:
+            url = next(d['webSocketDebuggerUrl'] for d in data if d.get('type') == 'page')
+        except StopIteration:
+            sys.exit(1)
+
+    # 3. Extract host, port, and path
+    parts = url.split('/')
+    if len(parts) < 4:
+        sys.exit(1)
+    
+    host_port = parts[2].split(':')
+    if len(host_port) != 2:
+        sys.exit(1)
+        
+    host, port = host_port[0], int(host_port[1])
+    path = '/' + '/'.join(parts[3:])
+
+    # 4. Perform WebSocket handshake (RFC 6455)
+    try:
+        s = socket.create_connection((host, port), timeout=2.0)
+    except Exception:
+        sys.exit(1)
+        
+    key = base64.b64encode(b'spotifyreloadkey').decode('utf-8')
+    handshake = (
+        f"GET {path} HTTP/1.1\r\n"
+        f"Host: {host}:{port}\r\n"
+        f"Upgrade: websocket\r\n"
+        f"Connection: Upgrade\r\n"
+        f"Sec-WebSocket-Key: {key}\r\n"
+        f"Sec-WebSocket-Version: 13\r\n"
+        f"\r\n"
+    )
+    
+    try:
+        s.sendall(handshake.encode('utf-8'))
+        resp = b""
+        while b"\r\n\r\n" not in resp:
+            chunk = s.recv(4096)
+            if not chunk:
+                sys.exit(1)
+            resp += chunk
+        head, pending = resp.split(b"\r\n\r\n", 1)
+        if b" 101 " not in head.split(b"\r\n", 1)[0]:
+            sys.exit(1)
+
+        def send_msg(msg_dict):
+            msg = json.dumps(msg_dict).encode('utf-8')
+            payload_len = len(msg)
+            if payload_len < 126:
+                header = bytearray([0x81, 0x80 | payload_len])
+            elif payload_len <= 65535:
+                header = bytearray([0x81, 0x80 | 126]) + payload_len.to_bytes(2, 'big')
+            else:
+                header = bytearray([0x81, 0x80 | 127]) + payload_len.to_bytes(8, 'big')
+            mask = os.urandom(4)
+            header.extend(mask)
+            for i, b in enumerate(msg):
+                header.append(b ^ mask[i % 4])
+            s.sendall(header)
+
+        deadline = time.monotonic() + 5.0
+
+        def need(count):
+            """Buffer at least `count` bytes of the stream, within the deadline."""
+            nonlocal pending
+            while len(pending) < count:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise socket.timeout()
+                s.settimeout(left)
+                chunk = s.recv(65536)
+                if not chunk:
+                    raise ConnectionError("Spotify closed the CDP connection")
+                pending += chunk
+
+        def read_msg():
+            """The next whole CDP message. Frames are decoded one at a time, so a message is
+            never judged on part of its text or mixed up with the event next to it."""
+            nonlocal pending
+            text = b""
+            while True:
+                need(2)
+                final, opcode = pending[0] & 0x80, pending[0] & 0x0F
+                masked, length, offset = pending[1] & 0x80, pending[1] & 0x7F, 2
+                if length == 126:
+                    need(4)
+                    length, offset = int.from_bytes(pending[2:4], 'big'), 4
+                elif length == 127:
+                    need(10)
+                    length, offset = int.from_bytes(pending[2:10], 'big'), 10
+                if masked:
+                    offset += 4
+                need(offset + length)
+                payload, pending = pending[offset:offset + length], pending[offset + length:]
+                if opcode == 0x8:
+                    raise ConnectionError("Spotify closed the CDP connection")
+                if opcode in (0x0, 0x1, 0x2):
+                    text += payload
+                    if final:
+                        return json.loads(text.decode('utf-8', errors='replace'))
+
+        # 5. Inject DOM Cache-Buster. No domain needs enabling for Runtime.evaluate, and
+        # Runtime.enable would only add an event per execution context to the replies.
+        js_expr = """(() => {
+            const link = document.querySelector('link[href*="colors.css"]');
+            if (!link) { return false; }
+            link.href = `colors.css?v=${Date.now()}`;
+            return true;
+        })()"""
+        send_msg({"id": 2, "method": "Runtime.evaluate", "params": {"expression": js_expr, "returnByValue": True}})
+
+        # 6. Wait for the reply to request 2 (bounded 5-second timeout); anything else on
+        # the socket is an event or another reply and is skipped.
+        try:
+            while True:
+                msg = read_msg()
+                if not isinstance(msg, dict) or msg.get("id") != 2:
+                    continue
+                if "error" in msg:
+                    print(f"CACHE-BUSTER FAILED: {msg['error'].get('message', msg['error'])}", flush=True)
+                    sys.exit(1)
+                result = msg.get("result", {})
+                if "exceptionDetails" in result:
+                    print(f"CACHE-BUSTER FAILED: {result['exceptionDetails'].get('text', 'script exception')}", flush=True)
+                    sys.exit(1)
+                if result.get("result", {}).get("value") is True:
+                    print("CACHE-BUSTER HREF UPDATED", flush=True)
+                    return
+                print("CACHE-BUSTER FAILED: Link element not found", flush=True)
+                sys.exit(1)
+        except socket.timeout:
+            print("Timeout waiting for cache-buster response", flush=True)
+            sys.exit(1)
+
+    except Exception as e:
+        print(f"CDP reload error: {e}", file=sys.stderr)
+        sys.exit(1)
+    finally:
+        # 7. Close cleanly only after completion or timeout
+        s.close()
+
+if __name__ == "__main__":
+    main()

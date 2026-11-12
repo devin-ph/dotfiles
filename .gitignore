@@ -1,0 +1,6 @@
+# Per-machine overrides, never shared (see README: Hardware).
+**/.config/hypr/local.lua
+
+# Python bytecode next to scripts.
+__pycache__/
+*.pyc

@@ -1,0 +1,71 @@
+singleton Theme 1.0 Theme.qml
+singleton Metrics 1.0 Metrics.qml
+Bar 1.0 Bar.qml
+CalendarPopup 1.0 CalendarPopup.qml
+ClockDisplay 1.0 ClockDisplay.qml
+ControlCluster 1.0 ControlCluster.qml
+GlassSurface 1.0 GlassSurface.qml
+Hint 1.0 Hint.qml
+SymbolIcon 1.0 SymbolIcon.qml
+WorkspaceIndicator 1.0 WorkspaceIndicator.qml
+singleton Audio 1.0 Audio.qml
+singleton Brightness 1.0 Brightness.qml
+singleton Battery 1.0 Battery.qml
+ControlButton 1.0 ControlButton.qml
+ControlSlider 1.0 ControlSlider.qml
+ControlsPopup 1.0 ControlsPopup.qml
+UiText 1.0 UiText.qml
+PopupSheet 1.0 PopupSheet.qml
+singleton Media 1.0 Media.qml
+singleton Notifications 1.0 Notifications.qml
+Telemetry 1.0 Telemetry.qml
+singleton Cooling 1.0 Cooling.qml
+ActionRow 1.0 ActionRow.qml
+singleton Power 1.0 Power.qml
+PowerTile 1.0 PowerTile.qml
+PowerView 1.0 PowerView.qml
+PowerWindow 1.0 PowerWindow.qml
+MediaButton 1.0 MediaButton.qml
+singleton Connectivity 1.0 Connectivity.qml
+ConnectivityPopup 1.0 ConnectivityPopup.qml
+BatteryPopup 1.0 BatteryPopup.qml
+singleton Osd 1.0 Osd.qml
+singleton Mixer 1.0 Mixer.qml
+OsdCard 1.0 OsdCard.qml
+OsdWindow 1.0 OsdWindow.qml
+MixerView 1.0 MixerView.qml
+NotificationCard 1.0 NotificationCard.qml
+NotificationCenter 1.0 NotificationCenter.qml
+NotificationPopups 1.0 NotificationPopups.qml
+singleton Launcher 1.0 Launcher.qml
+singleton Picker 1.0 Picker.qml
+SearchField 1.0 SearchField.qml
+LauncherView 1.0 LauncherView.qml
+LauncherWindow 1.0 LauncherWindow.qml
+PickerView 1.0 PickerView.qml
+PickerWindow 1.0 PickerWindow.qml
+ToggleSwitch 1.0 ToggleSwitch.qml
+SegmentedControl 1.0 SegmentedControl.qml
+Card 1.0 Card.qml
+ConnectionTile 1.0 ConnectionTile.qml
+SystemPopup 1.0 SystemPopup.qml
+MetricChart 1.0 MetricChart.qml
+CoverArt 1.0 CoverArt.qml
+ProfileTile 1.0 ProfileTile.qml
+MediaDeck 1.0 MediaDeck.qml
+Equalizer 1.0 Equalizer.qml
+singleton Capture 1.0 Capture.qml
+singleton Annotator 1.0 Annotator.qml
+singleton Pins 1.0 Pins.qml
+Job 1.0 Job.qml
+LabelButton 1.0 LabelButton.qml
+CaptureWindow 1.0 CaptureWindow.qml
+AnnotatorWindow 1.0 AnnotatorWindow.qml
+AnnotatorView 1.0 AnnotatorView.qml
+ColorSpectrum 1.0 ColorSpectrum.qml
+PinWindow 1.0 PinWindow.qml
+ToolGroup 1.0 ToolGroup.qml
+PrimaryButton 1.0 PrimaryButton.qml
+RowDivider 1.0 RowDivider.qml
+ColorSwatch 1.0 ColorSwatch.qml
+AnnotationStroke 1.0 AnnotationStroke.qml

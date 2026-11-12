@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ui-host-toggle launcher|picker - open or close the UI host's app launcher or wallpaper picker
+# (ticket 14; the key binds in hypr/keybinds.lua). Exits 0 once the UI host has toggled it.
+#
+# If the target does not answer, ui-host-call starts the UI host and retries for up to 3 s, at
+# most once per 10 s (shared with ui-host-osd), so a UI host that cannot start never slows every
+# key press. If it still does not answer, it says so in a notification.
+set -uo pipefail
+
+case "${1:-}" in
+    launcher|picker) ;;
+    *) echo "usage: ui-host-toggle launcher|picker" >&2; exit 2 ;;
+esac
+target=$1
+export PATH="$(dirname "$(readlink -f "$0")"):$PATH"
+ui-host-call "$target" toggle && exit 0
+notify-send -u critical "UI host is not responding" "Could not open the $target. Check: quickshell -d" 2>/dev/null
+exit 1

@@ -1,0 +1,159 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import Quickshell
+import Quickshell.Hyprland
+
+PopupWindow {
+    id: root
+    required property PanelWindow panel
+    property string title: ""
+    // A muted line beside the title (e.g. "40%" or the selected date).
+    property string subtitle: ""
+    // The glass surface's width. No margin around it: Hyprland blurs a popup's whole
+    // rectangle, so anything drawn outside the glass (a drop shadow) would show a blurred halo.
+    property real surfaceWidth: Theme.sheetWidth
+    // The corner the sheet grows from as it opens: the side of the island it is attached to.
+    property int origin: Item.Top
+    // The sheet's own colour, which its controls take (Theme.toneFor).
+    property color tone: Theme.palette.primary
+    readonly property int shadowMargin: 0
+    property Component sheetBody
+    // Controls in the heading, before the close button (the control centre's Clear all).
+    property Component headerActions: null
+    property bool acquiredFocus: false
+    property bool hintsRegistered: false
+    readonly property Item keyScope: content
+    readonly property Item backdrop: backdropLayer
+    property Item keyTarget: content
+    readonly property bool hasKeyboardFocus: content.activeFocus
+    readonly property bool grabActive: grab.active
+    signal opened()
+    signal navigationKey(var event)
+    anchor.window: panel
+    anchor.rect.y: panel.height + Theme.gap - shadowMargin
+    visible: false
+    grabFocus: false
+    color: "transparent"
+    implicitWidth: surfaceWidth + shadowMargin * 2
+    implicitHeight: Math.ceil((Theme.inset * 2 + Theme.controlHeight + Theme.headerGap + (body.item ? (body.item as Item).implicitHeight : 0)) / 4) * 4 + shadowMargin * 2
+    function focusContent(): void {
+        // A FocusScope remembers its focused child, even after that child is
+        // hidden. Return navigation to the sheet after committing an editor.
+        const previous = keyTarget;
+        if (previous && previous !== content) previous.focus = false;
+        keyTarget = content;
+        content.forceActiveFocus();
+    }
+    onVisibleChanged: {
+        if (visible !== hintsRegistered) {
+            Theme.visibleSheets = Math.max(0, Theme.visibleSheets + (visible ? 1 : -1));
+            hintsRegistered = visible;
+        }
+        if (visible) {
+            opened();
+            Qt.callLater(() => root.focusContent());
+            enter.restart();
+        } else {
+            acquiredFocus = false;
+            enter.stop();
+        }
+    }
+    // Where the open sheet sits on its screen, so notification popups move aside (Notifications).
+    readonly property var area: visible && panel && panel.screen
+        ? ({screen: panel.screen.name, x: panel.margins.left + anchor.rect.x, width: width}) : null
+    onAreaChanged: Notifications.setSheetArea(root, area)
+    Component.onDestruction: {
+        if (hintsRegistered && Theme) Theme.visibleSheets = Math.max(0, Theme.visibleSheets - 1);
+        if (Notifications) Notifications.setSheetArea(root, null);
+    }
+    function containsItem(item: Item): bool {
+        for (let parent = item; parent; parent = parent.parent) if (parent === content) return true;
+        return false;
+    }
+    // Qt cannot advance the inactive popup window's native focus chain when
+    // a key was delivered to its whitelisted parent. Navigate within this sheet.
+    function advanceFocus(forward: bool): void {
+        const start = keyTarget || content;
+        let candidate = start;
+        for (let steps = 0; steps < 256; ++steps) {
+            candidate = candidate.nextItemInFocusChain(forward);
+            if (!candidate) return;
+            if (containsItem(candidate) && candidate.visible && candidate.enabled && candidate.activeFocusOnTab) {
+                keyTarget = candidate;
+                candidate.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+                return;
+            }
+            if (candidate === start) return;
+        }
+    }
+    Connections {
+        target: content.Window.window
+        function onActiveChanged(): void { if (content.Window.active) root.acquiredFocus = true; }
+        function onActiveFocusItemChanged(): void {
+            const window = content.Window.window;
+            const item = window ? window.activeFocusItem : null;
+            if (root.containsItem(item)) root.keyTarget = item;
+        }
+    }
+    HyprlandFocusGrab {
+        id: grab
+        // Both windows belong to one interaction; the bar routes its keys back
+        // to this sheet when Hyprland focuses the whitelisted parent surface.
+        windows: root.acquiredFocus ? [root, root.panel] : [root]
+        active: root.backingWindowVisible
+        onCleared: root.visible = false
+    }
+    ParallelAnimation {
+        id: enter
+        NumberAnimation { target: surface; property: "opacity"; from: 0; to: 1; duration: Theme.motionPopup; easing.type: Easing.OutCubic }
+        NumberAnimation { target: surface; property: "scale"; from: .97; to: 1; duration: Theme.motionPopup; easing.type: Easing.OutCubic }
+    }
+    GlassSurface {
+        id: surface
+        anchors.fill: parent
+        anchors.margins: root.shadowMargin
+        transformOrigin: root.origin
+        property color sheetTone: root.tone
+        material: "sheet"
+        // A layer behind the content, for sheets that paint their own backdrop (none at present).
+        Item { id: backdropLayer; anchors.fill: parent }
+        FocusScope {
+            id: content
+            anchors.fill: parent; anchors.margins: Theme.inset
+            focus: true
+            Keys.priority: Keys.BeforeItem
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) { root.visible = false; event.accepted = true; }
+                else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) { root.advanceFocus(event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier)); event.accepted = true; }
+                else { event.accepted = false; root.navigationKey(event); }
+            }
+            RowLayout {
+                id: heading
+                width: parent.width; height: Theme.controlHeight; spacing: Theme.gap
+                UiText { text: root.title; role: "title"; color: Theme.palette.bright; Layout.minimumWidth: 0; elide: Text.ElideRight }
+                UiText {
+                    visible: text.length > 0
+                    text: root.subtitle; role: "body"; color: Theme.palette.muted
+                    Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight
+                }
+                Item { visible: !root.subtitle.length; Layout.fillWidth: true }
+                Loader { active: !!root.headerActions; visible: active; sourceComponent: root.headerActions }
+                ControlButton {
+                    Keys.forwardTo: [content]
+                    symbol: "window-close"; category: "ui"
+                    hint: "Close · Escape"; Accessible.name: "Close " + root.title
+                    onClicked: root.visible = false
+                }
+            }
+            Loader {
+                id: body
+                anchors.top: heading.bottom; anchors.topMargin: Theme.headerGap
+                width: parent.width
+                active: root.visible
+                sourceComponent: root.sheetBody
+            }
+        }
+    }
+}

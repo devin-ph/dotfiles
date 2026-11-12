@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Capture
+GenericName=Screenshot
+Comment=Capture a region, a window or the screen
+Keywords=screenshot;screen;capture;chụp;màn hình;
+Icon=camera-photo
+Exec=sh -c "\\$HOME/.local/bin/ui-host-call capture openAfter 300"
+Terminal=false
+Categories=Utility;

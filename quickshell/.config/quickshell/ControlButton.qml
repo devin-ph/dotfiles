@@ -1,0 +1,67 @@
+import QtQuick
+import QtQuick.Controls
+
+Button {
+    id: root
+    property string symbol: ""
+    property string category: "status"
+    property string value: ""
+    property string hint: ""
+    property string hintTitle: ""
+    property bool selected: false
+    // The parent paints one shared highlight behind joined controls (now playing and audio open one sheet).
+    property bool joined: false
+    property color ink: Theme.palette.text
+    // The tint of the selected state (and the ink of a neutral icon while selected).
+    property color accent: Theme.toneFor(root)
+    property string textRole: "body"
+    property bool numericValue: true
+    property bool compact: false
+    property int symbolSize: compact ? Theme.barIconSize : Theme.iconSize
+    property int contentGap: compact ? 6 : Theme.gap
+    property int valueAlignment: compact ? Text.AlignLeft : Text.AlignRight
+    property bool emphasized: false
+    // Fit painted content inside a stable allocation when optical centering matters.
+    property bool fitValue: false
+    property int valueWidth: compact ? 32 : Theme.valueWidth
+    implicitWidth: symbol.length ? (value.length ? symbolSize + valueWidth + contentGap + padding * 2 : (compact ? Theme.barControlHeight : Theme.controlHeight)) : 90
+    implicitHeight: compact ? Theme.barControlHeight : Theme.controlHeight
+    padding: compact ? 4 : 6
+    hoverEnabled: true
+    // Keep pointer activation separate from keyboard navigation focus.
+    focusPolicy: Qt.TabFocus
+    opacity: enabled ? 1 : Theme.disabledOpacity
+    // A neutral icon takes the accent while selected; a status-coloured one keeps its colour.
+    readonly property color shownInk: root.selected && (Qt.colorEqual(ink, Theme.palette.text) || Qt.colorEqual(ink, Theme.palette.muted)) ? accent : ink
+    background: Rectangle {
+        radius: Theme.controlRadius
+        color: root.joined ? "transparent" : root.selected ? Theme.fade(root.accent, Theme.selectedAlpha + (root.down ? .06 : 0))
+            : Theme.fade(Theme.palette.text, root.down ? Theme.pressedAlpha : root.hovered ? Theme.hoverAlpha : 0)
+        border.width: root.visualFocus ? 1.5 : 0
+        border.color: Theme.palette.focus
+        Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+    }
+    contentItem: Item {
+        Row {
+            anchors.centerIn: parent
+            spacing: root.symbol.length && (root.value.length || root.text.length) ? root.contentGap : 0
+            SymbolIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.symbol.length > 0
+                width: root.symbolSize; height: root.symbolSize
+                name: root.symbol; category: root.category; ink: root.shownInk
+                filled: root.selected
+            }
+            UiText {
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.symbol.length ? (root.value.length || root.text.length ? (root.fitValue ? Math.min(root.valueWidth, implicitWidth) : root.valueWidth) : 0) : root.availableWidth
+                text: root.value.length ? root.value : root.text
+                horizontalAlignment: root.symbol.length ? root.valueAlignment : Text.AlignHCenter
+                color: root.shownInk; role: root.textRole
+                numeric: root.value.length > 0 && root.numericValue
+                elide: Text.ElideRight; strong: root.emphasized || root.selected
+            }
+        }
+    }
+    Hint { owner: root; requested: root.hovered && !root.selected && root.hint.length > 0; heading: root.hintTitle; text: root.hint }
+}

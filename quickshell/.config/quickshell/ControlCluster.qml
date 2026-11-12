@@ -1,0 +1,127 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Services.UPower
+
+Item {
+    id: root
+    property string activeView: ""
+    signal requested(string view)
+    function centerFor(view: string): real {
+        const button = view === "notifications" ? notificationsButton : view === "media" ? mediaButton : view === "audio" ? audioButton
+            : view === "connectivity" ? connectivityButton : view === "power" ? powerButton : batteryButton;
+        return button.mapToItem(root, button.width / 2, 0).x;
+    }
+    readonly property real mediaWidth: mediaButton.visible ? mediaButton.width : 0
+    readonly property real mediaOffset: mediaButton.offset
+    // Now playing and audio open the same media & audio sheet, so they light up as one.
+    readonly property bool mediaAudioActive: activeView === "media" || activeView === "audio"
+    readonly property bool mediaAudioHovered: mediaButton.hovered || audioButton.hovered
+    readonly property bool mediaAudioDown: mediaButton.down || audioButton.down
+    implicitWidth: row.implicitWidth
+    height: Theme.barHeight
+    // One highlight spans now playing, the gap between them and audio, so the pair reads as a single control.
+    Rectangle {
+        id: mediaAudioHighlight
+        readonly property real start: row.x + (mediaButton.visible ? mediaButton.x : audioButton.x)
+        x: start
+        y: row.y + audioButton.y
+        width: row.x + audioButton.x + audioButton.width - start
+        height: audioButton.height
+        radius: Theme.controlRadius
+        color: root.mediaAudioActive ? Theme.fade(Theme.palette.toneAudio, Theme.selectedAlpha + (root.mediaAudioDown ? .06 : 0))
+            : Theme.fade(Theme.palette.text, root.mediaAudioDown ? Theme.pressedAlpha : root.mediaAudioHovered ? Theme.hoverAlpha : 0)
+        Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+    }
+    RowLayout {
+        id: row
+        anchors.centerIn: parent
+        height: Theme.barHeight; spacing: Theme.barGap
+        ControlButton {
+            id: notificationsButton
+            accent: Theme.palette.toneNotifications
+            compact: true
+            symbol: Notifications.dnd ? "status/notifications-disabled" : "legacy/preferences-system-notifications"
+            selected: root.activeView === "notifications"
+            ink: Notifications.count > 0 || Notifications.dnd ? Theme.palette.toneNotifications : Theme.palette.muted
+            hint: (Notifications.count === 0 ? "No notifications" : Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications")
+                + (Notifications.dnd ? " · Do not disturb" : "") + "\nRight click: do not disturb"
+            Accessible.name: "Notifications · " + Notifications.count + (Notifications.dnd ? " · Do not disturb" : "")
+            onClicked: root.requested("notifications")
+            // Unread badge: a small dot that pops in with the first notification.
+            Rectangle {
+                width: 6; height: 6; radius: 3
+                x: parent.width - 10; y: 7
+                color: Notifications.dnd ? Theme.palette.muted : Theme.palette.highlight
+                border.width: 1; border.color: Theme.palette.bar
+                scale: Notifications.count > 0 ? 1 : 0
+                visible: scale > 0
+                Behavior on scale { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutQuint } }
+            }
+            MouseArea {
+                anchors.fill: parent; acceptedButtons: Qt.RightButton
+                onClicked: Notifications.setDnd(!Notifications.dnd)
+            }
+        }
+        MediaButton {
+            id: mediaButton
+            selected: root.mediaAudioActive
+            joined: true
+            onClicked: root.requested("media")
+        }
+        ControlButton {
+            id: audioButton
+            accent: Theme.palette.toneAudio
+            compact: true
+            symbol: Audio.outputIcon
+            selected: root.mediaAudioActive
+            joined: true
+            ink: Audio.output.muted ? Theme.palette.muted : Theme.palette.toneAudio
+            hint: Audio.output.available ? "Output volume · " + Audio.output.value : "Audio unavailable"
+            Accessible.name: "Audio · " + Audio.output.value
+            onClicked: root.requested("audio")
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: Audio.output.toggleMute(Audio.output.node)
+                onWheel: event => { Audio.output.step(event.angleDelta.y > 0 ? 5 : event.angleDelta.y < 0 ? -5 : 0); event.accepted = true; }
+            }
+        }
+        ControlButton {
+            id: connectivityButton
+            accent: Theme.palette.toneConnectivity
+            compact: true
+            symbol: Connectivity.icon
+            selected: root.activeView === "connectivity"
+            ink: Connectivity.connected ? Theme.palette.toneConnectivity : Theme.palette.muted
+            hint: Connectivity.connected ? "Connected to " + Connectivity.name : Connectivity.name
+            Accessible.name: "Connections · " + Connectivity.name
+            onClicked: root.requested("connectivity")
+            Rectangle { width: 3; height: 3; radius: 1.5; x: parent.width - 7; y: 5; visible: Connectivity.bluetoothConnected > 0; color: Theme.palette.success }
+        }
+        ControlButton {
+            id: batteryButton
+            accent: ink
+            compact: true
+            fitValue: true
+            // A full battery on the charger needs no number; the icon says it.
+            readonly property bool settled: Battery.available && (Battery.state === UPowerDeviceState.FullyCharged || Battery.state === UPowerDeviceState.PendingCharge)
+            symbol: Battery.icon; value: settled ? "" : Battery.value
+            selected: root.activeView === "battery"
+            ink: Qt.colorEqual(Battery.ink, Theme.palette.text) ? Theme.palette.toneBattery : Battery.ink
+            hint: Battery.status + " · " + Battery.value
+            Accessible.name: "Battery · " + Battery.status + " · " + Battery.value
+            onClicked: root.requested("battery")
+        }
+        ControlButton {
+            id: powerButton
+            accent: Theme.palette.tonePower
+            compact: true
+            symbol: "system-shutdown"; category: "actions"
+            ink: Theme.palette.tonePower
+            selected: root.activeView === "power"
+            hint: "Power"
+            Accessible.name: "Power and cooling"
+            onClicked: root.requested("power")
+        }
+    }
+}

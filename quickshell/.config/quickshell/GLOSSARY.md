@@ -1,0 +1,148 @@
+# UI host (quickshell)
+
+The Quickshell desktop shell: the top bar on each screen and the surfaces it opens (sheets, hints, overlays, OSD, notifications).
+
+## Language
+
+### Bar
+
+**Bar**:
+The strip across the top of each screen, made of three islands.
+_Avoid_: Topbar, panel, waybar
+
+**Island**:
+One of the bar's three glass surfaces: left (metrics and workspaces), centre (clock) and right (control cluster).
+_Avoid_: Module group, section, pill
+
+**Control cluster**:
+The row of status controls in the right island: notifications, now playing, audio, connections, battery and power.
+_Avoid_: Tray, status area
+
+**Workspace indicator**:
+The row of dots in the left island, one per workspace on that screen (solid when it has windows, faint when empty), and the single capsule that slides to the current one.
+_Avoid_: Workspace pills, workspace buttons
+
+**Metric**:
+A system reading shown in the left island as an icon and a percentage: processor, graphics, memory or disk.
+_Avoid_: Stat, sensor, telemetry item
+
+**Metric history**:
+The readings of a metric over the last two minutes, drawn as a chart in the system sheet.
+_Avoid_: Graph data, samples
+
+**Severity**:
+How alarming a reading is: normal, warning or critical. It is the only thing that gives a metric or the battery a status colour.
+_Avoid_: Level, alert state
+
+**Badge**:
+The small dot on the notifications control that says unread notifications exist, without counting them.
+_Avoid_: Counter, indicator
+
+### Surfaces
+
+**Sheet**:
+A glass popup opened from a bar control that takes the pointer grab until dismissed (system, calendar, media & audio, notifications, connections, battery).
+_Avoid_: Popup, dropdown, menu
+
+**System sheet**:
+The sheet a metric opens: one tab per metric with its history chart and details; the disk tab adds usage and read/write throughput.
+_Avoid_: Task manager, stats popup
+
+**Holiday**:
+A Vietnamese public or traditional day (solar, or lunar such as Tết and Trung thu) that the calendar marks and names.
+_Avoid_: Event, special day
+
+**Card**:
+A grouped block inside a sheet, a soft layer above its glass (an audio endpoint, do not disturb, a notification).
+_Avoid_: Panel, box, section
+
+**Tile**:
+A large switch you act on directly: the connection tiles (Wi-Fi, Bluetooth), the performance profile tiles in the battery sheet and the power overlay's switches.
+_Avoid_: Button, toggle card
+
+**Ambient cover**:
+The media deck's backdrop: the current track's artwork, heavily blurred, tinting the card.
+_Avoid_: Background image
+
+**Media deck**:
+The now-playing card at the top of the media & audio sheet: one media player at a time (Spotify, browsers), stepped through with arrows and a dot per player, with the player's track, position, transport and its app's own volume. Both the now-playing button and the audio control open this sheet.
+_Avoid_: Mini player, media widget, media sheet
+
+**Hint**:
+A passive glass label shown after hovering a control. It never takes input, and it is suppressed while any sheet is open.
+_Avoid_: Tooltip, hover over
+
+**Control centre**:
+The notifications view of the controls sheet: the notification history, as one notification stack per app, and do not disturb.
+_Avoid_: Notification panel, notifications sheet
+
+**Notification stack**:
+One app's notifications in the control centre, gathered under its newest one. Collapsed it reads as that one card with the others' edges behind it; touching it expands it into one frame around all of them, and touching anywhere but a notification collapses it again. Only one stack is expanded at a time. Dismissing a collapsed stack dismisses all of it.
+_Avoid_: Group, notification group
+
+**Toast**:
+A notification card shown on its own at the screen edge, outside the control centre. It never sits under a sheet: when a sheet would cover it, it moves aside, and touching it closes that sheet. Only the power overlay holds toasts back.
+_Avoid_: Popup, banner
+
+**OSD**:
+The card at the bottom of the screen that shows a level (volume, brightness) a key just changed.
+_Avoid_: Volume popup, indicator
+
+**Power overlay**:
+The full-screen, blurred surface with the session switches: lock, log out, reboot and power off.
+_Avoid_: Power menu, logout screen, wlogout
+
+**Hold to confirm**:
+The way a destructive switch in the power overlay runs: only after it has been held, while a ring fills around it.
+_Avoid_: Confirmation dialog, double click
+
+### Capture
+
+**Capture**:
+An image of the screen just taken: a region, one window or one screen. It is copied to the clipboard at once and stays temporary until saved.
+_Avoid_: Screenshot file, shot, snap
+
+**Capture overlay**:
+The full-screen surface that freezes the screen while you choose what to capture. Its buttons pick the mode: region (drag a rectangle), window (the window under the pointer is outlined and named, a click takes it) or the whole screen at once.
+_Avoid_: Selector, slurp, region picker
+
+**Annotator**:
+The surface a capture opens in when its toast is clicked: a brush, crop and undo, then copy, save, read text or pin the result.
+_Avoid_: Editor, Satty, markup tool
+
+**Pin**:
+A capture floating above every window until closed. A double-click opens it in the annotator.
+_Avoid_: Sticky, float, overlay image
+
+**Saved capture**:
+A capture kept on purpose in the screenshots folder. Nothing is saved unless asked.
+_Avoid_: Screenshot history, auto-save
+
+### Colour
+
+**Palette role**:
+One of the named colours in the palette output that the wallpaper produces (accent, accent_alt, selection, border_active, the status roles…). The extracted colours are roles too: every distinct colour Wallust found, made readable but otherwise untouched.
+_Avoid_: Theme colour, wal colour
+
+**Presentation colour**:
+A colour the shell derives from palette roles for one purpose: primary for the workspace indicator and anything on or selected outside a module, highlight for noteworthy content (holidays, the badge), focus for keyboard focus, the selection fill for the item in use, and each module's tone. It never adds chroma the roles do not have, and colours are flat: no gradients.
+_Avoid_: Theme colour, custom colour, accent2
+
+**Tone**:
+The colour a module carries everywhere it appears: a metric's icon and chart, a control's icon in the right island, and the sheet it opens (its sliders, switches, tabs and selected tint). Tones are dealt from the most distinct palette colours so that neighbours on the bar never share one; a wallpaper with few colours repeats them further apart. Status colours override a tone while a warning or critical state lasts.
+_Avoid_: Module colour, category colour, hue
+
+### States
+
+**Selected**:
+The one chosen among siblings: a tab, a segment, a date, the control whose sheet is open. Shown as a soft tint of its tone (primary outside a module), with its icon filled.
+_Avoid_: Active, highlighted
+
+**On**:
+A thing that is enabled or running: a switch, a connection tile, today, playback, the current workspace. Shown solid in its tone (primary outside a module).
+_Avoid_: Active, checked
+
+**Hover**:
+The pointer resting on a control. Neutral: it never uses an accent, so colour keeps meaning selected or on.
+_Avoid_: Highlight
+

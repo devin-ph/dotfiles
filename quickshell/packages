@@ -1,0 +1,18 @@
+quickshell
+awww                # wallpaper daemon the bar and picker drive
+wireplumber         # wpctl: volume
+libpulse            # pactl: mixer
+pipewire-pulse
+brightnessctl
+playerctl
+grim                # capture
+wl-clipboard
+imagemagick
+libnotify
+upower              # battery
+networkmanager      # connectivity sheet
+bluez
+bluez-utils
+python
+inter-font
+ttf-jetbrains-mono

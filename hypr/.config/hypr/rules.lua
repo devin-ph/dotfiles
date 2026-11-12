@@ -1,0 +1,91 @@
+--------------
+---- RULES ----
+---------------
+
+hl.window_rule({
+    name  = "fix-xwayland-drags",
+    match = {
+        class      = "^$",
+        title      = "^$",
+        xwayland   = true,
+        float      = true,
+        fullscreen = false,
+        pin        = false,
+    },
+
+    no_focus = true,
+})
+
+hl.window_rule({
+    name  = "move-hyprland-run",
+    match = { class = "hyprland-run" },
+
+    move  = "20 monitor_h-120",
+    float = true,
+})
+
+-- Kitty: native background_opacity handles glass; full buffer opacity is 1.0 for crisp text
+hl.window_rule({
+    name = "kitty-appearance",
+    match = {
+        class = "^kitty$",
+    },
+    opacity = "1.0 override 1.0 override 1.0 override",
+})
+
+-- Discord: BetterDiscord native CSS handles glass; full buffer opacity is 1.0 to prevent double-alpha
+hl.window_rule({
+    name = "discord-glass",
+    match = {
+        class = "^discord$",
+    },
+    opacity = "1.0 override 1.0 override 1.0 override",
+})
+
+-- Spotify: no native alpha, so the whole window is faded by the glass policy (theme.lua)
+do
+    local theme = require("theme")
+    theme.spotify_rule(theme.load())
+end
+
+hl.window_rule({
+    name = "zen-protection",
+    match = {
+        class = "^zen$",
+    },
+    opacity = "1.0 override 1.0 override 1.0 override",
+})
+
+
+-- The UI host's annotator and pins are ordinary windows (class org.quickshell). The annotator
+-- opens floating in the middle at the size Super+Space gives; pins float on every workspace in
+-- the bottom-right corner at the size they ask for (Pins.qml keeps them small).
+hl.window_rule({
+    name  = "annotator-floating",
+    match = { class = "^org\\.quickshell$", title = "^Annotator$" },
+    float = true,
+    center = true,
+    size  = "monitor_w*0.7 monitor_h*0.7",
+})
+hl.window_rule({
+    name  = "pin-floating",
+    match = { class = "^org\\.quickshell$", title = "^Pin [0-9]+$" },
+    float = true,
+    move  = "monitor_w-window_w-16 monitor_h-window_h-16",
+    pin   = true,
+})
+
+hl.layer_rule({ match = { namespace = "^quickshell$" }, blur = true, blur_popups = true, ignore_alpha = 0.2 })
+-- The UI host's OSD (ticket 12): a click-through overlay drawn on the shared glass surface.
+hl.layer_rule({ match = { namespace = "^q0-osd$" }, blur = true, ignore_alpha = 0.2 })
+-- Rofi stays installed as the fallback launcher and picker (ADR-0005; ui-host-toggle).
+-- The UI host's launcher and wallpaper picker (ticket 14): glass cards on a transparent,
+-- full-screen overlay; ignore_alpha keeps the clear backdrop unblurred.
+hl.layer_rule({ match = { namespace = "^q0-launcher$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ match = { namespace = "^q0-picker$" }, blur = true, ignore_alpha = 0.2 })
+-- The UI host's power overlay: blurs the whole screen behind it (no ignore_alpha: its veil is
+-- translucent everywhere).
+hl.layer_rule({ match = { namespace = "^q0-power$" }, blur = true })
+-- The UI host's notification popups (ticket 13): glass cards in an overlay layer. The control
+-- centre is the bar's controls popup, blurred by the bar's blur_popups.
+hl.layer_rule({ match = { namespace = "^q0-notifications$" }, blur = true, ignore_alpha = 0.2 })

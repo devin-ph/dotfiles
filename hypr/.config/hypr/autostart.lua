@@ -5,7 +5,7 @@
 local home = os.getenv("HOME")
 
 hl.on("hyprland.start", function () 
-   hl.exec_cmd(home .. "/.local/bin/awww-daemon & " .. home .. "/.local/bin/wallpaper-restore")
+   hl.exec_cmd("awww-daemon & " .. home .. "/.local/bin/wallpaper-restore")
    hl.exec_cmd("systemctl --user start hyprpolkitagent")
    hl.exec_cmd("easyeffects --gapplication-service")
    hl.exec_cmd("fcitx5 -d")

@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""ueberzugpp stand-in for yazi running inside Neovim's terminal, under kitty.
+
+Neovim's terminal drops kitty's image escapes, so yazi falls back to `ueberzugpp layer` and
+sends it one JSON command per line (add: path + cell rectangle, remove). The real ueberzugpp
+cannot place its overlay on a Lua-configured Hyprland, so this draws the image straight onto
+the kitty window that hosts Neovim (kitten icat --place), shifted by the float's position.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+
+
+def ancestors(pid):
+    while pid > 1:
+        yield pid
+        with open(f'/proc/{pid}/stat') as stat:
+            pid = int(stat.read().rsplit(')', 1)[1].split()[1])
+
+
+def host():
+    """(yazi pid, the tty of the Neovim that hosts it)."""
+    chain = list(ancestors(os.getppid()))
+    for pid in chain:
+        with open(f'/proc/{pid}/comm') as comm:
+            if comm.read().strip() == 'nvim':
+                for fd in (0, 1, 2):
+                    tty = os.readlink(f'/proc/{pid}/fd/{fd}')
+                    if tty.startswith('/dev/pts/'):
+                        return chain[0], tty
+    return chain[0], None
+
+
+def float_origin(yazi_pid):
+    """Top-left screen cell (row, col) of the Neovim window running this yazi."""
+    expr = ('json_encode(map(filter(nvim_list_wins(), {_, w -> '
+            f"getbufvar(winbufnr(w), 'terminal_job_pid', 0) == {yazi_pid}}}), "
+            '{_, w -> nvim_win_get_position(w)}) + [nvim_win_get_position(0)])')
+    try:
+        out = subprocess.run(['nvim', '--server', os.environ['NVIM'], '--remote-expr', expr],
+                             capture_output=True, text=True, timeout=2).stdout
+        row, col = json.loads(out)[0]
+        return row, col
+    except Exception:
+        return 0, 0
+
+
+def main():
+    yazi_pid, tty = host()
+    if tty is None:
+        sys.exit('ueberzugpp shim: no Neovim on a terminal above yazi')
+    out = open(tty, 'wb', buffering=0)
+
+    def clear(*_):
+        out.write(b'\x1b_Ga=d,d=A,q=2\x1b\\')
+
+    def leave(*_):
+        clear()
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, leave)
+    signal.signal(signal.SIGHUP, leave)
+    for line in sys.stdin:
+        try:
+            command = json.loads(line)
+        except ValueError:
+            continue
+        clear()
+        if command.get('action') != 'add':
+            continue
+        row, col = float_origin(yazi_pid)
+        place = '{}x{}@{}x{}'.format(command['max_width'], command['max_height'],
+                                     command['x'] + col, command['y'] + row)
+        with open(tty, 'rb') as tty_in:
+            subprocess.run(['kitten', 'icat', '--stdin=no', '--transfer-mode=file',
+                            '--align=left', '--place', place, command['path']],
+                           stdin=tty_in, stdout=out, stderr=subprocess.DEVNULL)
+    clear()
+
+
+if __name__ == '__main__':
+    main()

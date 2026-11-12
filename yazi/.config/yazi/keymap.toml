@@ -1,0 +1,44 @@
+# Yazi and Neovim share one set of keys. Vim's meaning wins: a key does here what it does in the
+# editor, and yazi's own defaults stay wherever they already agree (hjkl, gg/G, y x p, v, / n N).
+# F1 or Space ? lists every key.
+#
+# The Space layer is the same table as in Neovim (nvim/lua/config/keymaps.lua): shortcuts for
+# things that have no short key of their own. Pressing Space shows the table.
+
+[mgr]
+prepend_keymap = [
+    # - goes up, as in Neovim, where - opens this file browser.
+    { on = "-", run = "leave", desc = "Parent directory" },
+
+    # Tabs: one row at the top, the same three keys as in Neovim.
+    { on = "<Tab>",     run = "tab_switch 1 --relative",  desc = "Next tab" },
+    { on = "<BackTab>", run = "tab_switch -1 --relative", desc = "Previous tab" },
+    { on = "t",         run = "tab_create --current",     desc = "New tab here" },
+
+    # File info moves off Tab.
+    { on = "i", run = "spot", desc = "File info" },
+
+    # d sends to the trash and u brings the last deletion back, like d then u in the editor.
+    # Deleting for good is only in the Space table, so it cannot happen by a slip of Shift.
+    { on = "u", run = "plugin restore-last", desc = "Undo the last trash" },
+    { on = "D", run = "noop",                desc = "(delete for good: Space d)" },
+
+    # The Space layer.
+    { on = [ "<Space>", "f" ], run = "search --via=fd",           desc = "Find file by name" },
+    { on = [ "<Space>", "g" ], run = "search --via=rg",           desc = "Search text in files" },
+    { on = [ "<Space>", "r" ], run = "plugin zoxide",             desc = "Recent folders" },
+    { on = [ "<Space>", "b" ], run = "plugin tab-pick",           desc = "Open tabs" },
+    { on = [ "<Space>", "n" ], run = "create",                    desc = "New file (end with / for a folder)" },
+    { on = [ "<Space>", "a" ], run = "toggle_all --state=on",     desc = "Select all" },
+    { on = [ "<Space>", "y" ], run = "copy path",                 desc = "Copy file path" },
+    { on = [ "<Space>", "m" ], run = "rename",                    desc = "Rename many (select first, edit the names, save)" },
+    { on = [ "<Space>", "d" ], run = "remove --permanently",      desc = "Delete for good" },
+    { on = [ "<Space>", "x" ], run = "close",                     desc = "Close tab" },
+    { on = [ "<Space>", "q" ], run = "quit",                      desc = "Quit" },
+    { on = [ "<Space>", "?" ], run = "help",                      desc = "All keys" },
+]
+
+[spot]
+prepend_keymap = [
+    { on = "i", run = "close", desc = "Close file info" },
+]

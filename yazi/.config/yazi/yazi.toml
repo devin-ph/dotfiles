@@ -1,0 +1,20 @@
+# Yazi is the one file browser: on the desktop (Super+E) and inside Neovim (- or Space e opens it
+# as a floating window, yazi.nvim). Native defaults first; an option is set here only to match
+# how Neovim behaves, or because it is used.
+# theme-update manages the separate theme.toml atomically (template: wallust/semantic-templates/).
+
+[mgr]
+# Dotfiles shown (toggle with .), natural order (file2 before file10), folders first.
+show_hidden = true
+sort_by = "natural"
+sort_dir_first = true
+# File sizes on the right, like a graphical file manager; m switches it for the moment.
+linemode = "size"
+
+# Edit (o / O / Enter on text) always runs Neovim; several selected files open as its tabs.
+# The built-in opener is ${EDITOR:-vi}, but yazi started from the desktop (Super+E, .desktop)
+# never passes through zsh, so EDITOR is unset there and the fallback vi is not installed.
+[opener]
+edit = [
+    { run = "${EDITOR:-nvim} %s", desc = "Neovim", for = "unix", block = true },
+]

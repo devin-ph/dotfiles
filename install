@@ -5,9 +5,11 @@
 # $HOME (hypr/.config/hypr/..., theme/.local/bin/...). For each config, in order:
 #   1. packages  its `packages` file: one pacman/AUR package per line, `#` comments.
 #                Repo packages go through pacman, the rest through paru or yay.
-#   2. link      one symlink per file, never per directory, so files that programs generate
-#                next to them never land in this repo. A real file already in the way is moved
-#                to ~/.local/state/dotfiles/backup/<time>/ first.
+#   2. link      one symlink per file, so files that programs generate next to them never land
+#                in this repo; except each directory its `link-dirs` file names, linked whole,
+#                for a program that watches its config directory (quickshell reloads on a
+#                change there). Anything already in the way is moved to
+#                ~/.local/state/dotfiles/backup/<time>/ first.
 #   3. hook      its executable `hook`, if any (steps that are not a symlink: a browser profile,
 #                a first theme), run from the repo root with DOTFILES set.
 # No CONFIG means every config. --status lists files whose $HOME copy is no longer this repo's
@@ -24,7 +26,7 @@ for arg in "$@"; do
         --status) status=1 ;;
         --uninstall) uninstall=1; packages=0 ;;
         --no-packages) packages=0 ;;
-        -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "install: unknown option $arg" >&2; exit 2 ;;
         *) configs+=("${arg%/}") ;;
     esac
@@ -42,9 +44,20 @@ for c in "${configs[@]}"; do
     [[ -d $DOTFILES/$c ]] || { echo "install: no config named '$c'" >&2; exit 2; }
 done
 
-# Files of CONFIG that stow links: everything except its own metadata.
+# What install links for CONFIG, one symlink each, as paths under it: the directories its
+# `link-dirs` names, then every other file except the config's own metadata.
 config_files() {
-    (cd "$DOTFILES/$1" && find . \( -type f -o -type l \) ! -path ./packages ! -path ./hook | sed 's|^\./||')
+    local dirs=() d f
+    [[ -f $DOTFILES/$1/link-dirs ]] &&
+        mapfile -t dirs < <(sed 's/#.*//; s/[[:space:]]*$//; s|/$||; /^$/d' "$DOTFILES/$1/link-dirs")
+    ((${#dirs[@]})) && printf '%s\n' "${dirs[@]}"
+    # Python bytecode is gitignored and never linked.
+    (cd "$DOTFILES/$1" && find . -name __pycache__ -prune -o \( -type f -o -type l \) \
+        ! -path ./packages ! -path ./hook ! -path ./link-dirs ! -name '*.pyc' -print |
+        sed 's|^\./||') | while IFS= read -r f; do
+        for d in "${dirs[@]}"; do [[ $f == "$d"/* ]] && continue 2; done
+        echo "$f"
+    done
 }
 
 if ((status)); then
@@ -98,13 +111,13 @@ for c in "${configs[@]}"; do
         ours=0
         [[ -L $target && $(readlink "$target") == "$source" ]] && ours=1
         if ((uninstall)); then
-            # Put the repo's file back as a real file, so the program keeps its config.
+            # Put the repo's file (or directory) back as a real one, so the program keeps its config.
             ((ours)) && { run rm "$target"; run cp -a "$source" "$target"; n=$((n + 1)); }
             continue
         fi
         ((ours)) && continue
         if [[ -e $target || -L $target ]]; then
-            # A real file (or a link to somewhere else) in the way: keep it, then link ours.
+            # Something else in the way (a real file or directory, a link elsewhere): keep it, then link ours.
             run mkdir -p "$(dirname "$backup/$f")"
             run mv "$target" "$backup/$f"
             echo "  backed up ~/$f"
@@ -113,7 +126,7 @@ for c in "${configs[@]}"; do
         run ln -s "$source" "$target"
         n=$((n + 1))
     done < <(config_files "$c")
-    echo "$( ((uninstall)) && echo unlinked || echo linked ) $c ($n files)"
+    echo "$( ((uninstall)) && echo unlinked || echo linked ) $c ($n links)"
 done
 ((uninstall)) && exit 0
 

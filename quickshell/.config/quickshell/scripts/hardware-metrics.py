@@ -1,8 +1,8 @@
 #!/usr/bin/python3
 """Read-only CPU and GPU telemetry for the UI host (Metrics.qml).
 
-The GPU reading follows whichever GPU is doing the work: the NVIDIA dGPU while it
-is awake and in use (or the only one with a driver), otherwise the AMD iGPU.
+The GPU reading follows whichever GPU is doing the work: an NVIDIA GPU while it is
+awake and in use (or the only one with a driver), otherwise the AMD or Intel one.
 """
 import json
 import math
@@ -13,8 +13,11 @@ import subprocess
 import sys
 import time
 
-CPU = Path("/sys/bus/pci/devices/0000:00:18.3")
+HWMON = Path("/sys/class/hwmon")
+# The CPU package sensor, by hwmon driver and label: AMD (k10temp, zenpower), Intel (coretemp).
+CPU_SENSORS = (("k10temp", "Tctl"), ("zenpower", "Tdie"), ("coretemp", "Package id 0"))
 PCI = Path("/sys/bus/pci/devices")
+UDEV = Path("/run/udev/data")
 NVIDIA_SMI = "/usr/bin/nvidia-smi"
 ACPI = Path("/sys/class/thermal/thermal_zone0")
 ACPI_UI_C = 85  # Former acpitz display threshold, not a Tctl or hardware limit.
@@ -36,13 +39,34 @@ def integer(path):
     return number if -(1 << 63) <= number < (1 << 63) else None
 
 
-def identified(device, driver, vendor, model):
+def cpu_temperature():
+    """(label, millidegrees) of the first CPU package sensor found, or (None, None)."""
     try:
-        return (read(device / "vendor") == vendor
-                and read(device / "device") == model
-                and (device / "driver").resolve(strict=True).name == driver)
-    except (OSError, RuntimeError):
-        return False
+        chips = {read(p / "name"): p for p in sorted(HWMON.iterdir())}
+    except OSError:
+        return None, None
+    for name, label in CPU_SENSORS:
+        chip = chips.get(name)
+        if chip is None:
+            continue
+        for sensor in sorted(chip.glob("temp*_input")):
+            if read(sensor.with_name(sensor.name.replace("_input", "_label"))) == label:
+                value = integer(sensor)
+                if value is not None and value >= -273150:
+                    return label, value
+    return None, None
+
+
+def model_name(device, vendor):
+    """The device's name from udev's hardware database, its bracketed marketing name if it has
+    one (Rembrandt [Radeon 680M] -> AMD Radeon 680M), prefixed with the vendor."""
+    data = read(UDEV / f"+pci:{device.name}") or ""
+    m = re.search(r"^E:ID_MODEL_FROM_DATABASE=(.+)$", data, re.M)
+    if not m:
+        return f"{vendor} Graphics"
+    bracketed = re.search(r"\[([^\]]+)\]", m[1])
+    name = (bracketed[1] if bracketed else m[1]).strip()
+    return name if name.lower().startswith(vendor.lower()) else f"{vendor} {name}"
 
 
 def hwmon(device, name):
@@ -108,8 +132,7 @@ def frequency():
 def cpu_record(previous, current):
     percent = usage(previous, current)
     text = f"{percent}%" if percent is not None else "n/a"
-    valid = identified(CPU, "k10temp", "0x1022", "0x167c")
-    temp = temperature(hwmon(CPU, "k10temp") if valid else None, "Tctl")
+    label, temp = cpu_temperature()
     ghz = frequency()
     clock = f"{ghz:.2f} GHz" if ghz is not None else "n/a"
     acpi = integer(ACPI / "temp") if read(ACPI / "type") == "acpitz" else None
@@ -118,7 +141,7 @@ def cpu_record(previous, current):
     # Preserve the native temperature module's positive-Celsius rounding.
     rounded = (acpi + 500) // 1000 if acpi is not None else None
     critical = rounded is not None and rounded >= ACPI_UI_C
-    tooltip = (f"CPU\nUsage: {text}\nTemperature (Tctl): {degrees(temp)}"
+    tooltip = (f"CPU\nUsage: {text}\nTemperature ({label or 'package'}): {degrees(temp)}"
                f"\nAverage Frequency: {clock}")
     if critical:
         text += f" ACPI {rounded}°!"
@@ -164,7 +187,7 @@ def unavailable(name):
 
 
 def amd_record(gpu):
-    name = "AMD Radeon 680M" if read(gpu / "device") == "0x1681" else "AMD Radeon Graphics"
+    name = model_name(gpu, "AMD")
     if read(gpu / "vendor") != "0x1002":
         return unavailable(name)
     percent = integer(gpu / "gpu_busy_percent")
@@ -183,6 +206,11 @@ def amd_record(gpu):
             "tooltip": f"{name}\nUtilization: {text}"
                        f"\nTemperature: {degrees(temp)}\nGraphics Clock: {clock}"
                        f"\nAPU Power (PPT): {watts}\nVRAM: {vram}"}
+
+
+def intel_record(gpu):
+    # i915 and xe expose no busy share in sysfs, so only the name is known.
+    return unavailable(model_name(gpu, "Intel"))
 
 
 def nvidia_record(gpu):
@@ -219,19 +247,21 @@ def nvidia_record(gpu):
 
 
 def gpu_record():
-    """The dGPU while it is doing the work, otherwise the iGPU."""
+    """The NVIDIA GPU while it is doing the work, otherwise the AMD or Intel one."""
     devices = graphics_devices()
-    igpu = next((d for d, driver in devices if driver == "amdgpu"), None)
+    other = next(((d, driver) for d, driver in devices if driver in ("amdgpu", "i915", "xe")), None)
     dgpu = next((d for d, driver in devices if driver == "nvidia"), None)
-    # nvidia-smi wakes a sleeping dGPU and polling keeps an idle one awake, so it
-    # only runs when the dGPU is already up and either the sole usable GPU or in use.
-    if (dgpu is not None and read(dgpu / "power/runtime_status") == "active"
-            and (igpu is None or held_open())):
+    # nvidia-smi wakes a sleeping dGPU and polling keeps an idle one awake, so it only runs
+    # when the GPU is already up (or has no runtime power management, as on most desktops)
+    # and either the sole usable GPU or in use.
+    if (dgpu is not None and read(dgpu / "power/runtime_status") in ("active", "unsupported")
+            and (other is None or held_open())):
         record = nvidia_record(dgpu)
         if record is not None:
             return record
-    if igpu is not None:
-        return amd_record(igpu)
+    if other is not None:
+        device, driver = other
+        return amd_record(device) if driver == "amdgpu" else intel_record(device)
     return unavailable("Graphics (dGPU asleep)" if dgpu is not None else "Graphics")
 
 

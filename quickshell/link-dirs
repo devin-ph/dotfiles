@@ -1,0 +1,3 @@
+# Linked whole: quickshell reloads when its config directory changes, and a per-file
+# symlink changes nothing there.
+.config/quickshell

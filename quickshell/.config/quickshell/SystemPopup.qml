@@ -104,11 +104,5 @@ PopupSheet {
                 }
             }
         }
-        ControlButton {
-            width: parent.width
-            text: "Open btop"; accent: root.tone
-            Keys.forwardTo: [root.keyScope]
-            onClicked: { root.visible = false; Quickshell.execDetached(["/usr/bin/kitty", "/usr/bin/btop"]); }
-        }
     }
 }

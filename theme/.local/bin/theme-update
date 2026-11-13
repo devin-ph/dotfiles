@@ -43,7 +43,7 @@ DATA = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local/share')
 PALETTE_OUTPUT = 'palette.json'
 # The name of the Papirus folder colour nearest the accent (the "Folder icons" consumer).
 PAPIRUS_FOLDER = 'papirus-folder'
-# The login screen's inputs (the "Login screen" consumer, ADR-0006): the lock screen's roles and
+# The login screen's inputs (the "Login screen" consumer): the lock screen's roles and
 # blur, taken from the palette output, plus the wallpaper they belong to, so that a new
 # wallpaper with the same palette still counts as a change.
 LOGIN_SCREEN = 'login-screen.json'
@@ -117,9 +117,9 @@ PAPIRUS_FOLDER_COLOURS = {
     'teal': '#16a085', 'violet': '#7e57c2', 'white': '#e4e4e4', 'yaru': '#676767',
     'yellow': '#f9bd30',
 }
-# Login screen (ADR-0006): the post phase stages STATE/sddm/{background.jpg, theme.conf, checksum}
-# (the checksum last: the root-owned path unit installed by theme/tools/install-login-screen
-# watches it, validates the files and copies them where the greeter reads them).
+# Login screen: the post phase stages STATE/sddm/{background.jpg, theme.conf, checksum} (the
+# checksum last: the root-owned path unit that the sddm-wallust-sync repo installs watches it,
+# validates the files and copies them where the greeter reads them).
 LOGIN_STAGING = 'sddm'
 LOGIN_ROLES = ('background', 'surface', 'foreground', 'foreground_muted', 'accent', 'accent_alt',
                'border_active', 'error')
@@ -1364,7 +1364,7 @@ def login_background(record, blur):
 
 
 def reload_login_screen(consumer, failures, clock=None):
-    """Stage the login screen for the root-owned sync (ADR-0006): the wallpaper blurred like the
+    """Stage the login screen for the root-owned sync (sddm-wallust-sync): the wallpaper blurred like the
     lock screen's background and the lock screen's colours, then their checksum, written last,
     which the system path unit watches. Whether that sync is installed is not this side's
     concern: an uninstalled sync simply finds the newest staging when it is installed."""

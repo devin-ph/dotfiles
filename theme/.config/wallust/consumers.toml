@@ -51,10 +51,10 @@
 #                "papirus-folders" give the user's Papirus copy's folder icons the colour in the
 #                            committed file (papirus-folders), unless they already show it,
 #                            then refresh the icon caches in a detached process
-#                "login-screen" stage the login screen for the root-owned sync (ADR-0006): the
+#                "login-screen" stage the login screen for the root-owned sync (sddm-wallust-sync): the
 #                            wallpaper blurred like hyprlock's background and the lock screen's
 #                            colours in $XDG_STATE_HOME/theme/sddm/, then their checksum, which the
-#                            system path unit (theme/tools/install-login-screen) watches. Unchanged
+#                            system path unit (sddm-wallust-sync) watches. Unchanged
 #                            staging is not rewritten
 #                "zen"       ask each running Zen's theme receiver ($XDG_RUNTIME_DIR/zen-theme/
 #                            *.sock, theme/tools/install-zen-receiver) to apply palette.json: it
@@ -223,10 +223,10 @@ validator = "none"
 phase = "post"
 reload = "papirus-folders"
 
-# The login screen (SDDM, ADR-0006): the greeter shows the last activated wallpaper, blurred like
-# the lock screen, with its clock, date and password layout and colours (theme/login-screen/).
-# The post phase stages it in user state; a root-owned path unit validates it and publishes it
-# where the greeter reads it (theme/tools/install-login-screen, once, with sudo).
+# The login screen (SDDM): the greeter shows the last activated wallpaper, blurred like the lock
+# screen, with its clock, date and password layout and colours. The post phase stages it in user
+# state; the sddm-wallust-sync repo's root-owned path unit validates it and publishes it where the
+# greeter reads it (its ./install, once, with sudo). Without that repo the staging goes unread.
 [[consumer]]
 name = "Login screen"
 template = "login-screen.json"

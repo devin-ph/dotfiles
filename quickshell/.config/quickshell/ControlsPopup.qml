@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 
-// The controls cluster's sheet: media & audio (MixerView, ticket 12: now playing, the mixer) or the control centre
-// (NotificationCenter, ticket 13: notifications, do not disturb), on one glass surface.
+// The controls cluster's sheet: media & audio (MixerView: now playing, the mixer) or the control centre
+// (NotificationCenter: notifications, do not disturb), on one glass surface.
 PopupSheet {
     id: root
     tone: view === "notifications" ? Theme.palette.toneNotifications : Theme.palette.toneAudio

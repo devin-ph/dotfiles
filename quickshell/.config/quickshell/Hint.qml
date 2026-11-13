@@ -9,8 +9,16 @@ PopupWindow {
     property string heading: ""
     property bool requested: false
     property bool ready: false
-    readonly property bool permitted: requested && text.length > 0 && Theme.visibleSheets === 0
+    // Held back after a sheet closes until the pointer leaves the control: a hint mapped as the
+    // sheet unmaps is drawn by Hyprland with the closing sheet's last frame, squashed to its size.
+    property bool suppressed: false
+    readonly property bool permitted: requested && !suppressed && text.length > 0 && Theme.visibleSheets === 0
     visible: permitted && ready
+    onRequestedChanged: if (!requested) suppressed = false
+    Connections {
+        target: Theme
+        function onVisibleSheetsChanged(): void { if (root.requested && Theme.visibleSheets === 0) root.suppressed = true; }
+    }
     anchor.item: owner
     anchor.rect.x: owner.width / 2
     anchor.rect.y: owner.height + Theme.gap

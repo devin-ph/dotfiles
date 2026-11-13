@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focus the window a clicked notification came from (Notifications.activate; ticket 13).
+"""Focus the window a clicked notification came from (Notifications.activate).
 
 Ported from SwayNC's focus-window script. Finds the
 Hyprland client by the sender's process ancestry, then by desktop entry, app name and

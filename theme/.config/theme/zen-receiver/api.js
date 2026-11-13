@@ -20,7 +20,7 @@
    appended to $XDG_STATE_HOME/theme/update.log as "<date> Zen receiver: ...".
 
    Built and installed by ~/.config/theme/tools/install-zen-receiver, which also sets the
-   preferences it needs (see that tool and the spec's Change Log, ticket 10). */
+   preferences it needs (see that tool). */
 
 const { setTimeout, clearTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
 const { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");

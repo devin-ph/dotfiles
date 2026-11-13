@@ -18,7 +18,7 @@ theme-update picks the Papirus folder colour nearest the accent in its post phas
 (theme-generated/papirus-folder), if any, so a reinstall keeps it.
 
 --cursor-only installs only the Bibata-Modern-Classic directory, not the "default" theme
-(the login screen, ticket 11, reuses it:
+(the login screen reuses it:
 `sudo install-icons-and-cursor --cursor-only --icons-dir /usr/share/icons`).
 --archives DIR takes the archives from DIR (same file names as below) instead of downloading.
 

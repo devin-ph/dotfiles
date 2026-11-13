@@ -5,7 +5,7 @@
 local mainMod = "SUPER"
 local terminal    = "kitty"
 local home = os.getenv("HOME")
--- The UI host's launcher and wallpaper picker (ticket 14). ui-host-toggle restarts a UI host
+-- The UI host's launcher and wallpaper picker. ui-host-toggle restarts a UI host
 -- that is down, and notifies if it cannot start.
 local menu = home .. "/.local/bin/ui-host-toggle launcher"
 local picker = home .. "/.local/bin/ui-host-toggle picker"

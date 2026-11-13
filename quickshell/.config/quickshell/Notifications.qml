@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 
-// The notification server (spec: UI host; ticket 13). The UI host owns
+// The notification server. The UI host owns
 // org.freedesktop.Notifications: popups (NotificationPopups, layer q0-notifications), actions,
 // images, urgency (critical is drawn with the error role), and a history grouped by app, shown
 // in the controls popup's notifications view (NotificationCenter). The history is every tracked

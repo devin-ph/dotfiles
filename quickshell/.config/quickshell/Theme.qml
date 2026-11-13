@@ -47,7 +47,7 @@ Singleton {
     readonly property real hoverAlpha: .08
     readonly property real selectedAlpha: .22
     readonly property real pressedAlpha: .14
-    // The palette output is the only theme input (spec: UI host; ADR-0003).
+    // The palette output is the only theme input (ADR-0003).
     readonly property string directory: Quickshell.env("Q0_THEME_DIR") || Quickshell.env("HOME") + "/.config/theme-generated"
     readonly property string source: directory + "/palette.json"
     // valid: the palette on screen is the latest palette output. When the file is missing or

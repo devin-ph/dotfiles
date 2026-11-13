@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # volume-control {up|down|mute|mic-mute} - volume and mic keys (hypr/keybinds.lua).
 # Changes the level with wpctl, then shows the UI host's OSD over its `osd` IPC target
-# (ticket 12). If the UI host does not answer, ui-host-osd starts it and shows the OSD once it
-# is up (ticket 13: the UI host is also the notification server, so with it down no daemon
+#. If the UI host does not answer, ui-host-osd starts it and shows the OSD once it
+# is up (the UI host is also the notification server, so with it down no daemon
 # could show a notification). Only if that fails too does it fall back to a transient
 # notification, which is not kept in the notification history.
 set -euo pipefail

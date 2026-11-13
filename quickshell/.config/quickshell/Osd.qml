@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// What the OSD shows (spec: UI host; ticket 12). The key handlers (~/.local/bin/volume-control
+// What the OSD shows. The key handlers (~/.local/bin/volume-control
 // and brightness-control) change the level themselves, then call
 //     qs -p ~/.config/quickshell ipc call osd display <kind> <percent> <muted>
 // and fall back to a transient notification when this target does not answer. Nothing here

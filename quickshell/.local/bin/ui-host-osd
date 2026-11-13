@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ui-host-osd KIND PERCENT MUTED - show the UI host's OSD for volume-control and
-# brightness-control (ticket 12; the restart is ticket 13). Exits 0 once the OSD shows.
+# brightness-control. Exits 0 once the OSD shows.
 #
 # The UI host (Quickshell) is also the notification server, so when it is down there is no
 # daemon for a notification fallback. If the `osd` target does not answer, ui-host-call starts

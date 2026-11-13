@@ -12,7 +12,7 @@ $XDG_CONFIG_HOME/theme-generated/gtk-colors.css (the palette as GTK/libadwaita n
 colours) imported on top, for GTK3 and GTK4. Wallust-alt is the same theme under a second
 name. A running GTK3 app reads the user stylesheet (~/.config/gtk-3.0/gtk.css) once, but
 reloads its theme, and with it the generated colours, whenever the theme name changes; so
-theme-update's midpoint step switches between the two names (spec: Toolkits and apps, GTK).
+theme-update's midpoint step switches between the two names.
 
 Re-running it is safe: it only replaces what it installed.
 """

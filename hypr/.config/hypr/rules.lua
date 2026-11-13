@@ -76,16 +76,16 @@ hl.window_rule({
 })
 
 hl.layer_rule({ match = { namespace = "^quickshell$" }, blur = true, blur_popups = true, ignore_alpha = 0.2 })
--- The UI host's OSD (ticket 12): a click-through overlay drawn on the shared glass surface.
+-- The UI host's OSD: a click-through overlay drawn on the shared glass surface.
 hl.layer_rule({ match = { namespace = "^q0-osd$" }, blur = true, ignore_alpha = 0.2 })
 -- Rofi stays installed as the fallback launcher and picker (ADR-0005; ui-host-toggle).
--- The UI host's launcher and wallpaper picker (ticket 14): glass cards on a transparent,
+-- The UI host's launcher and wallpaper picker: glass cards on a transparent,
 -- full-screen overlay; ignore_alpha keeps the clear backdrop unblurred.
 hl.layer_rule({ match = { namespace = "^q0-launcher$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ match = { namespace = "^q0-picker$" }, blur = true, ignore_alpha = 0.2 })
 -- The UI host's power overlay: blurs the whole screen behind it (no ignore_alpha: its veil is
 -- translucent everywhere).
 hl.layer_rule({ match = { namespace = "^q0-power$" }, blur = true })
--- The UI host's notification popups (ticket 13): glass cards in an overlay layer. The control
+-- The UI host's notification popups: glass cards in an overlay layer. The control
 -- centre is the bar's controls popup, blurred by the bar's blur_popups.
 hl.layer_rule({ match = { namespace = "^q0-notifications$" }, blur = true, ignore_alpha = 0.2 })

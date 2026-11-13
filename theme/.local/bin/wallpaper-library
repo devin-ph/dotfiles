@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Safe wallpaper discovery and non-destructive, one-shot cache reconciliation.
 
-For the UI host's wallpaper picker (ticket 14): `list --json` gives every wallpaper with its
+For the UI host's wallpaper picker: `list --json` gives every wallpaper with its
 thumbnail, `thumbnails` makes the missing ones in the background, `preview PATH` prints the
 palette applying PATH would produce (theme-update's preview mode) and `apply PATH` runs a
 normal theme request for it."""

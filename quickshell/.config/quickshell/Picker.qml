@@ -5,7 +5,7 @@ import Quickshell.Io
 import "Fuzzy.js" as Fuzzy
 import "Palette.js" as Palette
 
-// The wallpaper picker's model (spec: UI host; ADR-0005; ticket 14). Every wallpaper of the
+// The wallpaper picker's model (ADR-0005). Every wallpaper of the
 // library (`wallpaper-library list --json`) with its thumbnail. Missing thumbnails are made in
 // the background (`wallpaper-library thumbnails --progress`) and appear as they land, so the
 // grid never waits for them. The wallpaper under the pointer (or the keyboard selection) gets a

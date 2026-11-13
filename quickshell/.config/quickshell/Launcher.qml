@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "Fuzzy.js" as Fuzzy
 
-// The app launcher's model (spec: UI host; ADR-0005; ticket 14): installed applications (the
+// The app launcher's model (ADR-0005): installed applications (the
 // desktop entries Quickshell finds in the XDG data dirs, minus NoDisplay ones), ranked by a
 // fuzzy match of the query against the name, generic name, keywords and id. Apps launched
 // often rank first among equals; with no query they are listed by launch count, then name.

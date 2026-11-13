@@ -23,7 +23,7 @@
 #              (a required one's rolls the activation back).
 #   validator  lua | toml | ini | css | rasi | kvantum | json | none (none: non-empty, no unexpanded
 #              ${...}/{{...}} tokens; every kind also runs those checks)
-#   phase      when it changes along the transition clock (spec: Activation order, ADR-0003). Nothing is
+#   phase      when it changes along the transition clock (ADR-0003). Nothing is
 #              committed before the wallpaper transition starts (the clock start); then
 #                animate    committed and told at the clock start, or once awww img has returned
 #                           if the image started before that (follows the clock itself)

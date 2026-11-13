@@ -1,6 +1,6 @@
 .pragma library
 
-// Fuzzy matching for the launcher and the wallpaper picker's filter (ticket 14). A query
+// Fuzzy matching for the launcher and the wallpaper picker's filter. A query
 // matches a text when its characters appear in order (case-insensitive). Better matches
 // score higher: the whole text, then a prefix, then a word start, then a substring, then a
 // subsequence, preferring runs of consecutive characters and word starts and penalising gaps.

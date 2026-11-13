@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ui-host-toggle launcher|picker - open or close the UI host's app launcher or wallpaper picker
-# (ticket 14; the key binds in hypr/keybinds.lua). Exits 0 once the UI host has toggled it.
+# (the key binds in hypr/keybinds.lua). Exits 0 once the UI host has toggled it.
 #
 # If the target does not answer, ui-host-call starts the UI host and retries for up to 3 s, at
 # most once per 10 s (shared with ui-host-osd), so a UI host that cannot start never slows every

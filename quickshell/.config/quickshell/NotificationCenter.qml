@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-// The control centre (ticket 13; SwayNC's panel before): the notifications view of the controls
+// The control centre (SwayNC's panel before): the notifications view of the controls
 // popup. Do not disturb, then one notification stack per app (newest first). A collapsed stack is
 // its newest card with up to two edges behind it; a click expands it into a frame with a header
 // (clear), and a click anywhere but its cards collapses it. Only one stack is expanded at a time. Clear all lives in the sheet's heading

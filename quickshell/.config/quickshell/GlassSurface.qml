@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 
-// The shared glass surface (ticket 12, built from the bar's island surface). Every UI-host
+// The shared glass surface (built from the bar's island surface). Every UI-host
 // surface is drawn with it: bar islands, sheets (popups and the audio mixer), hints and the
 // OSD. Its fill, edge and highlight come from the animated Theme, so all of them fade together
 // on a wallpaper change. The compositor blurs what is behind it: each UI-host layer namespace

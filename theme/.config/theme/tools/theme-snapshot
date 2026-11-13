@@ -181,7 +181,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True)
     make = commands.add_parser('create', help='archive paths and register the archive')
-    make.add_argument('label', help='e.g. 02-request-handling (ticket number first)')
+    make.add_argument('label', help='e.g. 02-request-handling')
     make.add_argument('paths', nargs='*')
     make.add_argument('--preset', choices=sorted(PRESETS))
     make.add_argument('--dry-run', action='store_true', help='print the paths that would be archived')

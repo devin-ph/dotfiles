@@ -60,18 +60,18 @@ STALE_AGE = 600
 POST_JOB_WAIT = 15
 # An activation records itself in STATE/activating from just before its wallpaper transition
 # until it is done (then in latest-activation). An older activation's post phase that finds
-# it waits for it, at most this long, to learn whether it has been superseded (ticket 15).
+# it waits for it, at most this long, to learn whether it has been superseded.
 ACTIVATING = 'activating'
 ACTIVATION_WAIT = 20
 # Post-phase reload builtins that only apply committed files to the user's own files, with no
 # IPC: generate-only runs them too, so a folder colour or login screen it commits is applied.
 FILE_ONLY_RELOADS = ('papirus-folders', 'login-screen')
-# The transition clock (spec: Palette output, Activation order; ADR-0003).
+# The transition clock (ADR-0003).
 TRANSITION_MS = 1100
 MIDPOINT_MS = 450
 # Linear: awww's front (any = a circle growing or shrinking from a random point) then moves at
 # one speed for the whole 1.1 s, and consumers fade on the same line. With the old ease-in-out
-# (0.4,0,0.2,1) the visible sweep was ~0.25 s (Change Log 2026-11-05, transition timing).
+# (0.4,0,0.2,1) the visible sweep was ~0.25 s (measured 2026-11-05).
 BEZIER = '0.0,0.0,1.0,1.0'
 # The clock starts when the image starts moving: this long after `awww img` returns (negative:
 # before it). Measured live on 2026-11-05 (awww 0.12.1, 144 Hz) by fitting awww's front and the
@@ -94,7 +94,7 @@ PORTAL_UNIT = 'xdg-desktop-portal-lxqt.service'
 # systemd starts a unit at most 5 times in 10 s by default and leaves it failed after that, so
 # portal restarts are spaced at least this far apart (at most 4 in 10 s). The last restart and
 # the generation it loaded are recorded here (in STATE), so quick picks restart it once for the
-# newest generation, and a portal still on an older one is restarted later (ticket 15).
+# newest generation, and a portal still on an older one is restarted later.
 PORTAL_RESTART_SPACING = 3.0
 PORTAL_RECORD = 'portal-restart.json'
 # Zen (ADR-0007): each running Zen's theme receiver (theme/zen-receiver, installed by
@@ -622,7 +622,7 @@ def build(wallpaper, directory, consumers, no_cache=False):
     if not no_cache and (recovered or wallust_cache_state() != before):
         # Wallust just wrote its cache: an uncached extraction can differ by one in a channel
         # from the cached replay every later build of this wallpaper reads. Replay it now, so
-        # a first preview, a first activation and every later one agree (ticket 14).
+        # a first preview, a first activation and every later one agree.
         extract_wallust(command)
     run([sys.executable, BIN / 'palette-interpreter.py', raw, directory / 'semantic.env'], keep_output=True)
     run([sys.executable, BIN / 'glass-policy.py', directory / 'semantic.env',
@@ -1048,7 +1048,7 @@ def run_post(directory, consumers, wallpaper=None, tell=True):
             log(f'Reloaded: {", ".join(c.name for c in told)}')
     if wallpaper is not None:
         # A newer pick on screen is no mismatch: a superseded post phase skips the check, and
-        # one superseded while checking drops the warning (ticket 15).
+        # one superseded while checking drops the warning.
         if newer := newer_activation():
             log(f'Wallpaper check skipped: request {newer} has changed the wallpaper since')
         elif not run([sys.executable, BIN / 'verify-awww.py', wallpaper], timeout=5, required=False):
@@ -1229,7 +1229,7 @@ def reload_lxqt_portal(consumer, failures, clock=None):
     generation, but only while it runs and has no dialog open (a restart would close the
     dialog); otherwise it picks the theme up when it next starts. Restarts are spaced out
     (PORTAL_RESTART_SPACING), a superseded post phase leaves the restart to the newer one, and
-    a restart systemd refuses never leaves the unit failed (ticket 15)."""
+    a restart systemd refuses never leaves the unit failed."""
     pid = (capture(['systemctl', '--user', 'show', '--property=MainPID', '--value', PORTAL_UNIT]) or '').strip()
     if not pid.isdigit() or pid == '0':
         return False
@@ -1491,7 +1491,7 @@ def tell_consumers(consumers, changed=None, clock=None):
                 outcome['error'] = error
             else:
                 # An optional consumer (e.g. Spotify with an undecodable spicetify config) only
-                # warns: the activation goes on (ticket 15).
+                # warns: the activation goes on.
                 outcome['reached'] = True
                 outcome['failures'].append(f'{consumer.name} reload failed ({type(error).__name__}: {error})')
         except BaseException as error:
@@ -1654,7 +1654,7 @@ def main():
     with contextlib.ExitStack() as held:
         # A preview takes no update lock: it changes nothing live (its build dir lasts seconds,
         # far less than the sweep's STALE_AGE), so it never delays a real request, and a
-        # request never delays it (the wallpaper picker's palette preview, ticket 14).
+        # request never delays it (the wallpaper picker's palette preview).
         if not args.output:
             lock = held.enter_context((STATE / 'update.lock').open('w'))
             with phase('lock'):

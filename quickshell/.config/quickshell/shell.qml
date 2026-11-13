@@ -1,5 +1,5 @@
 //@ pragma DefaultEnv QSG_RHI_BACKEND = opengl
-// GL renderer (ticket 05). To compare with the software renderer, start with QT_QUICK_BACKEND=software.
+// GL renderer. To compare with the software renderer, start with QT_QUICK_BACKEND=software.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell

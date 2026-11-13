@@ -2,7 +2,7 @@
 
 // The UI host reads only the palette output (theme-generated/palette.json, written by
 // theme-update): every role of the semantic palette, the glass policy and the transition
-// clock {start (epoch ms or null), duration_ms, bezier} (spec: Palette output; ADR-0003).
+// clock {start (epoch ms or null), duration_ms, bezier} (ADR-0003).
 
 var ROLES = ["background", "background_alt", "surface", "surface_alt",
     "foreground", "foreground_muted", "foreground_bright",

@@ -37,7 +37,12 @@ PopupWindow {
     grabFocus: false
     color: "transparent"
     implicitWidth: surfaceWidth + shadowMargin * 2
-    implicitHeight: Math.ceil((Theme.inset * 2 + Theme.controlHeight + Theme.headerGap + (body.item ? (body.item as Item).implicitHeight : 0)) / 4) * 4 + shadowMargin * 2
+    readonly property real openHeight: Math.ceil((Theme.inset * 2 + Theme.controlHeight + Theme.headerGap + (body.item ? (body.item as Item).implicitHeight : 0)) / 4) * 4 + shadowMargin * 2
+    // The height while hidden is the last open one: the body unloads as the sheet closes, and a
+    // shrink before the unmap squashes the last frame into the header strip as Hyprland fades it out.
+    property real heldHeight: 0
+    onOpenHeightChanged: if (visible) heldHeight = openHeight
+    implicitHeight: visible ? openHeight : heldHeight
     function focusContent(): void {
         // A FocusScope remembers its focused child, even after that child is
         // hidden. Return navigation to the sheet after committing an editor.

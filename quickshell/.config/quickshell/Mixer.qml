@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 
-// The audio mixer's model (spec: UI host; ADR-0005; ticket 12): output and input devices with
+// The audio mixer's model (ADR-0005): output and input devices with
 // the default of each, and application streams, each with volume and mute. MixerView draws it;
 // the `mixer` IPC target exposes the same functions. Volumes are perceptual percentages, as
 // wpctl shows them, limited to 100. Setting a default writes PipeWire's configured default

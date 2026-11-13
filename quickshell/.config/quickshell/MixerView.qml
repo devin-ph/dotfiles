@@ -4,7 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 
-// The audio mixer (ticket 12): what is playing (MediaDeck), the default output and input with
+// The audio mixer: what is playing (MediaDeck), the default output and input with
 // their devices, then every application stream, each with volume and mute. The body of the
 // controls cluster's audio sheet (ControlsPopup), drawn on that sheet's GlassSurface as cards.
 // Mixer holds the model.

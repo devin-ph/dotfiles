@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Palette interpreter v2: Wallust raw palette -> semantic palette (spec: Palette interpreter).
+"""Palette interpreter v2: Wallust raw palette -> semantic palette.
 
     palette-interpreter.py <raw.env> <semantic.env>
 
@@ -22,7 +22,7 @@ consumers' validators can never refuse a built palette:
     Fewer than six distinct colours repeat from the start, so the set always has six.
   - status roles (error 25°, warning 80°, success 145°, info 235°): a raw colour within ±20° of
     the anchor with chroma >= 0.10, otherwise synthesised at L 0.74, C = clamp(accent C, 0.11,
-    0.14) (the spec's 0.08 floor was raised; see its Change Log) with the hue pulled up to 12°
+    0.14) (raised from a first floor of 0.08) with the hue pulled up to 12°
     toward the accent; always OKLab ΔE >= 0.08 from the accent.
 
 The palette is checked against these guarantees before it is written; a violation is a bug in
@@ -47,7 +47,7 @@ STATUS_WINDOW = 20.0
 STATUS_PULL = 12.0
 STATUS_MIN_C = 0.10         # a raw candidate needs this much chroma to read as its state
 STATUS_L = 0.74
-STATUS_C = (0.11, 0.14)     # spec said 0.08-0.14; below 0.11 red reads pink and amber beige (Change Log)
+STATUS_C = (0.11, 0.14)     # first 0.08-0.14; below 0.11 red reads pink and amber beige
 STATUS_MAX_C = 0.18
 BRIGHT_STEP = 0.08
 EXTRACTED = 6

@@ -52,7 +52,7 @@ For each config, `install`:
 ./install --uninstall    # turn every link back into a plain copy of the file
 ```
 
-Run it from inside a Hyprland session the first time, so `hypr/hook` can see your outputs (see below). Then log in to Hyprland and press `Super + Shift + W` for a random wallpaper.
+The first Hyprland login activates one of the sample wallpapers, which themes everything. Run `./install hypr` once from inside that session, so `hypr/hook` can see your outputs (see below). `Super + Shift + W` picks a random wallpaper; put your own in `~/Pictures/Wallpapers`.
 
 ## Different hardware
 

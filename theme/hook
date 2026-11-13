@@ -16,6 +16,6 @@ if [[ ! -s $HOME/.local/state/theme/current-wallpaper ]]; then
     if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
         "$HOME/.local/bin/theme-update" "$wallpaper"
     else
-        echo "theme: log in to Hyprland, then run: theme-update '$wallpaper'"
+        echo "theme: the first Hyprland login activates $(basename "$wallpaper")"
     fi
 fi

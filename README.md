@@ -2,6 +2,12 @@
 
 An Arch Linux + Hyprland desktop where the whole system follows the wallpaper. Pick a wallpaper and its palette is interpreted once, then pushed to every program that draws something: the compositor, the bar, terminals, editor, file manager, GTK and Qt apps, Spotify, Discord, Zen, the lock screen and the login screen. All of them switch together, timed to the wallpaper's transition.
 
+![The desktop with the Lofoten sample wallpaper](docs/screenshot.jpg)
+
+The same desktop with each of the three sample wallpapers:
+
+![The same windows under three wallpapers, each recoloured](docs/three-wallpapers.jpg)
+
 ## What's inside
 
 Each top-level directory is one **config**: one program's settings, laid out like `$HOME`, plus the packages it needs. Removing a directory removes that program from the desktop.
@@ -60,7 +66,7 @@ Nothing here assumes one machine:
 ## Related
 
 - [sddm-wallust-sync](https://github.com/devin-ph/sddm-wallust-sync): the login screen half. `theme-update` stages each login screen; that repo's root-owned sync publishes it to SDDM.
-- [refind-theme](https://github.com/devin-ph/refind-theme): Meridian, the rEFInd boot screen.
+- [refind-meridian](https://github.com/devin-ph/refind-meridian): Meridian, the rEFInd boot screen.
 
 ## Keys
 

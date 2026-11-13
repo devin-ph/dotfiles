@@ -1,0 +1,79 @@
+# dotfiles
+
+An Arch Linux + Hyprland desktop where the whole system follows the wallpaper. Pick a wallpaper and its palette is interpreted once, then pushed to every program that draws something: the compositor, the bar, terminals, editor, file manager, GTK and Qt apps, Spotify, Discord, Zen, the lock screen and the login screen. All of them switch together, timed to the wallpaper's transition.
+
+## What's inside
+
+Each top-level directory is one **config**: one program's settings, laid out like `$HOME`, plus the packages it needs. Removing a directory removes that program from the desktop.
+
+| Config | What it is |
+| --- | --- |
+| `hypr` | Hyprland, written in Lua; hyprlock and hypridle |
+| `quickshell` | The UI host: bar, notifications, launcher, wallpaper picker, OSD, mixer, connectivity and battery sheets, screen capture with annotation |
+| `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
+| `kitty`, `zsh`, `starship` | Terminal, shell, prompt |
+| `nvim` | Neovim with a wallust colour scheme |
+| `yazi` | File manager, with its plugins |
+| `spotify` | Spotify through spicetify, recoloured live |
+| `gtk`, `xdg` | GTK settings, portals, default applications |
+| `fcitx5` | Vietnamese input (Unikey) |
+| `pipewire` | A low-latency quantum override |
+
+`GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does.
+
+## Install
+
+On Arch, with an AUR helper (`paru` or `yay`) for the few AUR packages:
+
+```sh
+git clone https://github.com/devin-ph/dotfiles ~/dotfiles
+cd ~/dotfiles
+./install --dry-run    # shows every package, link and hook
+./install              # everything
+./install hypr kitty   # or only some configs
+```
+
+For each config, `install`:
+
+1. installs the packages in its `packages` file (pacman first, the rest through the AUR helper);
+2. links its files into `$HOME`, one symlink per file, so files a program writes next to its config never end up in the repo. A directory listed in the config's `link-dirs` is linked whole instead (quickshell reloads on changes there). Anything already in the way is moved to `~/.local/state/dotfiles/backup/<time>/`;
+3. runs its `hook`, if it has one, for the steps that are not a symlink (the GTK theme, a first wallpaper, spicetify, seeding `local.lua`).
+
+`install` never needs root beyond `pacman`. The links point into the clone, so keep it where it is, or run `./install` again after moving it.
+
+```sh
+./install --status       # files a program has replaced with its own copy
+./install --uninstall    # turn every link back into a plain copy of the file
+```
+
+Run it from inside a Hyprland session the first time, so `hypr/hook` can see your outputs (see below). Then log in to Hyprland and press `Super + Shift + W` for a random wallpaper.
+
+## Different hardware
+
+Nothing here assumes one machine:
+
+- **Outputs.** `monitor.lua` starts every output at its preferred mode. `hypr/hook` writes `~/.config/hypr/local.lua` once, with each output at its largest resolution and highest refresh rate. That file is yours and never in the repo: change modes, scale or layout there, and add anything else only this machine needs. It is loaded last, so it can override everything.
+- **GPU.** On an NVIDIA-only machine `local.lua` gets the VA-API and GLX variables NVIDIA needs. On a hybrid laptop Hyprland stays on the integrated GPU, with a commented line to switch. If an NVIDIA GPU has no driver, the hook says so; it does not pick one for you.
+- **The bar.** Battery, backlight and performance profiles hide when the machine has none; the GPU metric reads AMD, Intel or NVIDIA. Performance profiles go through `power-profiles-daemon` (`sudo systemctl enable --now power-profiles-daemon`; the quickshell hook reminds you).
+- **The theme.** The wallpaper transition runs at the fastest output's refresh rate, and the login screen is rendered at the largest output's size.
+
+## Related
+
+- [sddm-wallust-sync](https://github.com/devin-ph/sddm-wallust-sync): the login screen half. `theme-update` stages each login screen; that repo's root-owned sync publishes it to SDDM.
+- [refind-theme](https://github.com/devin-ph/refind-theme): Meridian, the rEFInd boot screen.
+
+## Keys
+
+| Keys | Action |
+| --- | --- |
+| `Super + T` / `E` / `R` | Terminal / file manager / launcher |
+| `Super + W` / `Shift + W` | Wallpaper picker / random wallpaper |
+| `Super + Q` / `F` / `Space` | Close / fullscreen / float (centred, 70%) |
+| `Super + H J K L` | Focus; with `Shift` move, with `Ctrl` resize |
+| `Super + 1…0` | Workspace; with `Shift` move the window there, with `Ctrl` move it silently |
+| `Super + Tab` | Lock |
+| `Print` | Capture a region, window or screen |
+
+## Credits
+
+The sample wallpapers in `theme/Pictures/Wallpapers/` are CC0; see its `CREDITS.md`. Icons in the bar are [Phosphor](https://phosphoricons.com) (MIT, `quickshell/.config/quickshell/icons/phosphor/LICENSE`).

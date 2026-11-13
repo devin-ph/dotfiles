@@ -24,6 +24,7 @@ PopupSheet {
         // Hero: the charge as a large figure beside its icon, with the state and estimate.
         RowLayout {
             width: parent.width; spacing: 14
+            visible: Battery.available
             Rectangle {
                 Layout.preferredWidth: 52; Layout.preferredHeight: 52; radius: 16
                 color: Theme.fade(root.chargeColor, .14)
@@ -43,6 +44,7 @@ PopupSheet {
         // The charge as one continuous bar.
         Rectangle {
             id: charge
+            visible: Battery.available
             width: parent.width; height: 8; radius: 4
             color: Theme.fade(Theme.palette.text, .10)
             Rectangle {
@@ -61,6 +63,7 @@ PopupSheet {
         // Two small stats: stored energy and power draw.
         RowLayout {
             width: parent.width; spacing: 8
+            visible: Battery.available
             Repeater {
                 model: [
                     {label: "Energy", value: Battery.available ? Battery.device.energy.toFixed(1) + " Wh" : "n/a"},
@@ -83,6 +86,7 @@ PopupSheet {
         // The display brightness: the screen is the battery's largest draw, so it sits here.
         Column {
             width: parent.width; spacing: 8
+            visible: Brightness.available
             UiText { leftPadding: 4; text: "Display"; role: "overline" }
             Rectangle {
                 width: parent.width
@@ -124,6 +128,7 @@ PopupSheet {
         }
         Column {
             width: parent.width; spacing: 8
+            visible: Cooling.available
             UiText { leftPadding: 4; text: "Performance"; role: "overline" }
             GridLayout {
                 width: parent.width

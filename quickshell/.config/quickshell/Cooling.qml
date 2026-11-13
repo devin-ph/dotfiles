@@ -3,11 +3,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
+// Performance profiles, changed through a root helper this repo does not ship (it drives one
+// laptop's fan curves). Without the kernel's platform profile or a helper that sudo lets this
+// user run, `available` is false and the battery sheet leaves the profiles out.
 Singleton {
     id: root
     readonly property string helper: "/usr/local/bin/fan-profile"
     property var choices: []
     property var permissions: ({})
+    readonly property bool available: choices.length > 0 && Object.keys(permissions).some(k => permissions[k] === true)
     property var status: ({valid:false, profile:"", mode:"unknown", cpu:"n/a", gpu:"n/a"})
     property string error: ""
     property int viewers: 0
@@ -41,7 +45,7 @@ Singleton {
     }
     FileView {
         id: choicesFile
-        path: "/sys/devices/platform/asus-nb-wmi/platform-profile/platform-profile-0/choices"
+        path: "/sys/firmware/acpi/platform_profile_choices"
         printErrors: false
         onLoaded: root.choices = text().trim().split(/\s+/).filter(x => ["quiet", "balanced", "performance"].includes(x))
         onLoadFailed: root.choices = []

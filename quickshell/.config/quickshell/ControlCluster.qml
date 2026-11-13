@@ -100,6 +100,8 @@ Item {
         }
         ControlButton {
             id: batteryButton
+            // A desktop with no battery, backlight or profiles has nothing for this sheet.
+            visible: Battery.available || Brightness.available || Cooling.available
             accent: ink
             compact: true
             fitValue: true

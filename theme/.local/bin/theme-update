@@ -123,8 +123,9 @@ PAPIRUS_FOLDER_COLOURS = {
 LOGIN_STAGING = 'sddm'
 LOGIN_ROLES = ('background', 'surface', 'foreground', 'foreground_muted', 'accent', 'accent_alt',
                'border_active', 'error')
-# The greeter's background is the wallpaper covering this size, treated as hypr/hyprlock.conf
-# treats its background: contrast, brightness, vibrancy, the glass policy's blur, noise.
+# The greeter's background is the wallpaper covering the largest output (this size outside
+# Hyprland), treated as hypr/hyprlock.conf treats its background: contrast, brightness,
+# vibrancy, the glass policy's blur, noise.
 LOGIN_SIZE = (1920, 1080)
 LOGIN_CONTRAST, LOGIN_BRIGHTNESS, LOGIN_VIBRANCY, LOGIN_NOISE = 0.90, 0.82, 0.17, 0.008
 LOGIN_JPEG_QUALITY = 92
@@ -816,9 +817,39 @@ def wallpaper_lag_ms():
     return WALLPAPER_LAG_MS
 
 
+def monitors():
+    '''Hyprland's outputs as (width, height, refresh rate), rotation applied; [] outside it.'''
+    if not os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
+        return []
+    try:
+        found = json.loads(capture(['hyprctl', 'monitors', '-j']) or '[]')
+    except ValueError:
+        return []
+    outputs = []
+    for m in found if isinstance(found, list) else []:
+        try:
+            w, h, hz = int(m['width']), int(m['height']), float(m['refreshRate'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        outputs.append((h, w, hz) if m.get('transform', 0) in (1, 3, 5, 7) else (w, h, hz))
+    return outputs
+
+
+def transition_fps():
+    '''The fastest output's refresh rate, so the transition never drops frames; awww takes 1-255.'''
+    rates = [round(hz) for _, _, hz in monitors() if hz > 0]
+    return min(255, max(rates)) if rates else 60
+
+
+def login_size():
+    '''The largest output's size, within the login sync's limits (16x16 to 7680x4320).'''
+    sizes = [(w, h) for w, h, _ in monitors() if 16 <= w <= 7680 and 16 <= h <= 4320]
+    return max(sizes, key=lambda s: s[0] * s[1]) if sizes else LOGIN_SIZE
+
+
 def awww_img(wallpaper):
     return ['awww', 'img', wallpaper, '--transition-type', 'any',
-            '--transition-duration', f'{TRANSITION_MS / 1000:g}', '--transition-fps', '144',
+            '--transition-duration', f'{TRANSITION_MS / 1000:g}', '--transition-fps', str(transition_fps()),
             '--transition-bezier', BEZIER]
 
 
@@ -1301,21 +1332,22 @@ def reload_papirus_folders(consumer, failures, clock=None):
 
 
 def login_background(record, blur):
-    """The greeter's background as JPEG bytes: the wallpaper scaled to cover LOGIN_SIZE and
+    """The greeter's background as JPEG bytes: the wallpaper scaled to cover login_size() and
     cropped to it, centred, as awww shows it (so a panorama or portrait wallpaper stays within
     the root sync's pixel limit, and only what the greeter shows is blurred), with hyprlock's
     background treatment. The noise is seeded from the wallpaper's identity, so the same inputs always
     give the same bytes (and an unchanged login screen is not staged again)."""
     from PIL import Image, ImageChops, ImageEnhance, ImageFilter
+    target = login_size()
     with Image.open(record['path']) as source:
-        source.draft('RGB', LOGIN_SIZE)
+        source.draft('RGB', target)
         image = source.convert('RGB')
-    scale = max(LOGIN_SIZE[0] / image.width, LOGIN_SIZE[1] / image.height)
-    size = (max(LOGIN_SIZE[0], round(image.width * scale)), max(LOGIN_SIZE[1], round(image.height * scale)))
-    left, top = (size[0] - LOGIN_SIZE[0]) // 2, (size[1] - LOGIN_SIZE[1]) // 2
-    image = image.resize(LOGIN_SIZE, Image.Resampling.LANCZOS, reducing_gap=3.0,
-                         box=(left / scale, top / scale, (left + LOGIN_SIZE[0]) / scale,
-                              (top + LOGIN_SIZE[1]) / scale))
+    scale = max(target[0] / image.width, target[1] / image.height)
+    size = (max(target[0], round(image.width * scale)), max(target[1], round(image.height * scale)))
+    left, top = (size[0] - target[0]) // 2, (size[1] - target[1]) // 2
+    image = image.resize(target, Image.Resampling.LANCZOS, reducing_gap=3.0,
+                         box=(left / scale, top / scale, (left + target[0]) / scale,
+                              (top + target[1]) / scale))
     level = [min(255, max(0, round((((v / 255 - 0.5) * LOGIN_CONTRAST + 0.5) * LOGIN_BRIGHTNESS) * 255)))
              for v in range(256)]
     image = ImageEnhance.Color(image.point(level * 3)).enhance(1 + LOGIN_VIBRANCY)

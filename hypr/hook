@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Seed ~/.config/hypr/local.lua, this machine's own Hyprland settings, once.
+
+It gets every output Hyprland sees, at its largest resolution and that resolution's highest
+refresh rate, where it is now, and the environment the GPUs need. Run inside Hyprland, since
+only a running Hyprland can list its outputs; elsewhere it says so and does nothing. An
+existing local.lua is never touched: from then on it is edited by hand.
+"""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+TARGET = Path.home() / '.config/hypr/local.lua'
+NVIDIA = '0x10de'
+
+
+def read(path):
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ''
+
+
+def gpus():
+    """Each display-class PCI device as (address, vendor id, bound driver, /dev/dri card)."""
+    found = []
+    for device in sorted(Path('/sys/bus/pci/devices').iterdir()):
+        if not read(device / 'class').startswith('0x03'):
+            continue
+        driver = (device / 'driver').resolve().name if (device / 'driver').exists() else None
+        cards = sorted((device / 'drm').glob('card[0-9]*')) if (device / 'drm').is_dir() else []
+        found.append((device.name, read(device / 'vendor'), driver,
+                      f'/dev/dri/{cards[0].name}' if cards else None))
+    return found
+
+
+def best_mode(monitor):
+    """The largest resolution the output offers, at that resolution's highest refresh rate."""
+    modes = []
+    for mode in monitor.get('availableModes', []):
+        m = re.fullmatch(r'(\d+)x(\d+)@([\d.]+)Hz', mode)
+        if m:
+            w, h, hz = int(m[1]), int(m[2]), float(m[3])
+            modes.append((w * h, hz, f'{w}x{h}@{hz:.2f}'))
+    if not modes:
+        return f"{monitor['width']}x{monitor['height']}@{monitor['refreshRate']:.2f}"
+    return max(modes)[2]
+
+
+def monitor_lines(monitors):
+    lines = ['-- Outputs, as hypr/hook found them. `hyprctl monitors` lists the modes each offers.']
+    for m in monitors:
+        lines.append(f"-- {m.get('description') or m['name']}")
+        lines.append(f'hl.monitor({{ output = "{m["name"]}", mode = "{best_mode(m)}", '
+                     f'position = "{m["x"]}x{m["y"]}", scale = {m["scale"]:g} }})')
+    return lines
+
+
+def gpu_lines(found):
+    nvidia = [g for g in found if g[1] == NVIDIA]
+    others = [g for g in found if g[1] != NVIDIA]
+    if not nvidia:
+        return []
+    lines = ['', '-- GPU']
+    if any(g[2] != 'nvidia' for g in nvidia):
+        print('hypr: an NVIDIA GPU has no nvidia driver bound; see '
+              'https://wiki.archlinux.org/title/NVIDIA for the driver package that fits it')
+    if not others:
+        # The only GPU is NVIDIA's: VA-API and GLX have to be told so (Hyprland wiki, NVIDIA).
+        prefix = '' if nvidia[0][2] == 'nvidia' else '-- '
+        lines += [f'{prefix}hl.env("LIBVA_DRIVER_NAME", "nvidia")',
+                  f'{prefix}hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")']
+        return lines
+    # Hybrid: Hyprland renders on the integrated GPU and the NVIDIA one sleeps until an app
+    # asks for it. To render on NVIDIA instead, list its card first (the card numbers can change
+    # across boots; the Hyprland wiki's Multi-GPU page shows stable udev names).
+    cards = [g[3] for g in nvidia + others if g[3]]
+    lines += ['-- Hybrid graphics: Hyprland renders on the integrated GPU. To render on NVIDIA:',
+              f'-- hl.env("AQ_DRM_DEVICES", "{":".join(cards)}")']
+    return lines
+
+
+def main():
+    if TARGET.exists() or TARGET.is_symlink():
+        print(f'hypr: keeping ~/{TARGET.relative_to(Path.home())}')
+        return
+    if not os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
+        print('hypr: not inside Hyprland, so local.lua is not seeded; '
+              'run `./install hypr` again from a Hyprland session')
+        return
+    out = subprocess.run(['hyprctl', 'monitors', '-j'], capture_output=True, text=True, timeout=5)
+    monitors = json.loads(out.stdout) if out.returncode == 0 else []
+    lines = ['-- This machine only: never in the dotfiles repo. Loaded last by hyprland.lua.', '']
+    lines += monitor_lines(monitors) + gpu_lines(gpus())
+    TARGET.write_text('\n'.join(lines) + '\n')
+    print(f'hypr: seeded ~/{TARGET.relative_to(Path.home())} ({len(monitors)} outputs)')
+
+
+if __name__ == '__main__':
+    main()

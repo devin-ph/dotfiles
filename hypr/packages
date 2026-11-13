@@ -5,3 +5,4 @@ hyprpolkitagent
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 playerctl
+python              # hook: seeds local.lua

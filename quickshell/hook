@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# The battery sheet's performance profiles need power-profiles-daemon running. Enabling a system
+# service takes root, which install never uses, so this only says how.
+if [[ -r /sys/firmware/acpi/platform_profile ]] &&
+    ! systemctl is-enabled --quiet power-profiles-daemon.service 2>/dev/null; then
+    echo 'quickshell: for the performance profiles, run: sudo systemctl enable --now power-profiles-daemon'
+fi

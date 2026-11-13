@@ -164,7 +164,7 @@ PanelWindow {
                     players: Media.players.map(p => ({name: p.dbusName, identity: p.identity, playing: p.isPlaying,
                         previous: p.canGoPrevious, next: p.canGoNext, toggle: p.canTogglePlaying}))},
                 power: { visible: Power.visible, screen: Power.screen ? Power.screen.name : null, busy: Power.busy },
-                batteryPanel: {visible: batteryPopup.visible, grabActive: batteryPopup.grabActive, selected: batteryPopup.visible ? Cooling.selected : "", supported: batteryPopup.visible ? ["quiet","balanced","performance","turbo"].filter(k => Cooling.supported(k)) : []},
+                batteryPanel: {visible: batteryPopup.visible, grabActive: batteryPopup.grabActive, selected: batteryPopup.visible ? Performance.selected : "", supported: batteryPopup.visible ? ["power-saver","balanced","performance"].filter(k => Performance.supported(k)) : []},
                 connectivity: {visible: connectivityPopup.visible, grabActive: connectivityPopup.grabActive, available: Connectivity.available, connected: Connectivity.connected, wifiEnabled: Connectivity.wifiEnabled, strength: Connectivity.strength, networks: Connectivity.networks.length, bluetoothAvailable: !!Connectivity.adapter, bluetoothConnected: Connectivity.bluetoothConnected, bluetoothListed: Connectivity.bluetoothListed.map(d => d.name + (d.paired ? " (paired)" : "")), bluetoothAll: Connectivity.bluetoothDevices.length, scanning: Connectivity.scanning, discovering: Connectivity.discovering},
                 notifications: {count: Notifications.count, dnd: Notifications.dnd, visible: controlPopup.notificationsShown, popups: Notifications.popupsShown},
                 time: Qt.formatDateTime(root.now, "yyyy-MM-dd HH:mm:ss")});

@@ -8,17 +8,11 @@ PopupSheet {
     tone: Theme.palette.toneBattery
     title: "Battery & performance"
     surfaceWidth: 388
-    property bool holding: false
     readonly property color chargeColor: Battery.severity !== "normal" ? Battery.ink : Battery.state === UPowerDeviceState.Charging ? Theme.palette.charging : root.tone
-    onOpened: { if (!holding) { Cooling.acquire(); holding = true; } }
-    Connections {
-        target: root
-        function onVisibleChanged(): void { if (!root.visible && root.holding) { Cooling.release(); root.holding = false; } }
-    }
-    Component.onDestruction: if (holding) Cooling.release()
+    onOpened: Performance.refresh()
     readonly property var profiles: [
-        {key: "quiet", label: "Quiet", symbol: "local/leaf"}, {key: "balanced", label: "Balanced", symbol: "local/scales"},
-        {key: "performance", label: "Performance", symbol: "local/gauge"}, {key: "turbo", label: "Turbo", symbol: "local/rocket-launch"}]
+        {key: "power-saver", label: "Power saver", symbol: "local/leaf"}, {key: "balanced", label: "Balanced", symbol: "local/scales"},
+        {key: "performance", label: "Performance", symbol: "local/gauge"}]
     sheetBody: Column {
         spacing: 14
         // Hero: the charge as a large figure beside its icon, with the state and estimate.
@@ -128,14 +122,14 @@ PopupSheet {
         }
         Column {
             width: parent.width; spacing: 8
-            visible: Cooling.available
+            visible: Performance.available
             UiText { leftPadding: 4; text: "Performance"; role: "overline" }
             GridLayout {
                 width: parent.width
-                columns: 2; rowSpacing: 8; columnSpacing: 8
+                columns: 3; rowSpacing: 8; columnSpacing: 8
                 Repeater { model: root.profiles; delegate: ProfileTile { tone: root.tone; Keys.forwardTo: [root.keyScope] } }
             }
-            UiText { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; visible: Cooling.error.length > 0; text: Cooling.error; color: Theme.palette.warning; role: "supporting" }
+            UiText { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; visible: Performance.degraded.length > 0; text: Performance.degraded; color: Theme.palette.warning; role: "supporting" }
         }
     }
 }

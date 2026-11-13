@@ -19,7 +19,7 @@ PopupSheet 1.0 PopupSheet.qml
 singleton Media 1.0 Media.qml
 singleton Notifications 1.0 Notifications.qml
 Telemetry 1.0 Telemetry.qml
-singleton Cooling 1.0 Cooling.qml
+singleton Performance 1.0 Performance.qml
 ActionRow 1.0 ActionRow.qml
 singleton Power 1.0 Power.qml
 PowerTile 1.0 PowerTile.qml

@@ -1,20 +1,20 @@
 import QtQuick
 import QtQuick.Layouts
 
-// A performance profile in the battery sheet's 2×2 grid: an icon disc and the profile's name
-// on a card, tinted with the sheet's tone while it is the active profile.
+// A performance profile in the battery sheet's row of three: an icon disc above the profile's
+// name on a card, tinted with the sheet's tone while it is the active profile.
 ControlButton {
     id: tile
     required property var modelData
     property color tone: Theme.palette.toneBattery
     Layout.fillWidth: true; Layout.preferredWidth: 1
-    implicitHeight: 50; padding: 8
+    implicitHeight: 72; padding: 8
     text: modelData.label; symbol: modelData.symbol
-    selected: Cooling.selected === modelData.key
-    enabled: Cooling.supported(modelData.key)
+    selected: Performance.selected === modelData.key
+    enabled: Performance.supported(modelData.key)
     accent: tile.tone
     Accessible.name: "Performance profile · " + modelData.label + (selected ? " · selected" : "")
-    onClicked: Cooling.setProfile(modelData.key)
+    onClicked: Performance.setProfile(modelData.key)
     background: Rectangle {
         radius: Theme.controlRadius + 2
         color: tile.selected ? Theme.mix(Theme.palette.card, tile.tone, Theme.selectedAlpha + (tile.down ? .06 : 0))
@@ -24,9 +24,10 @@ ControlButton {
         Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
     }
-    contentItem: RowLayout {
-        spacing: 10
+    contentItem: ColumnLayout {
+        spacing: 6
         Rectangle {
+            Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 10
             color: Theme.fade(tile.selected ? tile.tone : Theme.palette.text, tile.selected ? .18 : .06)
             Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
@@ -37,7 +38,7 @@ ControlButton {
             }
         }
         UiText {
-            Layout.fillWidth: true; Layout.minimumWidth: 0
+            Layout.fillWidth: true; Layout.minimumWidth: 0; horizontalAlignment: Text.AlignHCenter
             text: tile.text; role: "label"; strong: tile.selected; elide: Text.ElideRight
             color: tile.selected ? Theme.palette.bright : Theme.palette.text
         }

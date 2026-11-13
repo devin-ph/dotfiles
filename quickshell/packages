@@ -10,6 +10,7 @@ wl-clipboard
 imagemagick
 libnotify
 upower              # battery
+power-profiles-daemon  # performance profiles (enable its service: see hook)
 networkmanager      # connectivity sheet
 bluez
 bluez-utils

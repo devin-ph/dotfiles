@@ -1,0 +1,69 @@
+# Roadmap
+
+A polish pass over the whole desktop, done one session at a time in the order below. An item is ticked once it is verified on the machine; a dropped item stays, struck through, with the reason. The Q numbers point to the planning notes, which are kept outside the repo.
+
+Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/docs/adr/` for the theme (numbered separately).
+
+## Not in this plan
+
+- Night light (Q24), window switching and `Alt+Tab` (Q39), Plymouth, btrfs.
+- The hardware stability workarounds: kernel arguments and the core-offlining services (Q1, `docs/adr/0002`).
+
+## S1 · Docs
+
+- [x] This roadmap (all)
+- [x] Repo ADRs 0001–0006: system config, hardware workarounds, Wayland greeter, Timeshift, Neovim, keyboard rule (Q1, Q2, Q3, Q7, Q10, Q32, Q36, Q40)
+- [x] Theme ADRs: amend 0005 (Rofi removed) and 0008 (lock before sleep); new 0009 typefaces, 0010 launcher modes, 0011 VSCodium (Q4, Q8, Q13, Q20, Q31)
+- [x] GLOSSARY: Launcher, Mode, Key guide, Drop-down terminal, Recording; root: System config (Q11, Q25, Q26, Q42)
+
+## S2 · Phase 0: base fixes
+
+- [ ] `system` config: copied as root, only through `./install system`, own `--status` diff; README's root line updated (Q2, Q36)
+- [ ] Login greeter on Wayland (weston), its file moved into `system`; the dGPU runtime-suspends after login (Q3)
+- [ ] hypridle started with only its `general` block: the session locks before sleep (Q4)
+- [ ] Charge limit of 80% by a udev rule in `system`, with group write for the full-charge switch and the keyboard RGB (Q5)
+- [ ] `fstrim.timer` and `paccache.timer` (keep 2 versions); `man-db` and `man-pages` (Q6)
+- [ ] Remove unused packages: `rust` (if unused), `wallust-debug`, `yay-bin-debug`, `hyprpaper`, `fcitx5-bamboo` (Q6, Q31)
+- [ ] Remove leftovers: ibus and fcitx4 configs, the swaync mask, the local `grimblast` (Q6, Q31)
+- [ ] `hyprpicker` from extra instead of the local copy, listed in quickshell's `packages` (Q6, Q31)
+- [ ] Hyprland logo and splash off (Q6, Q31)
+- [ ] Rofi drift: the comment in `rules.lua` (Q6, Q31)
+- [ ] Timeshift rsync snapshots before each upgrade and weekly, with a copy of `/boot`; restore guide (Q7, Q28)
+- [ ] Quiet boot: `loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0` appended in the boot theme's `entries.conf` (Q15)
+
+## S3 · Phase 1a: launcher and keys
+
+- [ ] Launcher calculator: a maths expression answered in the first row (Q8, Q21, Q41)
+- [ ] Launcher `>` commands: session (log out, reboot and power off open the power overlay), performance profile, do not disturb, colour picker, recording, random wallpaper, clear the clipboard (Q8, Q21, Q41)
+- [ ] Launcher `:` emoji mode (Q8, Q21, Q41)
+- [ ] Launcher clipboard mode: text and images, 200 items, kept across reboots, sensitive entries skipped, delete one or clear all (Q33)
+- [ ] Launcher web search row when no app matches (Q8, Q21, Q41)
+- [ ] Keys `Super+V`, `Super+.`, `Super+/`, `Super+Escape`; `keybinds.lua` rewritten with a description on every bind; README's Keys table updated (Q32, Q40)
+- [ ] Key guide: binds read live in five groups, filter field, closes with Esc, `Super+/` or a click outside (Q26, Q42)
+
+## S4 · Phase 1b: daily tools
+
+- [ ] Recording in the capture overlay: region, window or screen, 60 fps on the integrated GPU, optional system audio and mic, saved to `~/Videos/Recordings/` (Q11, Q22)
+- [ ] Recording on the bar: red dot with elapsed time, click to stop; `Shift+Print` starts and stops; toast when it stops (Q11, Q22)
+- [ ] Drop-down terminal on ``Super+` `` (Q25)
+- [ ] zsh: fzf key bindings and zoxide (Q9)
+- [ ] gnome-keyring unlocked at login, with its SSH agent (Q12a)
+- [ ] udiskie automount, notifying through UI host toasts (Q12b)
+- [ ] "Full charge this time" switch in the battery sheet, back to 80% when unplugged, and its `>` command (Q27)
+- [ ] OSD for the keyboard backlight and the Fn performance profile key (Q32)
+- [ ] `discord` config: package, BetterDiscord, bd-class-sync; linked in README → Related (Q30)
+
+## S5 · Phase 2: visual sync
+
+- [ ] Typefaces: Inter and JetBrains Mono through fontconfig, Noto for emoji and CJK; GTK, hyprlock and the login screen sized to Quickshell's type scale (Q13)
+- [ ] fcitx5 consumer: a generated glass theme at the midpoint phase (Q14)
+- [ ] kitty: padding, beam cursor, cursor trail, tab bar only with two or more tabs in the accent, JetBrains Mono 11 (Q19, Q23)
+- [ ] Neovim: trimmed Treesitter parsers, a one-line dashboard header, `smear-cursor.nvim` removed (Q17, Q18, Q19)
+- [ ] zathura consumer, and the default PDF viewer (Q12c)
+- [ ] Keyboard RGB consumer at the post phase, in the accent (Q34)
+
+## S6 · Phase 3: VSCodium
+
+- [ ] `vscodium` config: package, settings (JetBrains Mono), `argv.json` (Wayland, libsecret), extension list (Q20, Q35)
+- [ ] VSCodium theme: a generated local extension, on-launch consumer, syntax colours matching Neovim (Q20, Q35)
+- [ ] Default applications: code types open in VSCodium; text, configuration, markdown and CSV stay on Neovim (Q20, Q35)

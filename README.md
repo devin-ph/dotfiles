@@ -25,7 +25,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `fcitx5` | Vietnamese input (Unikey) |
 | `pipewire` | A low-latency quantum override |
 
-`GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does.
+`GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does. `docs/adr/` records the decisions about the repo as a whole (numbered separately from the theme's), and `docs/ROADMAP.md` tracks the work in progress.
 
 ## Install
 

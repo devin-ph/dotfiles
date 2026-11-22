@@ -12,7 +12,12 @@ _Avoid_: package, module, feature, dotfile (for the directory)
 Something pacman or an AUR helper installs. A config lists the packages it needs; a package belongs to the config that needs it, not to whatever program replaced it.
 _Avoid_: dependency, app
 
+**System config**:
+The one config whose files live outside `$HOME` and are owned by root. It is copied, never linked, and installed only when named.
+_Avoid_: root config, etc config, system files
+
 ## Relationships
 
 - A **Config** lists the **Packages** it needs; several configs may list the same package (NetworkManager is needed by quickshell's connectivity sheet, not by `nmtui`).
+- The **System config** is the only **Config** a plain install leaves out.
 - A **Config** may be a theme **consumer** (it has an entry in `wallust/consumers.toml`); most are not.

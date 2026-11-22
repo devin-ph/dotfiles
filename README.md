@@ -15,7 +15,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | Config | What it is |
 | --- | --- |
 | `hypr` | Hyprland, written in Lua; hyprlock and hypridle |
-| `quickshell` | The UI host: bar, notifications, launcher, wallpaper picker, OSD, mixer, connectivity and battery sheets, screen capture with annotation |
+| `quickshell` | The UI host: bar, notifications, launcher (apps, commands, emoji, clipboard history, a calculator), Key guide, wallpaper picker, OSD, mixer, connectivity and battery sheets, screen capture with annotation |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell, prompt |
 | `nvim` | Neovim with a wallust colour scheme |
@@ -108,12 +108,16 @@ Nothing here assumes one machine:
 | Keys | Action |
 | --- | --- |
 | `Super + T` / `E` / `R` | Terminal / file manager / launcher |
+| `Super + V` / `.` | Launcher on the clipboard history / emoji |
 | `Super + W` / `Shift + W` | Wallpaper picker / random wallpaper |
 | `Super + Q` / `F` / `Space` | Close / fullscreen / float (centred, 70%) |
 | `Super + H J K L` | Focus; with `Shift` move, with `Ctrl` resize |
 | `Super + 1…0` | Workspace; with `Shift` move the window there, with `Ctrl` move it silently |
-| `Super + Tab` | Lock |
+| `Super + Tab` / `Escape` | Lock / power overlay |
+| `Super + /` | Key guide: every bind, filtered as you type |
 | `Print` | Capture a region, window or screen |
+
+The bar's sheets have no keys: the launcher reaches what they do by name (`docs/adr/0006`). In the launcher, `>` first lists commands (lock, sleep, log out, reboot, power off, performance profiles, do not disturb, a random wallpaper, clearing the clipboard history) and `:` first lists emoji; Backspace in the empty box goes back to apps. A maths expression or a unit conversion (`5 km to mi`) is answered in the first row, and when no app matches, the last row searches the web with Zen. In the clipboard history, Enter copies an entry again and `Shift + Delete` removes it.
 
 ## Credits
 

@@ -35,18 +35,19 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S3 · Phase 1a: launcher and keys
 
-- [ ] Launcher calculator: a maths expression answered in the first row (Q8, Q21, Q41)
-- [ ] Launcher `>` commands: session (log out, reboot and power off open the power overlay), performance profile, do not disturb, colour picker, recording, random wallpaper, clear the clipboard (Q8, Q21, Q41)
-- [ ] Launcher `:` emoji mode (Q8, Q21, Q41)
-- [ ] Launcher clipboard mode: text and images, 200 items, kept across reboots, sensitive entries skipped, delete one or clear all (Q33)
-- [ ] Launcher web search row when no app matches (Q8, Q21, Q41)
-- [ ] Keys `Super+V`, `Super+.`, `Super+/`, `Super+Escape`; `keybinds.lua` rewritten with a description on every bind; README's Keys table updated (Q32, Q40)
-- [ ] Key guide: binds read live in five groups, filter field, closes with Esc, `Super+/` or a click outside (Q26, Q42)
+- [x] Launcher calculator: a maths expression answered in the first row (Q8, Q21, Q41)
+- [x] Launcher `>` commands: session (log out, reboot and power off open the power overlay), performance profile, do not disturb, random wallpaper, clear the clipboard; the recording command needs recording, so it moved to S4 (Q8, Q21, Q41)
+- [x] ~~Launcher colour picker command~~ (dropped: not needed, the user's call; `hyprpicker` left quickshell's `packages`)
+- [x] Launcher `:` emoji mode (Q8, Q21, Q41)
+- [x] Launcher clipboard mode: text and images, 200 items, kept across reboots, sensitive entries skipped, delete one or clear all (Q33)
+- [x] Launcher web search row when no app matches (Q8, Q21, Q41)
+- [x] Keys `Super+V`, `Super+.`, `Super+/`, `Super+Escape`; `keybinds.lua` rewritten with a description on every bind; README's Keys table updated (Q32, Q40)
+- [x] Key guide: binds read live in five groups, filter field, closes with Esc, `Super+/` or a click outside (Q26, Q42)
 
 ## S4 · Phase 1b: daily tools
 
 - [ ] Recording in the capture overlay: region, window or screen, 60 fps on the integrated GPU, optional system audio and mic, saved to `~/Videos/Recordings/` (Q11, Q22)
-- [ ] Recording on the bar: red dot with elapsed time, click to stop; `Shift+Print` starts and stops; toast when it stops (Q11, Q22)
+- [ ] Recording on the bar: red dot with elapsed time, click to stop; `Shift+Print` and a launcher `>` command start and stop it; toast when it stops (Q11, Q22)
 - [ ] Drop-down terminal on ``Super+` `` (Q25)
 - [ ] zsh: fzf key bindings and zoxide (Q9)
 - [ ] gnome-keyring unlocked at login, with its SSH agent (Q12a)

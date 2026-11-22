@@ -6,6 +6,7 @@ pipewire-pulse
 brightnessctl
 playerctl
 grim                # capture
+hyprpicker          # colour picker (a launcher command)
 wl-clipboard
 imagemagick
 libnotify

@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Take a Timeshift snapshot of / and prune the old ones.
+
+  python3 -I timeshift-snapshot before-upgrade   the pacman hook; the upgrade's targets on stdin
+  python3 -I timeshift-snapshot weekly           timeshift-weekly.service
+
+Runs as root (docs/adr/0004 in the dotfiles repo). It is installed mode 644, like every file of
+the system config, so it is run through python3. Timeshift's rsync copy crosses into the /boot
+partition, so each snapshot holds the kernel and initramfs that match its modules (README:
+Restoring the system).
+
+Keeps the newest few snapshots of each kind it takes, and never deletes any other snapshot (one
+taken by hand, say). Timeshift's own schedule stays off: it needs cron, which Arch does not run.
+"""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+SNAPSHOTS = Path('/timeshift/snapshots')
+NAME_FORMAT = '%Y-%m-%d_%H-%M-%S'
+# kind: (Timeshift's tag as `--tags` takes it, and as info.json records it, comment prefix,
+# how many to keep)
+KINDS = {
+    'before-upgrade': ('O', 'ondemand', 'before upgrade', 5),
+    'weekly': ('W', 'weekly', 'weekly', 3),
+}
+# An AUR helper runs pacman more than once per upgrade (the repo packages, then what it built),
+# so a snapshot this recent already covers the upgrade.
+COVERS = 15 * 60
+
+
+def say(message):
+    print(f'timeshift-snapshot: {message}', flush=True)
+
+
+def taken(kind):
+    """The snapshots this script took for KIND, oldest first, by name (their creation time)."""
+    _, recorded, prefix, _ = KINDS[kind]
+    names = []
+    for info in SNAPSHOTS.glob('*/info.json'):
+        try:
+            record = json.loads(info.read_text())
+        except (OSError, ValueError):
+            continue
+        if (recorded in str(record.get('tags', '')).split()
+                and str(record.get('comments', '')).startswith(prefix)):
+            names.append(info.parent.name)
+    return sorted(names)
+
+
+def age(name):
+    try:
+        return time.time() - time.mktime(time.strptime(name, NAME_FORMAT))
+    except ValueError:
+        return float('inf')
+
+
+def comment_for(kind, targets):
+    prefix = KINDS[kind][2]
+    if not targets:
+        return prefix
+    shown = ' '.join(targets[:4])
+    return f'{prefix}: {shown}' + (f' +{len(targets) - 4}' if len(targets) > 4 else '')
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in KINDS:
+        print(f'usage: timeshift-snapshot {"|".join(KINDS)}', file=sys.stderr)
+        return 2
+    kind = sys.argv[1]
+    tag, _, _, keep = KINDS[kind]
+    targets = sys.stdin.read().split() if kind == 'before-upgrade' and not sys.stdin.isatty() else []
+
+    if kind == 'before-upgrade':
+        recent = taken(kind)
+        if recent and age(recent[-1]) < COVERS:
+            say(f'{recent[-1]}, taken {age(recent[-1]) / 60:.0f} min ago, covers this upgrade')
+            return 0
+
+    if not any(Path('/boot').glob('vmlinuz-*')):
+        say('warning: /boot holds no kernel (not mounted?), so this snapshot cannot restore one')
+    comment = comment_for(kind, targets)
+    say(f'snapshot of / ({comment})')
+    created = subprocess.run(['timeshift', '--create', '--scripted', '--tags', tag,
+                              '--comments', comment])
+    if created.returncode != 0:
+        say('Timeshift failed: no snapshot was taken')
+        return 1
+
+    for name in taken(kind)[:-keep]:
+        say(f'removing {name} (keeping the newest {keep})')
+        subprocess.run(['timeshift', '--delete', '--scripted', '--snapshot', name])
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

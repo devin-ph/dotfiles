@@ -12,9 +12,14 @@
 #                ~/.local/state/dotfiles/backup/<time>/ first.
 #   3. hook      its executable `hook`, if any (steps that are not a symlink: a browser profile,
 #                a first theme), run from the repo root with DOTFILES set.
-# No CONFIG means every config. --status lists files whose $HOME copy is no longer this repo's
-# symlink (a program replaced it); copy those back into the repo and re-run install.
+# No CONFIG means every config but `system`. --status lists files whose $HOME copy is no longer
+# this repo's symlink (a program replaced it); copy those back into the repo and re-run install.
 # --uninstall turns each of this repo's symlinks back into a plain copy of the file.
+#
+# The `system` config (docs/adr/0001) holds root's files, laid out like /. It is never linked:
+# its hook copies the files as root, owner root and mode 644, so install runs it only when it is
+# named (`./install system`). --status diffs each copy against the repo, and with no CONFIG it
+# checks `system` too once it is installed.
 set -euo pipefail
 
 DOTFILES=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
@@ -26,7 +31,7 @@ for arg in "$@"; do
         --status) status=1 ;;
         --uninstall) uninstall=1; packages=0 ;;
         --no-packages) packages=0 ;;
-        -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "install: unknown option $arg" >&2; exit 2 ;;
         *) configs+=("${arg%/}") ;;
     esac
@@ -36,10 +41,11 @@ all_configs() {
     local d
     for d in "$DOTFILES"/*/; do
         d=$(basename "$d")
-        [[ $d == docs ]] || echo "$d"
+        [[ $d == docs || $d == system ]] || echo "$d"
     done
 }
-((${#configs[@]})) || mapfile -t configs < <(all_configs)
+named=${#configs[@]}
+((named)) || mapfile -t configs < <(all_configs)
 for c in "${configs[@]}"; do
     [[ -d $DOTFILES/$c ]] || { echo "install: no config named '$c'" >&2; exit 2; }
 done
@@ -60,9 +66,31 @@ config_files() {
     done
 }
 
+# The system config's copies in /: missing, different from the repo, or not root's mode 644.
+system_status() {
+    local f target
+    while IFS= read -r f; do
+        target=/$f
+        if [[ ! -e $target ]]; then
+            echo "missing   system: $target"; drift=1
+        elif ! cmp -s "$DOTFILES/system/$f" "$target"; then
+            echo "differs   system: $target   (diff: diff -u $DOTFILES/system/$f $target)"; drift=1
+        elif [[ $(stat -c %U:%G:%a "$target") != root:root:644 ]]; then
+            echo "mode      system: $target is $(stat -c '%U:%G %a' "$target"), not root:root 644"; drift=1
+        fi
+    done < <(config_files system)
+}
+
 if ((status)); then
     drift=0
+    if ((!named)); then
+        # Checked unasked only once installed: one of its files already in place.
+        while IFS= read -r f; do
+            [[ -e /$f ]] && { configs+=(system); break; }
+        done < <(config_files system)
+    fi
     for c in "${configs[@]}"; do
+        [[ $c == system ]] && { system_status; continue; }
         while IFS= read -r f; do
             target=$HOME/$f
             if [[ ! -e $target && ! -L $target ]]; then
@@ -72,7 +100,7 @@ if ((status)); then
             fi
         done < <(config_files "$c")
     done
-    ((drift)) || echo "every config file in \$HOME is this repo's symlink"
+    ((drift)) || echo "every config file is this repo's: symlinks in \$HOME, matching copies in /"
     exit $drift
 fi
 
@@ -105,6 +133,14 @@ fi
 # 2. link (or unlink): one symlink per file, real directories around them.
 backup=$HOME/.local/state/dotfiles/backup/$(date +%Y%m%d-%H%M%S)
 for c in "${configs[@]}"; do
+    if [[ $c == system ]]; then
+        # Copied by its hook, never linked: nothing to link here, and nothing to unlink.
+        if ((uninstall)); then echo "system: copies, not links; nothing to unlink"
+        elif ((dry)); then
+            while IFS= read -r f; do echo "[dry-run] system/hook copies $f to /$f"; done < <(config_files system)
+        fi
+        continue
+    fi
     n=0
     while IFS= read -r f; do
         source=$DOTFILES/$c/$f target=$HOME/$f

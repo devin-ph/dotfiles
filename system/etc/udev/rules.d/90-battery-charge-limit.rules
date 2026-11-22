@@ -1,0 +1,9 @@
+# Stop charging at 80%: a battery kept full wears faster. The firmware forgets the limit at every
+# boot, so this sets it each time. The wheel group may change it, for the battery sheet's
+# "full charge this time" switch. Installed by the dotfiles' system config: edit it there.
+#
+# The attribute comes from the platform driver (asus-wmi here), which adds it to the battery
+# only once both are up, in either order. So the rule runs when either one appears, and whichever
+# comes second finds the attribute.
+ACTION=="add", SUBSYSTEM=="power_supply", KERNEL=="BAT[0-9]*", RUN+="/usr/bin/sh -c 'for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -e $$f ] || continue; echo 80 >$$f; chgrp wheel $$f; chmod g+w $$f; done'"
+ACTION=="bind", SUBSYSTEM=="platform", DRIVER=="asus-nb-wmi", RUN+="/usr/bin/sh -c 'for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -e $$f ] || continue; echo 80 >$$f; chgrp wheel $$f; chmod g+w $$f; done'"

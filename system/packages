@@ -1,0 +1,5 @@
+sddm
+weston              # the login greeter's compositor (10-greeter.conf)
+pacman-contrib      # paccache.timer
+timeshift           # snapshots of / (pulls in cronie, which stays disabled: a timer runs them)
+python              # timeshift-snapshot, and the hook's Timeshift settings

@@ -1,0 +1,14 @@
+# A Timeshift snapshot of / before every upgrade (docs/adr/0004 in the dotfiles repo). A failed
+# snapshot does not stop the upgrade; pacman reports it. Installed by the dotfiles' system config.
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Taking a Timeshift snapshot before the upgrade...
+Depends = timeshift
+Depends = python
+When = PreTransaction
+Exec = /usr/bin/python3 -I /usr/local/libexec/timeshift-snapshot before-upgrade
+NeedsTargets

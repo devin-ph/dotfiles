@@ -1,0 +1,9 @@
+# Installed by the dotfiles' system config: edit it there (docs/adr/0004).
+[Unit]
+Description=Weekly Timeshift snapshot of /
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/timeshift-snapshot weekly
+Nice=19
+IOSchedulingClass=idle

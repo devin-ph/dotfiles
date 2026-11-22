@@ -11,4 +11,6 @@ Settings that live outside `$HOME` and are read by root (udev rules, pacman hook
 
 - `install` treats `system` specially. It links nothing: its hook copies the files. It is not part of "every config". `--status` diffs each installed copy against the repo, because a copy can never be "this repo's symlink".
 - An edit in the repo reaches `/etc` only after `./install system` runs again.
+- Nothing in it is executable, scripts included: a unit or pacman hook runs a script through its interpreter (`python3 -I /usr/local/libexec/…`).
+- A program's own settings file that the program rewrites (Timeshift's `timeshift.json`) is not copied: the hook merges the settings that matter into it.
 - `install` needs root beyond `pacman`, but only for this config, and only when it is named.

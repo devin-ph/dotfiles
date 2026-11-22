@@ -24,6 +24,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `gtk`, `xdg` | GTK settings, portals, default applications |
 | `fcitx5` | Vietnamese input (Unikey) |
 | `pipewire` | A low-latency quantum override |
+| `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, an 80% charge limit, Timeshift snapshots, maintenance timers |
 
 `GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does. `docs/adr/` records the decisions about the repo as a whole (numbered separately from the theme's), and `docs/ROADMAP.md` tracks the work in progress.
 
@@ -35,7 +36,7 @@ On Arch, with an AUR helper (`paru` or `yay`) for the few AUR packages:
 git clone https://github.com/devin-ph/dotfiles ~/dotfiles
 cd ~/dotfiles
 ./install --dry-run    # shows every package, link and hook
-./install              # everything
+./install              # every config but `system` (see below)
 ./install hypr kitty   # or only some configs
 ```
 
@@ -45,12 +46,44 @@ For each config, `install`:
 2. links its files into `$HOME`, one symlink per file, so files a program writes next to its config never end up in the repo. A directory listed in the config's `link-dirs` is linked whole instead (quickshell reloads on changes there). Anything already in the way is moved to `~/.local/state/dotfiles/backup/<time>/`;
 3. runs its `hook`, if it has one, for the steps that are not a symlink (the GTK theme, a first wallpaper, spicetify, seeding `local.lua`).
 
-`install` never needs root beyond `pacman`. The links point into the clone, so keep it where it is, or run `./install` again after moving it.
+`install` needs root only for `pacman` and for the `system` config. The links point into the clone, so keep it where it is, or run `./install` again after moving it.
 
 ```sh
 ./install --status       # files a program has replaced with its own copy
 ./install --uninstall    # turn every link back into a plain copy of the file
 ```
+
+### The system config
+
+`system` holds files that root reads or runs, laid out like `/`. A link from `/etc` into a clone the user can write would let any of the user's programs change what root runs, so its hook copies the files instead (owner root, mode 644; see `docs/adr/0001`). A plain `./install` leaves it out:
+
+```sh
+./install system            # copy the files, then reload udev and systemd and enable the timers
+./install --status system   # diff each copy in / against the repo (a plain --status does too, once installed)
+```
+
+An edit in the repo reaches `/` only when `./install system` runs again. It sets:
+
+- **The login greeter** on Wayland, under weston, so the NVIDIA GPU sleeps once the session starts (`docs/adr/0003`).
+- **A charge limit of 80%**, set at every boot by a udev rule. Members of `wheel` may change it, and may set the keyboard's colour.
+- **Maintenance**: `fstrim.timer`, and `paccache.timer` keeping two versions of each package.
+- **Restore points** (`docs/adr/0004`): a Timeshift snapshot of `/` before every pacman upgrade (the newest 5 are kept) and every week (3 kept), without `/home` and the package cache. A systemd timer takes the weekly one, because Timeshift's own schedule needs cron, which stays disabled. Snapshots taken by hand are never pruned.
+
+### Restoring the system
+
+The snapshots are in `/timeshift/snapshots/<date>/`, on the root partition. Each one's `info.json` says why it was taken (`before upgrade: linux mesa …`). If the system still reaches a terminal, `sudo timeshift --restore` does everything below. Otherwise, boot the Arch ISO:
+
+```sh
+mount /dev/<root partition> /mnt      # only /: /boot is restored by hand below
+S=/mnt/timeshift/snapshots/<date>
+rsync -aAXH --checksum --delete --exclude-from=$S/exclude.list --exclude='/boot/*' \
+    $S/localhost/ /mnt/
+mount /dev/<boot partition> /mnt/boot
+cp $S/localhost/boot/{vmlinuz-*,initramfs-*.img,*-ucode.img} /mnt/boot/
+umount -R /mnt && reboot
+```
+
+The exclude list is the snapshot's own, so `--delete` leaves `/home`, the snapshots and the package cache alone. The snapshot also holds `/boot`, so the kernel copied back matches the modules just restored. The boot loader stays as it is.
 
 The first Hyprland login activates one of the sample wallpapers, which themes everything. Run `./install hypr` once from inside that session, so `hypr/hook` can see your outputs (see below). `Super + Shift + W` picks a random wallpaper; put your own in `~/Pictures/Wallpapers`.
 

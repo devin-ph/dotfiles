@@ -11,3 +11,5 @@ SDDM's X11 greeter starts an Xorg server that keeps running for the whole sessio
 
 - The login screen theme must render under weston, so check it with sddm-wallust-sync's `preview` before switching.
 - To verify after a login: no Xorg process is running, and the GPU's `power/runtime_status` is `suspended` while `runtime_suspended_time` grows.
+
+_Amended 2026-11-22:_ the Wayland greeter works and no Xorg runs after login, but the GPU still does not sleep: Xorg was not its only holder. Hyprland opens the NVIDIA card too (aquamarine drives every GPU, and the HDMI port and one DisplayPort are wired to the NVIDIA one), and Qt programs such as hyprpolkitagent open `/dev/nvidia0` through EGL. Letting the GPU sleep is a separate decision, because keeping Hyprland off the NVIDIA card also turns off those ports.

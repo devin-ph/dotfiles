@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Copy the system config into / as root, then put it into effect (docs/adr/0001). Only
+# `./install system` runs this. Each file is installed owner root, mode 644, never linked: the repo
+# is writable by the user, and root runs or reads these files. Safe to re-run: a file that already
+# matches is left alone.
+set -euo pipefail
+cd "$DOTFILES/system"
+
+copied=0
+while IFS= read -r f; do
+    if [[ -f /$f ]] && cmp -s "$f" "/$f" && [[ $(stat -c %U:%G:%a "/$f") == root:root:644 ]]; then
+        continue
+    fi
+    sudo install -D -o root -g root -m 644 "$f" "/$f"
+    echo "  copied /$f"
+    copied=$((copied + 1))
+done < <(find . -name __pycache__ -prune -o -type f ! -path ./packages ! -path ./hook ! -name "*.pyc" -print | sed 's|^\./||' | sort)
+echo "system: $copied files copied"
+
+sudo systemctl daemon-reload
+# The udev rules act on devices as they appear; replay that now instead of waiting for a boot.
+sudo udevadm control --reload
+sudo udevadm trigger --action=add --subsystem-match=power_supply --sysname-match='BAT*'
+sudo udevadm trigger --action=add --subsystem-match=leds --sysname-match='asus::kbd_backlight'
+sudo systemctl enable --now fstrim.timer paccache.timer timeshift-weekly.timer
+
+# Timeshift (docs/adr/0004): rsync snapshots on the root partition, without /home and the package
+# cache. Its own schedule stays off, because it needs cron: the timer and the pacman hook take the
+# snapshots, and timeshift-snapshot keeps their counts. Timeshift rewrites its file itself, so
+# these settings are merged into it rather than copied.
+sudo python3 -I - "$(findmnt -no UUID /)" <<'EOF'
+import json, sys
+from pathlib import Path
+
+path, defaults = Path('/etc/timeshift/timeshift.json'), Path('/etc/timeshift/default.json')
+config = json.loads((path if path.exists() else defaults).read_text())
+config.update({
+    'backup_device_uuid': sys.argv[1],
+    'parent_device_uuid': '',
+    'do_first_run': 'false',
+    'btrfs_mode': 'false',
+    'exclude': ['/home/**', '/var/cache/pacman/pkg/**'],
+    **{f'schedule_{level}': 'false' for level in ('monthly', 'weekly', 'daily', 'hourly', 'boot')},
+})
+path.write_text(json.dumps(config, indent=2) + '\n')
+print(f'system: Timeshift snapshots / on {sys.argv[1]}')
+EOF

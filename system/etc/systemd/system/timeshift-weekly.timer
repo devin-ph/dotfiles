@@ -1,0 +1,12 @@
+# Timeshift's own schedule needs cron, which Arch does not run: this timer replaces it.
+# Installed by the dotfiles' system config: edit it there (docs/adr/0004).
+[Unit]
+Description=Weekly Timeshift snapshot of /
+
+[Timer]
+OnCalendar=weekly
+AccuracySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

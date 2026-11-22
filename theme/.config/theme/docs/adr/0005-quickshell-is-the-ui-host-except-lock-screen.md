@@ -4,4 +4,5 @@ Bar, OSD, notifications/control centre, launcher, wallpaper picker and audio mix
 
 ## Consequences
 
-- Each replaced app is removed only after its Quickshell replacement is verified; Rofi and pavucontrol stay installed as fallbacks.
+- Each replaced app is removed only after its Quickshell replacement is verified. pavucontrol stays installed as a fallback for the mixer.
+- _Amended 2026-11-22:_ Rofi is no longer installed. When the UI host is down, `ui-host-toggle` starts it and sends a notification if it cannot, so no second launcher is kept.

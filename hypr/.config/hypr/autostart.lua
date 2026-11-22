@@ -11,6 +11,10 @@ hl.on("hyprland.start", function ()
    hl.exec_cmd("command -v easyeffects >/dev/null && exec easyeffects --gapplication-service")
    hl.exec_cmd("fcitx5 -d")
    hl.exec_cmd('/usr/bin/quickshell -n -d -p "' .. home .. '/.config/quickshell"')
+   -- The clipboard history the launcher lists (Super+V): every text and image copied, the newest
+   -- 200 kept on disk by cliphist.
+   hl.exec_cmd("wl-paste --type text --watch cliphist -max-items 200 store")
+   hl.exec_cmd("wl-paste --type image --watch cliphist -max-items 200 store")
    -- Only locks before sleep: hypridle.conf has no idle listener (theme ADR-0008).
    hl.exec_cmd("hypridle")
 end)

@@ -6,3 +6,4 @@ The machine this repo is built on has two faulty CPU cores (3 and 5). It stays s
 
 - Arguments may be appended to the kernel command line (quiet boot, for example), but every existing argument is kept as it is. The command line lives only in the boot theme repo's `entries.conf`.
 - A crash, panic or reboot loop is not a reason to change them. Diagnose it from the pstore and rasdaemon records first.
+- `processor.max_cstate=1` leaves suspend-to-idle no idle state to use, so the clock keeps running through a suspend and the SoC never reaches its deepest sleep. ADR-0007 deals with what that breaks; the argument stays.

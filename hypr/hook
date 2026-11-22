@@ -73,12 +73,20 @@ def gpu_lines(found):
         lines += [f'{prefix}hl.env("LIBVA_DRIVER_NAME", "nvidia")',
                   f'{prefix}hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")']
         return lines
-    # Hybrid: Hyprland renders on the integrated GPU and the NVIDIA one sleeps until an app
-    # asks for it. To render on NVIDIA instead, list its card first (the card numbers can change
-    # across boots; the Hyprland wiki's Multi-GPU page shows stable udev names).
-    cards = [g[3] for g in nvidia + others if g[3]]
-    lines += ['-- Hybrid graphics: Hyprland renders on the integrated GPU. To render on NVIDIA:',
-              f'-- hl.env("AQ_DRM_DEVICES", "{":".join(cards)}")']
+    # Hybrid: left alone, Hyprland opens every GPU (and Qt apps load NVIDIA's EGL), which keeps
+    # the NVIDIA one awake. So it drives only the integrated one, through the stable name the
+    # system config's udev rule gives it (docs/adr/0003), and the NVIDIA outputs stay dark.
+    lines += ['-- Hybrid graphics: Hyprland drives only the integrated GPU, and OpenGL apps on Wayland',
+              '-- load only Mesa\'s EGL, so the NVIDIA GPU can sleep (dotfiles docs/adr/0003). The outputs',
+              '-- wired to it stay dark: to use them, comment this block out and log in again.',
+              '-- /dev/dri/igpu comes from the dotfiles\' system config; without it, Hyprland keeps every GPU.',
+              'local igpu = io.open("/dev/dri/igpu")',
+              'if igpu then',
+              '    igpu:close()',
+              '    hl.env("AQ_DRM_DEVICES", "/dev/dri/igpu")',
+              '    require("environment").session_env("__EGL_VENDOR_LIBRARY_FILENAMES",',
+              '                                       "/usr/share/glvnd/egl_vendor.d/50_mesa.json")',
+              'end']
     return lines
 
 

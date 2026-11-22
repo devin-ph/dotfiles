@@ -96,6 +96,24 @@ _Avoid_: Power menu, logout screen, wlogout
 The way a destructive switch in the power overlay runs: only after it has been held, while a ring fills around it.
 _Avoid_: Confirmation dialog, double click
 
+### Keyboard
+
+**Launcher**:
+The glass card, centred on the screen, where you type to find something and open or run it. It is opened from the keyboard, never from the bar.
+_Avoid_: Palette (that word means the colours), command palette, menu, runner, Rofi
+
+**Mode**:
+One kind of thing the launcher lists: apps (the default), commands, emoji or the clipboard history. Only the launcher has modes.
+_Avoid_: Tab, view, plugin
+
+**Key guide**:
+The glass card, centred like the launcher, that lists every key bind in groups, with a field to filter them. It is neither a sheet nor an overlay.
+_Avoid_: Cheat sheet, shortcuts, keymap, help overlay
+
+**Drop-down terminal**:
+The single terminal that one key shows and hides at the top of the screen, over whichever workspace is open, keeping its state while hidden. It is a terminal window, not a surface of the UI host.
+_Avoid_: Scratchpad, quake terminal, dropdown
+
 ### Capture
 
 **Capture**:
@@ -103,7 +121,7 @@ An image of the screen just taken: a region, one window or one screen. It is cop
 _Avoid_: Screenshot file, shot, snap
 
 **Capture overlay**:
-The full-screen surface that freezes the screen while you choose what to capture. Its buttons pick the mode: region (drag a rectangle), window (the window under the pointer is outlined and named, a click takes it) or the whole screen at once.
+The full-screen surface that freezes the screen while you choose what to capture. Its buttons pick what it takes: a region (drag a rectangle), one window (the window under the pointer is outlined and named, a click takes it) or the whole screen at once.
 _Avoid_: Selector, slurp, region picker
 
 **Annotator**:
@@ -117,6 +135,10 @@ _Avoid_: Sticky, float, overlay image
 **Saved capture**:
 A capture kept on purpose in the screenshots folder. Nothing is saved unless asked.
 _Avoid_: Screenshot history, auto-save
+
+**Recording**:
+A video of a region, one window or one screen, chosen in the capture overlay. Unlike a capture, it is saved to the recordings folder as soon as it stops.
+_Avoid_: Screencast, video capture, clip
 
 ### Colour
 

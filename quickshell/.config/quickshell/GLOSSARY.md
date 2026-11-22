@@ -106,6 +106,14 @@ _Avoid_: Palette (that word means the colours), command palette, menu, runner, R
 One kind of thing the launcher lists: apps (the default), commands, emoji or the clipboard history. Only the launcher has modes.
 _Avoid_: Tab, view, plugin
 
+**Command**:
+An action the launcher runs by name, listed in its commands mode: lock, a performance profile, do not disturb, a random wallpaper. A command that ends the session opens the power overlay at its switch instead of acting.
+_Avoid_: Action, shortcut, power menu entry
+
+**Clipboard history**:
+The texts and images copied lately, newest first, kept on disk up to 200 entries. An entry its source marks sensitive (a password) never enters it.
+_Avoid_: Clipboard manager, clips, pasteboard
+
 **Key guide**:
 The glass card, centred like the launcher, that lists every key bind in groups, with a field to filter them. It is neither a sheet nor an overlay.
 _Avoid_: Cheat sheet, shortcuts, keymap, help overlay

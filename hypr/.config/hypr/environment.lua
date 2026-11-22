@@ -18,6 +18,21 @@ hl.env("QT_QPA_SYSTEM_ICON_THEME", "Papirus-Dark")
 -- Apps started by systemd or D-Bus activation get the same session environment.
 local exported = { "QT_STYLE_OVERRIDE", "QT_QPA_SYSTEM_ICON_THEME",
                    "XCURSOR_THEME", "XCURSOR_SIZE", "HYPRCURSOR_THEME", "HYPRCURSOR_SIZE" }
+
+local M = {}
+
+-- Set a variable for Hyprland, the apps it starts, and systemd and D-Bus ones too.
+-- local.lua uses it: require("environment").session_env(name, value).
+function M.session_env(name, value)
+   hl.env(name, value)
+   table.insert(exported, name)
+end
+
+-- The polkit agent is a systemd unit, so it starts only once the export is done: started
+-- alongside it, it came up without these variables.
 hl.on("hyprland.start", function ()
-   hl.exec_cmd("dbus-update-activation-environment --systemd " .. table.concat(exported, " "))
+   hl.exec_cmd("dbus-update-activation-environment --systemd " .. table.concat(exported, " ")
+               .. "; systemctl --user start hyprpolkitagent")
 end)
+
+return M

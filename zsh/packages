@@ -6,3 +6,5 @@ bat
 zsh-autosuggestions
 zsh-syntax-highlighting
 wl-clipboard
+man-db              # man
+man-pages

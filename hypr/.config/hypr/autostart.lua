@@ -11,5 +11,6 @@ hl.on("hyprland.start", function ()
    hl.exec_cmd("command -v easyeffects >/dev/null && exec easyeffects --gapplication-service")
    hl.exec_cmd("fcitx5 -d")
    hl.exec_cmd('/usr/bin/quickshell -n -d -p "' .. home .. '/.config/quickshell"')
---   hl.exec_cmd("hypridle")
+   -- Only locks before sleep: hypridle.conf has no idle listener (theme ADR-0008).
+   hl.exec_cmd("hypridle")
 end)

@@ -22,6 +22,9 @@ sudo systemctl daemon-reload
 sudo udevadm control --reload
 sudo udevadm trigger --action=add --subsystem-match=power_supply --sysname-match='BAT*'
 sudo udevadm trigger --action=add --subsystem-match=leds --sysname-match='asus::kbd_backlight'
+# A "change" only re-applies the /dev/dri/igpu name; an "add" would look to the compositor like a
+# new GPU.
+sudo udevadm trigger --action=change --subsystem-match=drm --property-match=DEVTYPE=drm_minor --sysname-match='card[0-9]*'
 sudo systemctl enable --now fstrim.timer paccache.timer timeshift-weekly.timer
 
 # Timeshift (docs/adr/0004): rsync snapshots on the root partition, without /home and the package

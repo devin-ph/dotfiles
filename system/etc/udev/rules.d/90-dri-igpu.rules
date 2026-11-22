@@ -1,0 +1,6 @@
+# A stable name, /dev/dri/igpu, for the card of the GPU the firmware booted on: the integrated
+# one on a hybrid laptop. Hyprland is told to drive only that card (AQ_DRM_DEVICES in local.lua),
+# so the NVIDIA GPU can sleep (docs/adr/0003). The cardN numbers change across boots, and the
+# by-path names hold colons, which AQ_DRM_DEVICES splits on. A discrete-only machine gets no name.
+# Installed by the dotfiles' system config: edit it there.
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ENV{DEVTYPE}=="drm_minor", ATTRS{boot_vga}=="1", DRIVERS=="amdgpu|i915|xe", SYMLINK+="dri/igpu"

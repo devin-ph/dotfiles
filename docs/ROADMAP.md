@@ -18,18 +18,20 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S2 · Phase 0: base fixes
 
-- [ ] `system` config: copied as root, only through `./install system`, own `--status` diff; README's root line updated (Q2, Q36)
-- [ ] Login greeter on Wayland (weston), its file moved into `system`; the dGPU runtime-suspends after login (Q3)
-- [ ] hypridle started with only its `general` block: the session locks before sleep (Q4)
-- [ ] Charge limit of 80% by a udev rule in `system`, with group write for the full-charge switch and the keyboard RGB (Q5)
-- [ ] `fstrim.timer` and `paccache.timer` (keep 2 versions); `man-db` and `man-pages` (Q6)
-- [ ] Remove unused packages: `rust` (if unused), `wallust-debug`, `yay-bin-debug`, `hyprpaper`, `fcitx5-bamboo` (Q6, Q31)
-- [ ] Remove leftovers: ibus and fcitx4 configs, the swaync mask, the local `grimblast` (Q6, Q31)
-- [ ] `hyprpicker` from extra instead of the local copy, listed in quickshell's `packages` (Q6, Q31)
-- [ ] Hyprland logo and splash off (Q6, Q31)
-- [ ] Rofi drift: the comment in `rules.lua` (Q6, Q31)
-- [ ] Timeshift rsync snapshots before each upgrade and weekly, with a copy of `/boot`; restore guide (Q7, Q28)
-- [ ] Quiet boot: `loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0` appended in the boot theme's `entries.conf` (Q15)
+- [x] `system` config: copied as root, only through `./install system`, own `--status` diff; README's root line updated (Q2, Q36)
+- [x] Login greeter on Wayland (weston), its file moved into `system`: no Xorg runs after login (Q3)
+- [x] hypridle started with only its `general` block: the session locks before sleep (Q4)
+- [x] Charge limit of 80% by a udev rule in `system`, with group write (`wheel`) for the full-charge switch and the keyboard RGB (Q5)
+- [x] `fstrim.timer` and `paccache.timer` (keep 2 versions); `man-db` and `man-pages` (Q6)
+- [x] Remove unused packages: `rust` (if unused), `wallust-debug`, `yay-bin-debug`, `hyprpaper`, `fcitx5-bamboo` (Q6, Q31)
+- [x] Remove leftovers: stale ibus and fcitx4 address files (fcitx5's compatibility frontends write those directories, so they stay), the swaync mask, the local `grimblast` (Q6, Q31)
+- [x] `hyprpicker` from extra instead of the local copy, listed in quickshell's `packages` (Q6, Q31)
+- [x] Hyprland logo and splash off (Q6, Q31)
+- [x] Rofi drift: the comment in `rules.lua` (Q6, Q31)
+- [x] Timeshift rsync snapshots before each upgrade and weekly, `/boot` included (a separate copy turned out redundant); restore guide (Q7, Q28)
+- [x] Quiet boot: `loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0` appended in the boot theme's `entries.conf` (Q15)
+- [ ] Suspend completes and wakes cleanly: the NVIDIA driver no longer stalls before sleep, so logind, NetworkManager and the session survive it (found in S2)
+- [ ] The dGPU runtime-suspends after login: nothing in the session (Hyprland, Qt/EGL clients) holds it open, external outputs decided with the user (Q3, found in S2)
 
 ## S3 · Phase 1a: launcher and keys
 

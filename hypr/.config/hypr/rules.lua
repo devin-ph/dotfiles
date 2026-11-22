@@ -78,7 +78,6 @@ hl.window_rule({
 hl.layer_rule({ match = { namespace = "^quickshell$" }, blur = true, blur_popups = true, ignore_alpha = 0.2 })
 -- The UI host's OSD: a click-through overlay drawn on the shared glass surface.
 hl.layer_rule({ match = { namespace = "^q0-osd$" }, blur = true, ignore_alpha = 0.2 })
--- Rofi stays installed as the fallback launcher and picker (ADR-0005; ui-host-toggle).
 -- The UI host's launcher and wallpaper picker: glass cards on a transparent,
 -- full-screen overlay; ignore_alpha keeps the clear backdrop unblurred.
 hl.layer_rule({ match = { namespace = "^q0-launcher$" }, blur = true, ignore_alpha = 0.2 })

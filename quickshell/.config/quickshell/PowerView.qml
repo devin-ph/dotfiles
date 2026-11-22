@@ -11,7 +11,6 @@ FocusScope {
     implicitWidth: tiles.width
     implicitHeight: column.implicitHeight
     function enter(): void {
-        showFocus = false;
         uptimeFile.reload();
         for (let i = 0; i < repeater.count; ++i) {
             const tile = repeater.itemAt(i);
@@ -19,7 +18,18 @@ FocusScope {
         }
         intro.opacity = 0;
         introFade.restart();
-        if (repeater.itemAt(0)) repeater.itemAt(0).forceActiveFocus();
+        focusAt();
+    }
+    // Focus the switch the overlay was opened at (Power.at), shown as focused so Enter can be held
+    // on it at once; else the first switch, unmarked until a key is pressed.
+    function focusAt(): void {
+        const index = Math.max(0, Power.kinds.indexOf(Power.at));
+        showFocus = Power.at.length > 0;
+        if (repeater.itemAt(index)) repeater.itemAt(index).forceActiveFocus();
+    }
+    Connections {
+        target: Power
+        function onAtChanged(): void { if (Power.visible) root.focusAt(); }
     }
     function greeting(): string {
         const hour = new Date().getHours();

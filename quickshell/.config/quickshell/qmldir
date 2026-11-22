@@ -69,3 +69,9 @@ PrimaryButton 1.0 PrimaryButton.qml
 RowDivider 1.0 RowDivider.qml
 ColorSwatch 1.0 ColorSwatch.qml
 AnnotationStroke 1.0 AnnotationStroke.qml
+singleton Calculator 1.0 Calculator.qml
+singleton Clipboard 1.0 Clipboard.qml
+singleton Emoji 1.0 Emoji.qml
+singleton KeyGuide 1.0 KeyGuide.qml
+KeyGuideView 1.0 KeyGuideView.qml
+KeyGuideWindow 1.0 KeyGuideWindow.qml

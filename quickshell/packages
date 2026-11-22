@@ -6,8 +6,10 @@ pipewire-pulse
 brightnessctl
 playerctl
 grim                # capture
-hyprpicker          # colour picker (a launcher command)
 wl-clipboard
+cliphist            # the launcher's clipboard history (watchers in hypr/autostart.lua)
+libqalculate        # qalc: the launcher's calculator
+unicode-emoji       # the launcher's emoji (emoji-test.txt)
 imagemagick
 libnotify
 upower              # battery

@@ -14,7 +14,9 @@ ShellRoot {
     // The launcher (`launcher` target in Launcher) and the wallpaper picker (`picker` in Picker).
     LauncherWindow {}
     PickerWindow {}
-    // The power overlay (`power` target in Power), opened from a bar's power button.
+    // The Key guide (`keyguide` target in KeyGuide).
+    KeyGuideWindow {}
+    // The power overlay (`power` target in Power), opened from a bar's power button or Super+Escape.
     PowerWindow {}
     // Captures (`capture` target in Capture): the capture overlay, the annotator and the pins.
     CaptureWindow {}
@@ -23,7 +25,7 @@ ShellRoot {
         model: Pins.items
         delegate: PinWindow {}
     }
-    Component.onCompleted: { void Mixer.ready; void Launcher.visible; void Picker.visible; void Power.visible; void Capture.phase; void Annotator.visible; }
+    Component.onCompleted: { void Mixer.ready; void Launcher.visible; void Picker.visible; void KeyGuide.visible; void Power.visible; void Capture.phase; void Annotator.visible; }
     Variants {
         model: Quickshell.screens
         delegate: Bar {

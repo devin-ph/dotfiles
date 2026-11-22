@@ -11,6 +11,10 @@ import Quickshell.Services.UPower
 Singleton {
     id: root
     property bool available: false
+    // The profiles in the order the battery sheet and the launcher list them.
+    readonly property var profiles: [
+        {key: "power-saver", label: "Power saver", symbol: "local/leaf"}, {key: "balanced", label: "Balanced", symbol: "local/scales"},
+        {key: "performance", label: "Performance", symbol: "local/gauge"}]
     readonly property string selected: !available ? ""
         : PowerProfiles.profile === PowerProfile.PowerSaver ? "power-saver"
         : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced"

@@ -6,8 +6,10 @@ import Quickshell.Hyprland
 
 // The power overlay's model: which screen shows it and the session actions it runs.
 // PowerView draws it in PowerWindow (layer q0-power). Lock and sleep run on a click; log out, reboot
-// and power off run once their tile has been held (PowerTile). The `power` IPC target
-// (toggle, close, inspect) exists for local checks; no shortcut opens the overlay.
+// and power off run once their tile has been held (PowerTile). The overlay opens from the bar's
+// power control and with Super+Escape (`ui-host-toggle power`); the launcher's log out, reboot and
+// power off commands open it at that switch (`at`). The `power` IPC target: toggle, openAt(kind),
+// lock, close, inspect.
 Singleton {
     id: root
     property bool visible: false
@@ -17,19 +19,32 @@ Singleton {
     // An action waiting for the overlay to be gone before it runs (lock: hyprlock screenshots the
     // screen for its background, so the overlay and its blur must have left it first).
     property string pending: ""
+    // The switch that has keyboard focus when the overlay opens ("" = the first, unmarked).
+    property string at: ""
+    readonly property var kinds: ["lock", "sleep", "logout", "reboot", "poweroff"]
     readonly property bool busy: action.running
-    function open(target: var): void {
+    function open(target: var): void { openAt(target, ""); }
+    function openAt(target: var, kind: string): void {
         if (pending) return;
         screen = target || Quickshell.screens.find(s => Hyprland.focusedMonitor && s.name === Hyprland.focusedMonitor.name) || Quickshell.screens[0] || null;
         error = "";
+        const next = kinds.includes(kind) ? kind : "";
+        // Already open: focus moves to the new switch (PowerView follows `at`).
+        if (next !== at) at = next; else if (visible) atChanged();
         visible = true;
+    }
+    // Lock from elsewhere (the launcher): its layer leaves the screen first, as the overlay's does.
+    function lock(): void {
+        if (pending) return;
+        pending = "lock";
+        if (visible) close(); else settle.restart();
     }
     function close(): void { visible = false; }
     function toggle(target: var): void { if (visible) close(); else open(target); }
     function run(kind: string): void {
-        if (busy || pending || !["lock", "sleep", "logout", "reboot", "poweroff"].includes(kind)) return;
+        if (busy || pending || !kinds.includes(kind)) return;
         error = "";
-        if (kind === "lock") { pending = "lock"; close(); return; }
+        if (kind === "lock") { lock(); return; }
         if (kind === "sleep") { close(); Quickshell.execDetached(["/usr/bin/systemctl", "suspend"]); return; }
         if (kind === "logout") { close(); Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.exit()" : "exit"); return; }
         running = kind;
@@ -62,9 +77,11 @@ Singleton {
     IpcHandler {
         target: "power"
         function toggle(): void { root.toggle(null); }
+        function openAt(kind: string): void { root.openAt(null, kind); }
+        function lock(): void { root.lock(); }
         function close(): void { root.close(); }
         function inspect(): string {
-            return JSON.stringify({visible: root.visible, screen: root.screen ? root.screen.name : null, busy: root.busy, running: root.running, error: root.error});
+            return JSON.stringify({visible: root.visible, screen: root.screen ? root.screen.name : null, at: root.at, busy: root.busy, running: root.running, error: root.error});
         }
     }
 }

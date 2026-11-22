@@ -10,9 +10,6 @@ PopupSheet {
     surfaceWidth: 388
     readonly property color chargeColor: Battery.severity !== "normal" ? Battery.ink : Battery.state === UPowerDeviceState.Charging ? Theme.palette.charging : root.tone
     onOpened: Performance.refresh()
-    readonly property var profiles: [
-        {key: "power-saver", label: "Power saver", symbol: "local/leaf"}, {key: "balanced", label: "Balanced", symbol: "local/scales"},
-        {key: "performance", label: "Performance", symbol: "local/gauge"}]
     sheetBody: Column {
         spacing: 14
         // Hero: the charge as a large figure beside its icon, with the state and estimate.
@@ -127,7 +124,7 @@ PopupSheet {
             GridLayout {
                 width: parent.width
                 columns: 3; rowSpacing: 8; columnSpacing: 8
-                Repeater { model: root.profiles; delegate: ProfileTile { tone: root.tone; Keys.forwardTo: [root.keyScope] } }
+                Repeater { model: Performance.profiles; delegate: ProfileTile { tone: root.tone; Keys.forwardTo: [root.keyScope] } }
             }
             UiText { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; visible: Performance.degraded.length > 0; text: Performance.degraded; color: Theme.palette.warning; role: "supporting" }
         }

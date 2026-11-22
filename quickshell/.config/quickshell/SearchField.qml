@@ -1,11 +1,13 @@
 import QtQuick
 
-// A search box on the shared glass (launcher and wallpaper picker). It keeps keyboard focus;
-// keys it does not use itself (arrows, Return, Escape, Page Up/Down) go to `navigated`.
+// A search box on the shared glass (launcher, wallpaper picker, Key guide). It keeps keyboard
+// focus; keys it does not use itself (arrows, Return, Escape, Page Up/Down, Backspace in an empty
+// box, Shift+Delete) go to `navigated`. A `chip` names what is being searched (a launcher mode).
 FocusScope {
     id: root
     property alias text: input.text
     property string placeholder: "Search"
+    property string chip: ""
     signal navigated(var event)
     implicitHeight: Theme.controlHeight + 6
     function focusInput(): void { input.forceActiveFocus(); }
@@ -22,9 +24,20 @@ FocusScope {
         anchors.verticalCenter: parent.verticalCenter
         name: "system-search"; category: "actions"; ink: Theme.palette.muted
     }
+    Rectangle {
+        id: chipBox
+        visible: root.chip.length > 0
+        anchors.left: glyph.right; anchors.leftMargin: Theme.gap
+        anchors.verticalCenter: parent.verticalCenter
+        width: visible ? chipLabel.implicitWidth + Theme.gap * 2 : 0
+        height: chipLabel.implicitHeight + 6
+        radius: height / 2
+        color: Theme.fade(Theme.palette.primary, Theme.selectedAlpha)
+        UiText { id: chipLabel; anchors.centerIn: parent; text: root.chip; role: "label"; color: Theme.palette.text }
+    }
     TextInput {
         id: input
-        anchors.left: glyph.right; anchors.leftMargin: Theme.gap + 2
+        anchors.left: chipBox.visible ? chipBox.right : glyph.right; anchors.leftMargin: Theme.gap + 2
         anchors.right: parent.right; anchors.rightMargin: Theme.headerGap
         anchors.verticalCenter: parent.verticalCenter
         focus: true
@@ -39,7 +52,9 @@ FocusScope {
                           Qt.Key_Escape, Qt.Key_Tab, Qt.Key_Backtab];
             const sideways = (event.key === Qt.Key_Left && input.cursorPosition === 0)
                 || (event.key === Qt.Key_Right && input.cursorPosition === input.length);
-            if (keys.includes(event.key) || sideways) { root.navigated(event); event.accepted = true; }
+            const leaving = event.key === Qt.Key_Backspace && input.length === 0;
+            const removing = event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier);
+            if (keys.includes(event.key) || sideways || leaving || removing) { root.navigated(event); event.accepted = true; }
         }
         UiText {
             anchors.verticalCenter: parent.verticalCenter

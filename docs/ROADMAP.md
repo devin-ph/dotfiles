@@ -30,8 +30,8 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 - [x] Rofi drift: the comment in `rules.lua` (Q6, Q31)
 - [x] Timeshift rsync snapshots before each upgrade and weekly, `/boot` included (a separate copy turned out redundant); restore guide (Q7, Q28)
 - [x] Quiet boot: `loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0` appended in the boot theme's `entries.conf` (Q15)
-- [ ] Suspend completes and wakes cleanly: the NVIDIA driver no longer stalls before sleep, so logind, NetworkManager and the session survive it (found in S2)
-- [ ] The dGPU runtime-suspends after login: nothing in the session (Hyprland, Qt/EGL clients) holds it open, external outputs decided with the user (Q3, found in S2)
+- [x] Suspend completes and wakes cleanly: service watchdogs off, since the clock keeps running through suspend-to-idle; logind, NetworkManager and the session survive it (found in S2)
+- [x] The dGPU runtime-suspends after login: nothing in the session (Hyprland, Qt/EGL clients) holds it open, external outputs decided with the user (Q3, found in S2)
 
 ## S3 · Phase 1a: launcher and keys
 

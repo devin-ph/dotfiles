@@ -24,7 +24,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `gtk`, `xdg` | GTK settings, portals, default applications |
 | `fcitx5` | Vietnamese input (Unikey) |
 | `pipewire` | A low-latency quantum override |
-| `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, an 80% charge limit, Timeshift snapshots, maintenance timers |
+| `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, an 80% charge limit, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU |
 
 `GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does. `docs/adr/` records the decisions about the repo as a whole (numbered separately from the theme's), and `docs/ROADMAP.md` tracks the work in progress.
 
@@ -65,6 +65,8 @@ For each config, `install`:
 An edit in the repo reaches `/` only when `./install system` runs again. It sets:
 
 - **The login greeter** on Wayland, under weston, so the NVIDIA GPU sleeps once the session starts (`docs/adr/0003`).
+- **`/dev/dri/igpu`**, a udev name for the integrated GPU's card that stays the same across boots, for Hyprland's `AQ_DRM_DEVICES` (`docs/adr/0003`).
+- **No service watchdogs.** This machine's suspend keeps the clock running, so on wake systemd would kill logind, udevd and journald for missing their pings (`docs/adr/0007`).
 - **A charge limit of 80%**, set at every boot by a udev rule. Members of `wheel` may change it, and may set the keyboard's colour.
 - **Maintenance**: `fstrim.timer`, and `paccache.timer` keeping two versions of each package.
 - **Restore points** (`docs/adr/0004`): a Timeshift snapshot of `/` before every pacman upgrade (the newest 5 are kept) and every week (3 kept), without `/home` and the package cache. A systemd timer takes the weekly one, because Timeshift's own schedule needs cron, which stays disabled. Snapshots taken by hand are never pruned.
@@ -92,7 +94,7 @@ The first Hyprland login activates one of the sample wallpapers, which themes ev
 Nothing here assumes one machine:
 
 - **Outputs.** `monitor.lua` starts every output at its preferred mode. `hypr/hook` writes `~/.config/hypr/local.lua` once, with each output at its largest resolution and highest refresh rate. That file is yours and never in the repo: change modes, scale or layout there, and add anything else only this machine needs. It is loaded last, so it can override everything.
-- **GPU.** On an NVIDIA-only machine `local.lua` gets the VA-API and GLX variables NVIDIA needs. On a hybrid laptop Hyprland stays on the integrated GPU, with a commented line to switch. If an NVIDIA GPU has no driver, the hook says so; it does not pick one for you.
+- **GPU.** On an NVIDIA-only machine `local.lua` gets the VA-API and GLX variables NVIDIA needs. On a hybrid laptop Hyprland drives only the integrated GPU, and OpenGL apps on Wayland load only Mesa's EGL, so the NVIDIA GPU can sleep; the outputs wired to it stay dark until you comment that block out (`docs/adr/0003`). It needs the system config's `/dev/dri/igpu`, and is skipped without it. If an NVIDIA GPU has no driver, the hook says so; it does not pick one for you.
 - **The bar.** Battery, backlight and performance profiles hide when the machine has none; the GPU metric reads AMD, Intel or NVIDIA. Performance profiles go through `power-profiles-daemon` (`sudo systemctl enable --now power-profiles-daemon`; the quickshell hook reminds you).
 - **The theme.** The wallpaper transition runs at the fastest output's refresh rate, and the login screen is rendered at the largest output's size.
 

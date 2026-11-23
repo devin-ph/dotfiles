@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+'''Light the keyboard in the theme's accent: the "Keyboard" consumer's reload (consumers.toml).
+
+    keyboard-rgb [#rrggbb]
+
+Without an argument, reads the accent theme-update committed to
+$XDG_CONFIG_HOME/theme-generated/keyboard-rgb. Every RGB keyboard backlight that asus-wmi exposes
+(kbd_rgb_mode) is set to it, static, and the firmware saves it, so it holds through sleep and
+reboots. The keys' LEDs mix light linearly, so the colour is taken from sRGB to linear light and
+scaled until its strongest channel is full: how bright the keys are stays with the Fn keys.
+
+A machine without such a keyboard is left alone (exit 0). The system config's udev rule lets the
+wheel group write the attribute; without that right this fails (exit 1, a warning in the theme
+log, never a failed theme request).
+'''
+import os
+from pathlib import Path
+import re
+import sys
+
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
+COMMITTED = CONFIG / 'theme-generated' / 'keyboard-rgb'
+# asus-wmi's format: cmd mode red green blue speed. cmd 1 applies and saves; mode 0 is static
+# (the speed is then unused).
+SAVE, STATIC, SPEED = 1, 0, 0
+
+
+def led_values(hex_colour):
+    def linear(channel):
+        c = int(channel, 16) / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    rgb = [linear(hex_colour[i:i + 2]) for i in (1, 3, 5)]
+    top = max(rgb)
+    if top == 0:
+        return (255, 255, 255)   # black has no hue: plain white
+    return tuple(round(255 * c / top) for c in rgb)
+
+
+def main():
+    colour = sys.argv[1] if len(sys.argv) > 1 else COMMITTED.read_text().strip()
+    if not re.fullmatch(r'#[0-9a-fA-F]{6}', colour):
+        sys.exit(f'keyboard-rgb: not a #rrggbb colour: {colour!r}')
+    attributes = sorted(Path('/sys/class/leds').glob('*::kbd_backlight/kbd_rgb_mode'))
+    if not attributes:
+        return
+    red, green, blue = led_values(colour)
+    failed = False
+    for attribute in attributes:
+        try:
+            attribute.write_text(f'{SAVE} {STATIC} {red} {green} {blue} {SPEED}\n')
+        except OSError as error:
+            print(f'keyboard-rgb: {attribute}: {error.strerror}', file=sys.stderr)
+            failed = True
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()

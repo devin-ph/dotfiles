@@ -85,10 +85,10 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S8 · Configs: Zen, EasyEffects and packages
 
-- [ ] `zen` config: the package, and the receiver install moved out of `theme/hook` (Q70)
-- [ ] `easyeffects` config: the package, its plugins, the microphone chain as a preset loaded at login (Q71)
-- [ ] Every config lists the packages it calls: quickshell, theme, discord (Q51, Q92)
-- [ ] Reviewed and checked: a fresh `./install --dry-run`, Zen recolours on a theme change, EasyEffects loads the preset
+- [x] `zen` config: the package, and the receiver install moved out of `theme/hook` (Q70)
+- [x] `easyeffects` config: the package, its plugins, the microphone chain as a preset loaded at login (Q71)
+- [x] Every config lists the packages it calls: quickshell, theme, discord (Q51, Q92)
+- [x] Reviewed and checked: a fresh `./install --dry-run`, Zen recolours on a theme change, EasyEffects loads the preset
 
 ## S9 · Bar, shared sheet parts, system, calendar and battery sheets
 

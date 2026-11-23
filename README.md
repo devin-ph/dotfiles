@@ -1,6 +1,6 @@
 # dotfiles
 
-An Arch Linux + Hyprland desktop where the whole system follows the wallpaper. Pick a wallpaper and its palette is interpreted once, then pushed to every program that draws something: the compositor, the bar, terminals, editor, file manager, GTK and Qt apps, Spotify, Discord, Zen, the lock screen and the login screen. All of them switch together, timed to the wallpaper's transition.
+An Arch Linux + Hyprland desktop where the whole system follows the wallpaper. Pick a wallpaper and its palette is interpreted once, then pushed to every program that draws something: the compositor, the bar, terminals, editor, file manager, GTK and Qt apps, Spotify, Discord, Zen, the input method, the PDF viewer, the lock screen, the login screen and the keyboard's backlight. All of them switch together, timed to the wallpaper's transition.
 
 ![The desktop with the Lofoten sample wallpaper](docs/screenshot.jpg)
 
@@ -18,12 +18,14 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `quickshell` | The UI host: bar, notifications, launcher (apps, commands, emoji, clipboard history, a calculator), Key guide, wallpaper picker, OSD, mixer, connectivity and battery sheets, screen capture with annotation, screen recording |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
-| `nvim` | Neovim with a wallust colour scheme |
+| `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |
+| `zathura` | PDFs, the default viewer |
 | `yazi` | File manager, with its plugins |
 | `spotify` | Spotify through spicetify, recoloured live |
 | `discord` | Discord with BetterDiscord, kept working across Discord updates by bd-class-sync (see Related) |
+| `fontconfig` | The typefaces: Inter for the interface, JetBrains Mono for monospace, Noto for emoji and the scripts those two lack |
 | `gtk`, `xdg` | GTK settings, portals, default applications |
-| `fcitx5` | Vietnamese input (Unikey) |
+| `fcitx5` | Vietnamese input (Unikey); its candidate panel is the theme's glass |
 | `pipewire` | A low-latency quantum override |
 | `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, an 80% charge limit, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU |
 
@@ -68,7 +70,7 @@ An edit in the repo reaches `/` only when `./install system` runs again. It sets
 - **The login greeter** on Wayland, under weston, so the NVIDIA GPU sleeps once the session starts (`docs/adr/0003`).
 - **`/dev/dri/igpu`**, a udev name for the integrated GPU's card that stays the same across boots, for Hyprland's `AQ_DRM_DEVICES` (`docs/adr/0003`).
 - **No service watchdogs.** This machine's suspend keeps the clock running, so on wake systemd would kill logind, udevd and journald for missing their pings (`docs/adr/0007`).
-- **A charge limit of 80%**, set at every boot by a udev rule. Members of `wheel` may change it, and may set the keyboard's colour. The battery sheet's *Full charge this time* switch lifts it to 100% until the charger is unplugged.
+- **A charge limit of 80%**, set at every boot by a udev rule. Members of `wheel` may change it, and may set the keyboard's colour. The battery sheet's *Full charge* switch lifts it to 100% until the charger is unplugged.
 - **Maintenance**: `fstrim.timer`, and `paccache.timer` keeping two versions of each package.
 - **Restore points** (`docs/adr/0004`): a Timeshift snapshot of `/` before every pacman upgrade (the newest 5 are kept) and every week (3 kept), without `/home` and the package cache. A systemd timer takes the weekly one, because Timeshift's own schedule needs cron, which stays disabled. Snapshots taken by hand are never pruned.
 
@@ -120,7 +122,7 @@ Nothing here assumes one machine:
 | `Super + /` | Key guide: every bind, filtered as you type |
 | `Print` / `Shift + Print` | Capture / record a region, window or screen; `Shift + Print` again stops the recording |
 
-The bar's sheets have no keys: the launcher reaches what they do by name (`docs/adr/0006`). In the launcher, `>` first lists commands (lock, sleep, log out, reboot, power off, performance profiles, do not disturb, full charge this time, recording, a random wallpaper, clearing the clipboard history) and `:` first lists emoji; Backspace in the empty box goes back to apps. A maths expression or a unit conversion (`5 km to mi`) is answered in the first row, and when no app matches, the last row searches the web with Zen. In the clipboard history, Enter copies an entry again and `Shift + Delete` removes it.
+The bar's sheets have no keys: the launcher reaches what they do by name (`docs/adr/0006`). In the launcher, `>` first lists commands (lock, sleep, log out, reboot, power off, performance profiles, do not disturb, full charge, recording, a random wallpaper, clearing the clipboard history) and `:` first lists emoji; Backspace in the empty box goes back to apps. A maths expression or a unit conversion (`5 km to mi`) is answered in the first row, and when no app matches, the last row searches the web with Zen. In the clipboard history, Enter copies an entry again and `Shift + Delete` removes it.
 
 The capture overlay's toolbar switches between capturing and recording. A recording has no sound unless the switches that slide out beside the toolbar turn on the system audio, the microphone or both, and is saved to `~/Videos/Recordings/` when it stops: from the red dot on the bar, `Shift + Print` or the launcher. The keyboard backlight and performance profile keys (`Fn`) are handled by the firmware; the OSD shows what they changed.
 

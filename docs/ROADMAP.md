@@ -58,12 +58,14 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S5 · Phase 2: visual sync
 
-- [ ] Typefaces: Inter and JetBrains Mono through fontconfig, Noto for emoji and CJK; GTK, hyprlock and the login screen sized to Quickshell's type scale (Q13)
-- [ ] fcitx5 consumer: a generated glass theme at the midpoint phase (Q14)
-- [ ] kitty: padding, beam cursor, cursor trail, tab bar only with two or more tabs in the accent, JetBrains Mono 11 (Q19, Q23)
-- [ ] Neovim: trimmed Treesitter parsers, a one-line dashboard header, `smear-cursor.nvim` removed (Q17, Q18, Q19)
-- [ ] zathura consumer, and the default PDF viewer (Q12c)
-- [ ] Keyboard RGB consumer at the post phase, in the accent (Q34)
+- [x] Typefaces: Inter and JetBrains Mono through fontconfig, Noto for emoji and CJK; GTK, hyprlock and the login screen sized to Quickshell's type scale (Q13)
+- [x] fcitx5 consumer: a generated glass theme at the midpoint phase (Q14)
+- [x] kitty: padding, beam cursor, cursor trail, tab bar only with two or more tabs in the accent, JetBrains Mono 11 (Q19, Q23)
+- [x] Neovim: trimmed Treesitter parsers, a one-line dashboard header, `smear-cursor.nvim` removed (Q17, Q18, Q19)
+- [x] zathura consumer, and the default PDF viewer; it changes live, not only on launch (Q12c)
+- [x] Keyboard RGB consumer at the post phase, in the accent (Q34)
+- [x] A sheet closed from the UI host (its control clicked again, Esc) gives the keyboard back to the window; before, typing went nowhere until another window was focused (found in S5)
+- [x] The battery sheet's switch is "Full charge"; the system sheet's disk tab has no "Throughput" heading (found in S5)
 
 ## S6 · Phase 3: VSCodium
 

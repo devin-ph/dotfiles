@@ -1,0 +1,6 @@
+// VSCodium reads only a few switches here. It runs on Wayland, with the input method, by itself
+// (Electron 43); secrets go to gnome-keyring, unlocked at login.
+{
+	"password-store": "gnome-libsecret",
+	"enable-crash-reporter": false
+}

@@ -1,0 +1,4 @@
+vscodium-bin        # AUR
+ttf-jetbrains-mono  # the editor's face, through fontconfig's monospace
+gnome-keyring       # argv.json's password store
+python              # the hook edits extensions.json

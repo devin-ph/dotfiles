@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# VSCodium: the theme's local extension. Other extensions are the user's to install.
+#
+# The colour theme is the theme's VSCodium consumer (ADR-0011): theme-update writes it to
+# ~/.config/theme-generated/vscodium-color-theme.json. install links the extension's package.json
+# into ~/.vscode-oss/extensions/dotfiles.wallust/; this links the theme file the package names to
+# the generated one, and adds the extension to extensions.json, VSCodium's list of what is
+# installed (it ignores a folder that file does not list).
+set -euo pipefail
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+extensions=$HOME/.vscode-oss/extensions
+generated=$config/theme-generated/vscodium-color-theme.json
+
+if ! command -v codium >/dev/null; then
+    echo "vscodium: codium is not installed; run ./install vscodium again once it is" >&2
+    exit 0
+fi
+
+mkdir -p "$extensions/dotfiles.wallust/themes"
+ln -sfn "$generated" "$extensions/dotfiles.wallust/themes/wallust-color-theme.json"
+# No activation has written the theme yet: write it now from the current wallpaper.
+if [[ ! -e $generated && -s ${XDG_STATE_HOME:-$HOME/.local/state}/theme/current-wallpaper ]]; then
+    "$HOME/.local/bin/theme-update" --generate-only ||
+        echo "vscodium: theme-update --generate-only failed; the theme appears with the next wallpaper" >&2
+fi
+
+# Listing makes VSCodium write extensions.json if it has none yet, from the folders it finds.
+codium --list-extensions >/dev/null 2>&1 || true
+python3 -I - "$extensions" <<'EOF' || echo "vscodium: could not add the theme to $extensions/extensions.json" >&2
+import json, sys
+from pathlib import Path
+
+extensions = Path(sys.argv[1])
+folder = extensions / 'dotfiles.wallust'
+index = extensions / 'extensions.json'
+if not index.exists():
+    sys.exit()   # VSCodium's first start lists every folder it finds, this one too
+entries = json.loads(index.read_text() or '[]')
+version = json.loads((folder / 'package.json').read_text())['version']
+entry = {'identifier': {'id': 'dotfiles.wallust'}, 'version': version,
+         'location': {'$mid': 1, 'path': str(folder), 'scheme': 'file'},
+         'relativeLocation': folder.name}
+ours = [e for e in entries if e.get('identifier', {}).get('id', '').lower() == 'dotfiles.wallust']
+if len(ours) == 1 and all(ours[0].get(key) == entry[key] for key in ('version', 'location')):
+    sys.exit()
+if ours:
+    ours[0].update(entry)   # keeps whatever VSCodium recorded beside it
+    entries = [e for e in entries if not any(e is extra for extra in ours[1:])]
+else:
+    entries.append(entry)
+temporary = index.with_name('.extensions.json.dotfiles')
+temporary.write_text(json.dumps(entries))
+temporary.replace(index)
+EOF

@@ -1,0 +1,14 @@
+{
+    // No font family: VSCodium asks for monospace, which fontconfig makes JetBrains Mono, and Inter
+    // for the interface (ADR-0009). The size is near kitty's.
+    "editor.fontSize": 14,
+    "editor.fontLigatures": true,
+    // The theme's extension (ADR-0011). Brackets read as punctuation, as in Neovim.
+    "workbench.colorTheme": "Wallust",
+    "editor.bracketPairColorization.enabled": false,
+    "workbench.startupEditor": "none",
+    // No chat beside the editor: VSCodium has no assistant of its own.
+    "workbench.secondarySideBar.defaultVisibility": "hidden",
+    // The AUR helper updates VSCodium; its own updater cannot replace a system package.
+    "update.mode": "none"
+}

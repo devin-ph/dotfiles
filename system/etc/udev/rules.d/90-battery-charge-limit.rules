@@ -1,6 +1,6 @@
 # Stop charging at 80%: a battery kept full wears faster. The firmware forgets the limit at every
 # boot, so this sets it each time. The wheel group may change it, for the battery sheet's
-# "full charge this time" switch. Installed by the dotfiles' system config: edit it there.
+# "Full charge" switch. Installed by the dotfiles' system config: edit it there.
 #
 # The attribute comes from the platform driver (asus-wmi here), which adds it to the battery
 # only once both are up, in either order. So the rule runs when either one appears, and whichever

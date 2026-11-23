@@ -6,3 +6,4 @@ jq
 poppler
 resvg
 imagemagick
+ffmpeg              # video previews

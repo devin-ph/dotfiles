@@ -23,6 +23,9 @@ PopupWindow {
     // Controls in the heading, before the close button (the control centre's Clear all).
     property Component headerActions: null
     property bool acquiredFocus: false
+    // Set while Hyprland ends the grab itself (a click outside the sheet), which hands the
+    // keyboard to whatever was clicked.
+    property bool clearedByCompositor: false
     property bool hintsRegistered: false
     readonly property Item keyScope: content
     readonly property Item backdrop: backdropLayer
@@ -57,13 +60,27 @@ PopupWindow {
             hintsRegistered = visible;
         }
         if (visible) {
+            clearedByCompositor = false;
             opened();
             Qt.callLater(() => root.focusContent());
             enter.restart();
         } else {
             acquiredFocus = false;
             enter.stop();
+            if (!clearedByCompositor) refocus.restart();
+            clearedByCompositor = false;
         }
+    }
+    // A sheet the UI host closes itself (its control clicked again, Esc, an action) ends the grab
+    // while the keyboard is still on the sheet or the bar, and Hyprland then gives it to no window,
+    // although the last one still shows as focused: typing goes nowhere, and clicking that window
+    // does not bring the keyboard back. So hand it back, once the grab is gone and unless another
+    // sheet has opened meanwhile.
+    Timer {
+        id: refocus
+        interval: 50
+        onTriggered: if (Theme.visibleSheets === 0)
+            Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.focus({ window = 'activewindow' })" : "focuswindow activewindow")
     }
     // Where the open sheet sits on its screen, so notification popups move aside (Notifications).
     readonly property var area: visible && panel && panel.screen
@@ -108,7 +125,7 @@ PopupWindow {
         // to this sheet when Hyprland focuses the whitelisted parent surface.
         windows: root.acquiredFocus ? [root, root.panel] : [root]
         active: root.backingWindowVisible
-        onCleared: root.visible = false
+        onCleared: { if (root.visible) root.clearedByCompositor = true; root.visible = false; }
     }
     ParallelAnimation {
         id: enter

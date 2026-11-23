@@ -11,10 +11,22 @@ sort_dir_first = true
 # File sizes on the right, like a graphical file manager; m switches it for the moment.
 linemode = "size"
 
-# Edit (o / O / Enter on text) always runs Neovim; several selected files open as its tabs.
+# Edit (o / O / Enter on text) runs Neovim; several selected files open as its tabs. Code opens in
+# VSCodium instead, as everywhere else (xdg/.config/mimeapps.list); Neovim stays second in the O
+# menu.
 # The built-in opener is ${EDITOR:-vi}, but yazi started from the desktop (Super+E, .desktop)
 # never passes through zsh, so EDITOR is unset there and the fallback vi is not installed.
 [opener]
 edit = [
     { run = "${EDITOR:-nvim} %s", desc = "Neovim", for = "unix", block = true },
+]
+code = [
+    { run = "codium %s", desc = "VSCodium", for = "unix", orphan = true },
+]
+
+# By name, not MIME type: yazi's types (libmagic's) differ from the desktop's.
+[open]
+prepend_rules = [
+    { url = "*.{py,java,js,mjs,cjs,jsx,ts,tsx,c,h,cc,cpp,cxx,hpp,cs,rs,go,kt,qml,sh,bash,css,scss,sql,php,rb,pl,gradle,cmake}", use = ["code", "edit", "reveal"] },
+    { url = "{Makefile,CMakeLists.txt}", use = ["code", "edit", "reveal"] },
 ]

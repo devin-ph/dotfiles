@@ -31,6 +31,9 @@ hl.config({
         blur = {
             enabled = true,
             vibrancy = 0.1696,
+            -- The input method's candidate panel is glass (the theme's fcitx5 consumer). Its
+            -- clear rounded corners stay unblurred (input_methods_ignorealpha, 0.2 by default).
+            input_methods = true,
         },
     },
 })

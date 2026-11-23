@@ -1,5 +1,6 @@
 hyprland
 hyprlock
+inter-font          # hyprlock's typefaces
 hypridle
 hyprpolkitagent
 gnome-keyring       # secrets and the SSH agent, unlocked at login (PAM: /etc/pam.d/sddm)

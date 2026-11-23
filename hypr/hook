@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Seed ~/.config/hypr/local.lua, this machine's own Hyprland settings, once.
+"""Seed ~/.config/hypr/local.lua, this machine's own Hyprland settings, once; enable the SSH agent.
 
-It gets every output Hyprland sees, at its largest resolution and that resolution's highest
+local.lua gets every output Hyprland sees, at its largest resolution and that resolution's highest
 refresh rate, where it is now, and the environment the GPUs need. Run inside Hyprland, since
 only a running Hyprland can list its outputs; elsewhere it says so and does nothing. An
 existing local.lua is never touched: from then on it is edited by hand.
+
+The SSH agent is gnome-keyring's, gcr-ssh-agent.socket (a user unit), which environment.lua
+points SSH_AUTH_SOCK at.
 """
 import json
 import os
@@ -90,7 +93,24 @@ def gpu_lines(found):
     return lines
 
 
-def main():
+def enable_ssh_agent():
+    unit = 'gcr-ssh-agent.socket'
+    state = subprocess.run(['systemctl', '--user', 'is-enabled', unit],
+                           capture_output=True, text=True).stdout.strip()
+    if state == 'enabled':
+        return
+    if not state:
+        print(f'hypr: no user systemd here; enable the SSH agent from your session: '
+              f'systemctl --user enable --now {unit}')
+        return
+    if state == 'not-found':
+        print(f'hypr: no {unit}; it comes with gcr-4, which gnome-keyring pulls in')
+        return
+    done = subprocess.run(['systemctl', '--user', 'enable', '--now', unit], check=False).returncode == 0
+    print(f'hypr: enabled {unit}, the SSH agent' if done else f'hypr: could not enable {unit}')
+
+
+def seed_local():
     if TARGET.exists() or TARGET.is_symlink():
         print(f'hypr: keeping ~/{TARGET.relative_to(Path.home())}')
         return
@@ -107,4 +127,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    seed_local()
+    enable_ssh_agent()

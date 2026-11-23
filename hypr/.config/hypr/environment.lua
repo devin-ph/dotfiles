@@ -14,6 +14,11 @@ hl.env("QT_STYLE_OVERRIDE", "kvantum")
 -- Qt has no icon theme of its own here (no platform theme names one): use the GTK one, whose
 -- folder colour follows the accent.
 hl.env("QT_QPA_SYSTEM_ICON_THEME", "Papirus-Dark")
+-- gnome-keyring's SSH agent (gcr-ssh-agent.socket, enabled by hypr/hook): ssh and git in a terminal
+-- ask it for keys, unlocked with the keyring at login. The socket sets the same path in systemd's
+-- environment itself, so it is not exported below.
+local runtime = os.getenv("XDG_RUNTIME_DIR")
+if runtime then hl.env("SSH_AUTH_SOCK", runtime .. "/gcr/ssh") end
 
 -- Apps started by systemd or D-Bus activation get the same session environment.
 local exported = { "QT_STYLE_OVERRIDE", "QT_QPA_SYSTEM_ICON_THEME",

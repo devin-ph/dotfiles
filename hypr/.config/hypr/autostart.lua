@@ -17,4 +17,6 @@ hl.on("hyprland.start", function ()
    hl.exec_cmd("wl-paste --type image --watch cliphist -max-items 200 store")
    -- Only locks before sleep: hypridle.conf has no idle listener (theme ADR-0008).
    hl.exec_cmd("hypridle")
+   -- Mounts USB drives as they are plugged in. No tray: its notifications are UI host toasts.
+   hl.exec_cmd("udiskie --automount --notify --no-tray")
 end)

@@ -1,9 +1,10 @@
 -- The look and the motion: dashboard, notifications, smooth scrolling, indent guides,
--- the status line, the cursor smear.
+-- the status line. The cursor's motion is kitty's cursor trail (docs/adr/0005).
 -- Every animation eases out (outQuad) in about 150–180 ms: it shows where things went, then
 -- gets out of the way. Held keys (a long <C-d> run) switch to a short linear step so
 -- repeated scrolling never lags behind the keyboard.
 local icons = require("ui.icons")
+local version = vim.version()
 local prose = { markdown = true, text = true, gitcommit = true, typst = true, tex = true, rst = true }
 
 return {
@@ -53,14 +54,7 @@ return {
       dashboard = {
         width = 52,
         preset = {
-          header = table.concat({
-            "███╗   ██╗██╗   ██╗██╗███╗   ███╗",
-            "████╗  ██║██║   ██║██║████╗ ████║",
-            "██╔██╗ ██║██║   ██║██║██╔████╔██║",
-            "██║╚██╗██║╚██╗ ██╔╝██║██║╚██╔╝██║",
-            "██║ ╚████║ ╚████╔╝ ██║██║ ╚═╝ ██║",
-            "╚═╝  ╚═══╝  ╚═══╝  ╚═╝╚═╝     ╚═╝",
-          }, "\n"),
+          header = ("Neovim %d.%d.%d"):format(version.major, version.minor, version.patch),
           -- The letters are the Space layer's (config/keymaps.lua): f here is Space f anywhere.
           keys = {
             { icon = icons.file .. " ", key = "f", desc = "Find file", action = ":lua Snacks.picker.files()" },
@@ -68,7 +62,6 @@ return {
             { icon = icons.history .. " ", key = "r", desc = "Recent files", action = ":lua Snacks.picker.recent()" },
             { icon = icons.folder .. " ", key = "e", desc = "Browse files", action = ":Yazi" },
             { icon = icons.plus .. " ", key = "n", desc = "New file", action = ":ene | startinsert" },
-            { icon = icons.lazy .. " ", key = "l", desc = "Plugins", action = ":Lazy" },
             { icon = icons.quit .. " ", key = "q", desc = "Quit", action = ":qa" },
           },
         },
@@ -84,7 +77,6 @@ return {
             indent = 2,
             padding = 2,
           },
-          { section = "startup" },
         },
       },
     },
@@ -177,32 +169,6 @@ return {
       -- lualine re-reads its theme file on every ColorScheme, after ui/highlights.lua has
       -- refreshed the palette, so a new wallpaper rebuilds lua/lualine/themes/wallust.lua.
       require("lualine").setup(opts)
-    end,
-  },
-
-  -- The cursor leaves a short smear when it jumps, so the eye follows it. Off in insert mode,
-  -- where typing should feel instant. Stiff enough to land within ~150 ms like the rest.
-  {
-    "sphamba/smear-cursor.nvim",
-    event = "VeryLazy",
-    opts = {
-      smear_insert_mode = false,
-      stiffness = 0.8,
-      trailing_stiffness = 0.55,
-      damping = 0.9,
-      distance_stop_animating = 0.5,
-      never_draw_over_target = true,
-    },
-    config = function(_, opts)
-      local smear, ui = require("smear_cursor"), require("ui.highlights")
-      -- Normal has no background (the glass), so the smear blends against the real one,
-      -- and follows it when the wallpaper changes.
-      opts.transparent_bg_fallback_color = ui.palette().bg
-      smear.setup(opts)
-      vim.api.nvim_create_autocmd("User", {
-        pattern = "UiHighlights",
-        callback = function() smear.transparent_bg_fallback_color = ui.colors.bg end,
-      })
     end,
   },
 }

@@ -111,7 +111,7 @@ local function groups(p)
     SnacksPickerListCursorLine = { bg = p.surface_alt },
     SnacksPickerPreviewCursorLine = { bg = on_surface(p.accent_bright, 0.16) }, -- keeps the syntax colours
     SnacksPickerSelected = { fg = p.accent_alt },
-    SnacksDashboardHeader = { fg = p.accent_bright },
+    SnacksDashboardHeader = { fg = p.muted },
     SnacksDashboardIcon = { fg = p.accent },
     SnacksDashboardKey = { fg = p.accent_alt, bold = true },
     SnacksDashboardDesc = { fg = p.fg },
@@ -177,9 +177,6 @@ local function groups(p)
 
     -- yazi in its float paints its own background and frame.
     YaziFloat = { fg = p.fg, bg = p.bg },
-
-    -- The cursor smear has the cursor's colour.
-    SmearCursor = { fg = p.fg },
   }
 
   for level, colour in pairs({ Error = p.error, Warn = p.warn, Info = p.info, Debug = p.muted, Trace = p.border_active }) do

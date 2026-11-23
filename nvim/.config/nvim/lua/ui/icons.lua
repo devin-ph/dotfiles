@@ -11,7 +11,6 @@ return {
   repo = "\u{f401}",
   plus = "\u{f067}",
   cog = "\u{f013}",
-  lazy = "\u{f04b2}",
   quit = "\u{f426}",
   branch = "\u{e725}",
   lock = "\u{f023}",

@@ -1,11 +1,12 @@
 -- Syntax trees: highlighting, indentation and folds. nvim-treesitter's main branch only
 -- installs parsers (it needs the tree-sitter CLI); Neovim itself starts highlighting per buffer.
+-- Only the files Neovim edits: code goes to VSCodium (docs/adr/0005). html is here because
+-- markdown injects it.
 -- stylua: ignore
 local parsers = {
-  "bash", "c", "cpp", "css", "diff", "git_config", "git_rebase", "gitattributes", "gitcommit",
-  "gitignore", "html", "hyprlang", "ini", "javascript", "jsdoc", "json", "json5", "lua", "luadoc",
-  "luap", "make", "markdown", "markdown_inline", "printf", "python", "query", "rasi", "regex",
-  "rust", "scss", "toml", "tsx", "typescript", "vim", "vimdoc", "xml", "yaml", "zsh",
+  "bash", "css", "diff", "git_config", "git_rebase", "gitattributes", "gitcommit", "gitignore",
+  "html", "hyprlang", "ini", "json", "json5", "lua", "luadoc", "luap", "markdown",
+  "markdown_inline", "printf", "python", "regex", "toml", "vim", "vimdoc", "xml", "yaml", "zsh",
 }
 
 return {

@@ -7,8 +7,9 @@ local home = os.getenv("HOME")
 hl.on("hyprland.start", function () 
    hl.exec_cmd("awww-daemon & " .. home .. "/.local/bin/wallpaper-restore")
    -- The polkit agent starts in environment.lua, once the session environment reaches systemd.
-   -- Optional: its presets are this machine's, not in the repo.
-   hl.exec_cmd("command -v easyeffects >/dev/null && exec easyeffects --gapplication-service")
+   -- EasyEffects with the microphone chain, when the easyeffects config is installed.
+   local easyeffects = home .. "/.local/bin/easyeffects-login"
+   hl.exec_cmd("[ -x " .. easyeffects .. " ] && exec " .. easyeffects)
    hl.exec_cmd("fcitx5 -d")
    hl.exec_cmd('/usr/bin/quickshell -n -d -p "' .. home .. '/.config/quickshell"')
    -- The clipboard history the launcher lists (Super+V): every text and image copied, the newest

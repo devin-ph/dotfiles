@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# easyeffects-login - EasyEffects for the session (hypr/autostart.lua), with the microphone chain
+# from this config's preset (~/.local/share/easyeffects/input/Microphone.json). Only a running
+# EasyEffects loads a preset, so this starts the service, waits for its socket, then loads it.
+set -u
+socket=${XDG_RUNTIME_DIR:?}/EasyEffectsServer
+# With no EasyEffects running, a socket left behind is from one that crashed.
+pgrep -xu "$UID" easyeffects >/dev/null || { rm -f "$socket"; easyeffects --service-mode & }
+for _ in {1..50}; do
+    [[ -S $socket ]] && exec easyeffects -l Microphone
+    sleep 0.2
+done
+echo "easyeffects-login: EasyEffects did not start within 10 s" >&2
+exit 1

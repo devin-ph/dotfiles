@@ -69,6 +69,7 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S6 · Phase 3: VSCodium
 
-- [ ] `vscodium` config: package, settings (JetBrains Mono), `argv.json` (Wayland, libsecret), extension list (Q20, Q35)
-- [ ] VSCodium theme: a generated local extension, on-launch consumer, syntax colours matching Neovim (Q20, Q35)
-- [ ] Default applications: code types open in VSCodium; text, configuration, markdown and CSV stay on Neovim (Q20, Q35)
+- [x] `vscodium` config: package, settings (JetBrains Mono), `argv.json` (libsecret); VSCodium runs on Wayland, with the input method, by itself (Q20, Q35)
+- [x] ~~VSCodium extension list~~ (dropped: the user installs extensions themselves)
+- [x] VSCodium theme: a generated local extension, syntax colours matching Neovim; it changes live, not only on launch (Q20, Q35)
+- [x] Default applications: code types open in VSCodium, from yazi too; text, configuration (Lua included), markdown and CSV stay on Neovim, which GIO now starts in kitty (Q20, Q35)

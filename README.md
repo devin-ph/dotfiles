@@ -1,6 +1,6 @@
 # dotfiles
 
-An Arch Linux + Hyprland desktop where the whole system follows the wallpaper. Pick a wallpaper and its palette is interpreted once, then pushed to every program that draws something: the compositor, the bar, terminals, editor, file manager, GTK and Qt apps, Spotify, Discord, Zen, the input method, the PDF viewer, the lock screen, the login screen and the keyboard's backlight. All of them switch together, timed to the wallpaper's transition.
+An Arch Linux + Hyprland desktop where the whole system follows the wallpaper. Pick a wallpaper and its palette is interpreted once, then pushed to every program that draws something: the compositor, the bar, terminals, both editors, file manager, GTK and Qt apps, Spotify, Discord, Zen, the input method, the PDF viewer, the lock screen, the login screen and the keyboard's backlight. All of them switch together, timed to the wallpaper's transition.
 
 ![The desktop with the Lofoten sample wallpaper](docs/screenshot.jpg)
 
@@ -19,12 +19,13 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |
+| `vscodium` | VSCodium for code, in the theme's colours as they change (`theme/.config/theme/docs/adr/0011`); extensions are yours to install |
 | `zathura` | PDFs, the default viewer |
 | `yazi` | File manager, with its plugins |
 | `spotify` | Spotify through spicetify, recoloured live |
 | `discord` | Discord with BetterDiscord, kept working across Discord updates by bd-class-sync (see Related) |
 | `fontconfig` | The typefaces: Inter for the interface, JetBrains Mono for monospace, Noto for emoji and the scripts those two lack |
-| `gtk`, `xdg` | GTK settings, portals, default applications |
+| `gtk`, `xdg` | GTK settings, portals, default applications (code in VSCodium, other text in Neovim) |
 | `fcitx5` | Vietnamese input (Unikey); its candidate panel is the theme's glass |
 | `pipewire` | A low-latency quantum override |
 | `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, an 80% charge limit, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU |

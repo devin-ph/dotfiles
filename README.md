@@ -28,7 +28,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `gtk`, `xdg` | GTK settings, portals, default applications (code in VSCodium, other text in Neovim) |
 | `fcitx5` | Vietnamese input (Unikey); its candidate panel is the theme's glass |
 | `pipewire` | A low-latency quantum override |
-| `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, an 80% charge limit, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU |
+| `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, an 80% charge limit, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU, a boot-time re-probe that lets the NVIDIA GPU sleep |
 
 `GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does. `docs/adr/` records the decisions about the repo as a whole (numbered separately from the theme's), and `docs/ROADMAP.md` tracks the work in progress.
 
@@ -62,7 +62,7 @@ For each config, `install`:
 `system` holds files that root reads or runs, laid out like `/`. A link from `/etc` into a clone the user can write would let any of the user's programs change what root runs, so its hook copies the files instead (owner root, mode 644; see `docs/adr/0001`). A plain `./install` leaves it out:
 
 ```sh
-./install system            # copy the files, then reload udev and systemd and enable the timers
+./install system            # copy the files, then reload udev and systemd and enable the timers and services
 ./install --status system   # diff each copy in / against the repo (a plain --status does too, once installed)
 ```
 
@@ -70,6 +70,7 @@ An edit in the repo reaches `/` only when `./install system` runs again. It sets
 
 - **The login greeter** on Wayland, under weston, so the NVIDIA GPU sleeps once the session starts (`docs/adr/0003`).
 - **`/dev/dri/igpu`**, a udev name for the integrated GPU's card that stays the same across boots, for Hyprland's `AQ_DRM_DEVICES` (`docs/adr/0003`).
+- **A re-probe of the NVIDIA GPU** at boot, before the login screen: since Linux 7.3 the driver otherwise keeps it awake (`docs/adr/0003`). It does nothing once the driver enables runtime D3 by itself.
 - **No service watchdogs.** This machine's suspend keeps the clock running, so on wake systemd would kill logind, udevd and journald for missing their pings (`docs/adr/0007`).
 - **A charge limit of 80%**, set at every boot by a udev rule. Members of `wheel` may change it, and may set the keyboard's colour. The battery sheet's *Full charge* switch lifts it to 100% until the charger is unplugged.
 - **Maintenance**: `fstrim.timer`, and `paccache.timer` keeping two versions of each package.
@@ -95,12 +96,14 @@ The first Hyprland login activates one of the sample wallpapers, which themes ev
 
 ## Different hardware
 
-Nothing here assumes one machine:
+Everything adapts to the machine it runs on, or does nothing where its hardware is missing. Only the last item needs a change by hand:
 
 - **Outputs.** `monitor.lua` starts every output at its preferred mode. `hypr/hook` writes `~/.config/hypr/local.lua` once, with each output at its largest resolution and highest refresh rate. That file is yours and never in the repo: change modes, scale or layout there, and add anything else only this machine needs. It is loaded last, so it can override everything.
-- **GPU.** On an NVIDIA-only machine `local.lua` gets the VA-API and GLX variables NVIDIA needs. On a hybrid laptop Hyprland drives only the integrated GPU, and OpenGL apps on Wayland load only Mesa's EGL, so the NVIDIA GPU can sleep; the outputs wired to it stay dark until you comment that block out (`docs/adr/0003`). It needs the system config's `/dev/dri/igpu`, and is skipped without it. If an NVIDIA GPU has no driver, the hook says so; it does not pick one for you.
+- **GPU.** On an NVIDIA-only machine `local.lua` gets the VA-API and GLX variables NVIDIA needs. On a hybrid laptop Hyprland drives only the integrated GPU, and OpenGL apps on Wayland load only Mesa's EGL, so the NVIDIA GPU can sleep; the outputs wired to it stay dark until you comment that block out (`docs/adr/0003`). It needs the system config's `/dev/dri/igpu`, and is skipped without it; since Linux 7.3 the GPU also sleeps only with that config's re-probe. If an NVIDIA GPU has no driver, the hook says so; it does not pick one for you.
 - **The bar.** Battery, backlight and performance profiles hide when the machine has none; the GPU metric reads AMD, Intel or NVIDIA. Performance profiles go through `power-profiles-daemon` (`sudo systemctl enable --now power-profiles-daemon`; the quickshell hook reminds you).
 - **The theme.** The wallpaper transition runs at the fastest output's refresh rate, and the login screen is rendered at the largest output's size.
+- **Laptop parts.** The charge limit works on any battery whose driver offers one (`charge_control_end_threshold`: asus-wmi, thinkpad_acpi, dell-laptop and others). The keyboard's colour needs asus-wmi's `kbd_rgb_mode`, so it is ASUS-only. The OSD for the firmware's Fn keys shows only what the driver reports (the keyboard backlight's `brightness_hw_changed`, the platform profile), as asus-wmi does. Without these, each one does nothing.
+- **Service watchdogs.** The system config turns them off for this machine, whose suspend keeps the clock running (`docs/adr/0007`). Elsewhere, delete `system/etc/systemd/system/service.d/10-no-watchdog.conf` before `./install system`.
 
 ## Related
 

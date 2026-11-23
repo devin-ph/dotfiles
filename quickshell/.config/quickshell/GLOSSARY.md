@@ -15,7 +15,7 @@ One of the bar's three glass surfaces: left (metrics and workspaces), centre (cl
 _Avoid_: Module group, section, pill
 
 **Control cluster**:
-The row of status controls in the right island: notifications, now playing, audio, connections, battery and power.
+The row of status controls in the right island: notifications, now playing, audio, connections, battery and power, led by the recording's red dot while a recording runs.
 _Avoid_: Tray, status area
 
 **Workspace indicator**:
@@ -33,6 +33,10 @@ _Avoid_: Graph data, samples
 **Severity**:
 How alarming a reading is: normal, warning or critical. It is the only thing that gives a metric or the battery a status colour.
 _Avoid_: Level, alert state
+
+**Charge limit**:
+The charge the battery stops at, 80% from every boot. Full charge this time lifts it to 100% until the charger is next unplugged.
+_Avoid_: Battery threshold, conservation mode
 
 **Badge**:
 The small dot on the notifications control that says unread notifications exist, without counting them.
@@ -85,7 +89,7 @@ A notification card shown on its own at the screen edge, outside the control cen
 _Avoid_: Popup, banner
 
 **OSD**:
-The card at the bottom of the screen that shows a level (volume, brightness) a key just changed.
+The card at the bottom of the screen that shows what a key just changed: volume and brightness as a percentage, the keyboard backlight in steps, the performance profile as the three profiles with the current one marked. The last two are keys the firmware handles itself.
 _Avoid_: Volume popup, indicator
 
 **Power overlay**:
@@ -129,7 +133,7 @@ An image of the screen just taken: a region, one window or one screen. It is cop
 _Avoid_: Screenshot file, shot, snap
 
 **Capture overlay**:
-The full-screen surface that freezes the screen while you choose what to capture. Its buttons pick what it takes: a region (drag a rectangle), one window (the window under the pointer is outlined and named, a click takes it) or the whole screen at once.
+The full-screen surface that freezes the screen while you choose what to capture or record. Its buttons pick whether it captures or records, and what it takes: a region (drag a rectangle), one window (the window under the pointer is outlined and named, a click takes it) or the whole screen at once.
 _Avoid_: Selector, slurp, region picker
 
 **Annotator**:
@@ -145,7 +149,7 @@ A capture kept on purpose in the screenshots folder. Nothing is saved unless ask
 _Avoid_: Screenshot history, auto-save
 
 **Recording**:
-A video of a region, one window or one screen, chosen in the capture overlay. Unlike a capture, it is saved to the recordings folder as soon as it stops.
+A video of a region, one window or one screen, chosen in the capture overlay switched to recording, with the system audio and the microphone only if switched on for it. While it runs, the bar shows a red dot and its length; clicking the dot stops it. Unlike a capture, it is saved to the recordings folder as soon as it stops. A window is recorded as the area it covered when the recording started.
 _Avoid_: Screencast, video capture, clip
 
 ### Colour

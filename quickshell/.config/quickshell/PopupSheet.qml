@@ -75,12 +75,16 @@ PopupWindow {
     // while the keyboard is still on the sheet or the bar, and Hyprland then gives it to no window,
     // although the last one still shows as focused: typing goes nowhere, and clicking that window
     // does not bring the keyboard back. So hand it back, once the grab is gone and unless another
-    // sheet has opened meanwhile.
+    // sheet has opened meanwhile. Focusing a window also moves the pointer to its centre, so warps
+    // are off for that one dispatch: the pointer stays where the sheet was closed.
     Timer {
         id: refocus
         interval: 50
         onTriggered: if (Theme.visibleSheets === 0)
-            Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.focus({ window = 'activewindow' })" : "focuswindow activewindow")
+            Hyprland.dispatch(Hyprland.usingLua
+                ? "function() local warps = hl.get_config('cursor.no_warps'); hl.config({ cursor = { no_warps = true } }); "
+                  + "hl.dispatch(hl.dsp.focus({ window = 'activewindow' })); hl.config({ cursor = { no_warps = warps } }) end"
+                : "focuswindow activewindow")
     }
     // Where the open sheet sits on its screen, so notification popups move aside (Notifications).
     readonly property var area: visible && panel && panel.screen

@@ -77,6 +77,7 @@ PopupSheet {
                     Rectangle { width: 8; height: 8; radius: 4; color: root.tone; anchors.verticalCenter: parent.verticalCenter }
                     UiText { text: "Read " + Metrics.rate(Metrics.diskRead); role: "supporting"; numeric: true }
                 }
+                Item { Layout.fillWidth: true }
                 Row {
                     spacing: 5
                     Rectangle { width: 8; height: 8; radius: 4; color: Theme.palette.toneDiskWrite; anchors.verticalCenter: parent.verticalCenter }

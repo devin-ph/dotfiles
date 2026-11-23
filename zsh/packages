@@ -1,5 +1,6 @@
 zsh
 fzf
+zoxide              # z, zi
 fzf-tab-git         # AUR
 eza
 bat

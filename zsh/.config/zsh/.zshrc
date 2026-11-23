@@ -2,7 +2,7 @@
 #
 # Bootstrap: ~/.zshenv contains one line,
 #   export ZDOTDIR="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
-# Uses: fzf + fzf-tab, eza, bat, starship, zsh-autosuggestions,
+# Uses: fzf + fzf-tab, zoxide, eza, bat, starship, zsh-autosuggestions,
 # zsh-syntax-highlighting, wl-copy. Each one is optional: a missing tool only
 # disables its own section.
 
@@ -163,6 +163,10 @@ export FZF_DEFAULT_OPTS="
   --color=16,hl:cyan,hl+:cyan,pointer:magenta,marker:green,prompt:blue,info:bright-black,border:bright-black
   --bind=ctrl-/:toggle-preview"
 
+# fzf's own keys: Ctrl+R history, Ctrl+T files, Alt+C cd into a directory below. Its completion
+# takes Tab here, so fzf-tab (next) wraps it: Tab stays fzf-tab's, and `**<Tab>` still works.
+(( $+commands[fzf] )) && source <(fzf --zsh)
+
 () {
   local dir name
   for dir in /usr/share/zsh/plugins ${XDG_DATA_HOME:-$HOME/.local/share}/zsh/plugins; do
@@ -187,6 +191,9 @@ if [[ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; 
 fi
 
 (( $+commands[starship] )) && eval "$(starship init zsh)"
+
+# z DIR jumps to the directory you visit most that matches; zi picks one in fzf. cd is unchanged.
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
 # Must be sourced last.
 if [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then

@@ -2,3 +2,4 @@ xdg-desktop-portal
 xdg-desktop-portal-hyprland
 loupe
 mpv
+xdg-terminal-exec   # opens Terminal=true entries (Neovim) in kitty, for GIO and xdg-open

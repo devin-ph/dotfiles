@@ -42,6 +42,21 @@ launch("SUPER + period",    "Emoji",             hl.dsp.exec_cmd(toggle .. "laun
 launch("SUPER + W",         "Wallpaper picker",  hl.dsp.exec_cmd(toggle .. "picker"))
 launch("SUPER + SHIFT + W", "Random wallpaper",  hl.dsp.exec_cmd(bin .. "wallpaper-random"))
 
+-- The drop-down terminal: one kitty, of class drop-down-terminal, which rules.lua puts on the
+-- special workspace "drop-down", floating at the top centre. The key shows or hides that workspace
+-- over the open one, so the terminal keeps its state while hidden; the first press, or the first
+-- since it was closed, starts it (a second press while kitty starts does nothing).
+local drop_down_class = "drop-down-terminal"
+local drop_down_started = 0
+launch("SUPER + grave", "Drop-down terminal", function()
+    if #hl.get_windows({ class = drop_down_class }) > 0 then
+        hl.dispatch(hl.dsp.workspace.toggle_special("drop-down"))
+    elseif os.time() - drop_down_started > 2 then
+        drop_down_started = os.time()
+        hl.exec_cmd(terminal .. " --class " .. drop_down_class)
+    end
+end)
+
 -- Windows
 windows("SUPER + Q", "Close the window", hl.dsp.window.close())
 windows("SUPER + F", "Fullscreen",       hl.dsp.window.fullscreen({ mode = 0 }))
@@ -87,8 +102,10 @@ end
 workspaces("SUPER + mouse_down", "Scroll through the workspaces", hl.dsp.focus({ workspace = "e+1" }))
 workspaces("SUPER + mouse_up",   "Scroll through the workspaces", hl.dsp.focus({ workspace = "e-1" }))
 
--- Capture & recording: the UI host's capture overlay (Capture.qml).
-capture("Print", "Capture a region, window or screen", hl.dsp.exec_cmd(bin .. "ui-host-call capture open"))
+-- Capture & recording: the UI host's capture overlay (Capture.qml), capturing or recording.
+capture("Print",         "Capture a region, window or screen", hl.dsp.exec_cmd(bin .. "ui-host-call capture open"))
+capture("SHIFT + Print", "Record a region, window or screen; again to stop",
+        hl.dsp.exec_cmd(bin .. "ui-host-call capture record"))
 
 -- System
 system("SUPER + Tab",    "Lock",          hl.dsp.exec_cmd("hyprlock"))

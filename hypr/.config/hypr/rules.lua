@@ -28,9 +28,20 @@ hl.window_rule({
 hl.window_rule({
     name = "kitty-appearance",
     match = {
-        class = "^kitty$",
+        class = "^(kitty|drop-down-terminal)$",
     },
     opacity = "1.0 override 1.0 override 1.0 override",
+})
+
+-- The drop-down terminal (Super+`, keybinds.lua) lives on its own special workspace, floating at
+-- the top centre, just below the bar.
+hl.window_rule({
+    name      = "drop-down-terminal",
+    match     = { class = "^drop-down-terminal$" },
+    workspace = "special:drop-down",
+    float     = true,
+    size      = "monitor_w*0.6 monitor_h*0.45",
+    move      = "monitor_w*0.2 56",
 })
 
 -- Discord: BetterDiscord native CSS handles glass; full buffer opacity is 1.0 to prevent double-alpha

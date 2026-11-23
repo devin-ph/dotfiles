@@ -1,0 +1,53 @@
+#!/bin/sh
+# Re-probe each secondary NVIDIA GPU whose driver left runtime D3 off, so that it can power off
+# while unused. Run as root by nvidia-rtd3-rebind.service, before the display manager. Installed
+# mode 644 by the dotfiles' system config, so run through sh: edit it there.
+#
+# Since Linux 7.3 the driver probes its GPUs on a kernel thread that cannot open their sysfs
+# config file, and so turns runtime D3 off; a probe through the bind file runs in this process
+# instead (docs/adr/0003, https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1507).
+driver=/sys/bus/pci/drivers/nvidia
+
+# The driver turns runtime D3 on by default only on a laptop (SMBIOS chassis 9 or 10).
+case $(cat /sys/class/dmi/id/chassis_type 2>/dev/null) in
+    9|10) ;;
+    *) exit 0 ;;
+esac
+
+gpus=
+for dev in "$driver"/0000:*; do
+    [ -e "$dev" ] || continue
+    gpu=${dev##*/}
+    # The GPU that drives the boot display is left alone. A 3D controller has no boot_vga.
+    [ "$(cat "$dev/boot_vga" 2>/dev/null || echo 0)" = 0 ] || continue
+    # Without ACPI power resources (_PR3) on its PCIe port, the GPU cannot power off at all.
+    [ -d "$dev/../firmware_node/power_resources_D3hot" ] || continue
+    # "Disabled" (NVreg_DynamicPowerManagement=0) is the user's choice; "Enabled …" needs nothing.
+    case $(sed -n 's/^Runtime D3 status: *//p' "/proc/driver/nvidia/gpus/$gpu/power" 2>/dev/null) in
+        'Disabled by default') gpus="$gpus $gpu" ;;
+    esac
+done
+[ -n "$gpus" ] || exit 0
+
+# Before the display manager, only these modules hold the GPU. rmmod, not modprobe -r, which would
+# also unload nvidia itself and take its bind file with it.
+removed=
+for module in nvidia_drm nvidia_modeset nvidia_uvm; do
+    [ -d "/sys/module/$module" ] || continue
+    if ! rmmod "$module"; then
+        [ -z "$removed" ] || modprobe -a $removed
+        exit 1
+    fi
+    removed="$removed $module"
+done
+failed=0
+for gpu in $gpus; do
+    if echo "$gpu" >"$driver/unbind" && echo "$gpu" >"$driver/bind"; then
+        echo "$gpu: runtime D3 $(sed -n 's/^Runtime D3 status: *//p' "/proc/driver/nvidia/gpus/$gpu/power")"
+    else
+        echo "$gpu: re-probe failed" >&2
+        failed=1
+    fi
+done
+[ -z "$removed" ] || modprobe -a $removed || failed=1
+exit "$failed"

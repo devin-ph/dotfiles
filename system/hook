@@ -26,6 +26,8 @@ sudo udevadm trigger --action=add --subsystem-match=leds --sysname-match='asus::
 # new GPU.
 sudo udevadm trigger --action=change --subsystem-match=drm --property-match=DEVTYPE=drm_minor --sysname-match='card[0-9]*'
 sudo systemctl enable --now fstrim.timer paccache.timer timeshift-weekly.timer
+# Not started now: it unloads nvidia_drm, which would pull the GPU from under a running session.
+sudo systemctl enable nvidia-rtd3-rebind.service
 
 # Timeshift (docs/adr/0004): rsync snapshots on the root partition, without /home and the package
 # cache. Its own schedule stays off, because it needs cron: the timer and the pacman hook take the

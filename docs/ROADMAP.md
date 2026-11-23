@@ -7,6 +7,7 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 ## Not in this plan
 
 - Night light (Q24), window switching and `Alt+Tab` (Q39), Plymouth, btrfs.
+- A Display page in Settings: output modes stay in `local.lua` (Q89).
 - The hardware stability workarounds: kernel arguments and the core-offlining services (Q1, `docs/adr/0002`).
 
 ## S1 · Docs
@@ -73,3 +74,115 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 - [x] ~~VSCodium extension list~~ (dropped: the user installs extensions themselves)
 - [x] VSCodium theme: a generated local extension, syntax colours matching Neovim; it changes live, not only on launch (Q20, Q35)
 - [x] Default applications: code types open in VSCodium, from yazi too; text, configuration (Lua included), markdown and CSV stay on Neovim, which GIO now starts in kitty (Q20, Q35)
+
+## S7 · Upgrade and machine clean-up
+
+- [ ] Full upgrade, with the Timeshift hook's first snapshot before it; after the reboot the dGPU still suspends and Hyprland and the UI host load cleanly (Q76)
+- [ ] Charge limit for any battery that exposes `charge_control_end_threshold`; `./install system` run and `--status` clean; README's *Different hardware* names the ASUS-only parts (Q51, Q80)
+- [ ] `rtkit` in `pipewire`: PipeWire runs real-time (Q75)
+- [ ] Unused packages removed, rustup with them; old caches, backups and recovery files cleared (Q51, Q72, Q74, Q77)
+- [ ] Reviewed and checked: `./install --dry-run` and `--status` clean, the journal without the RTKit warning
+
+## S8 · Configs: Zen, EasyEffects and packages
+
+- [ ] `zen` config: the package, and the receiver install moved out of `theme/hook` (Q70)
+- [ ] `easyeffects` config: the package, its plugins, the microphone chain as a preset loaded at login (Q71)
+- [ ] Every config lists the packages it calls: quickshell, theme, discord (Q51, Q92)
+- [ ] Reviewed and checked: a fresh `./install --dry-run`, Zen recolours on a theme change, EasyEffects loads the preset
+
+## S9 · Bar, shared sheet parts, system, calendar and battery sheets
+
+- [ ] Shared parts: one sheet width, card radius, focus ring and hover from `Theme`; dead properties gone (Q51, Q60)
+- [ ] Bar: the power control's name, a hint on the audio control, muted in grey (Q51, Q59, Q63)
+- [ ] System sheet: the processor's and graphics' model as the label, no repeated percentage (Q52)
+- [ ] Calendar: the selected day's lunar date as the hero, the holiday card without the date line (Q52, Q55, Q68)
+- [ ] Battery sheet: no charge bar, headings or low-battery line; charging shown as on; built from `Card` (Q51, Q52, Q54, Q67)
+- [ ] Reviewed and checked on screen
+
+## S10 · Media & audio, control centre and connections sheets
+
+- [ ] Media & audio: no status word, "Muted" or apps heading, a flat media deck, muted in grey, one source for the endpoints (Q51, Q52, Q59, Q66)
+- [ ] Control centre: no empty state, Clear all acts at once (Q53, Q61)
+- [ ] Connections: the first tile is always Wi-Fi, no headings or repeated states, Disconnect acts at once, the radio switch has a hint (Q51, Q52, Q61, Q62)
+- [ ] Closing a sheet on an empty workspace logs nothing (Q51)
+- [ ] Reviewed and checked on screen
+
+## S11 · Power overlay, OSD and wallpaper picker
+
+- [ ] Power overlay: no greeting, Sleep waits for the overlay to fade, neutral hover, `Super+Tab` locks through the UI host (Q51, Q57, Q65)
+- [ ] OSD: a tone per kind, no step count; the volume and brightness scripts trimmed (Q51, Q52)
+- [ ] Wallpaper picker: swatches only, the count only while filtering (Q52, Q58)
+- [ ] Reviewed and checked on screen
+
+## S12 · Capture, annotator, pins and toasts
+
+- [ ] Toast and annotator text without repeats (Q52)
+- [ ] Hints on icon-only annotator buttons; pins sized to their own screen; the window capture's real size in its toast (Q51)
+- [ ] Reviewed and checked on screen
+
+## S13 · Theme pipeline, scripts and hygiene
+
+- [ ] `theme-update` without the Rofi validator, pruning wallust's cache; `theme-snapshot` removed (Q51, Q77)
+- [ ] Unused icons, the `hyprland-run` rule and stale or padded comments gone (Q46, Q51)
+- [ ] Reviewed
+
+## S14 · Launcher: one search
+
+- [ ] One search in the default mode: apps and commands ranked together, `>` for commands only, no `:` prefix (Q94, Q95)
+- [ ] Ranking remembers use, with recency, for apps and commands (Q96)
+- [ ] Placeholders, footer and row details without repeats; clipboard images named by their size (Q52, Q56)
+- [ ] `>` commands for Wi-Fi, Bluetooth, clearing notifications, audio devices and capture (Q64, Q69, Q93)
+- [ ] Theme ADR-0010 amended; README's launcher paragraph and GLOSSARY's Mode and Command updated (Q101)
+- [ ] Reviewed and checked on screen
+
+## S15 · Launcher: files, app actions, clipboard pins, currency
+
+- [ ] `/` searches files in the home folder: Enter opens one in its default app, Shift+Enter shows it in yazi (Q98)
+- [ ] App actions found by name (Q97)
+- [ ] Pinned clipboard entries (Q99)
+- [ ] Currency conversion in the calculator (Q100)
+- [ ] Reviewed and checked on screen
+
+## S16 · Settings: the window and the Sound page
+
+- [ ] Settings: a floating window in the theme's glass, with pages, opened from the launcher by name and from the sheets' settings buttons (Q84–Q87)
+- [ ] An ADR on where Settings writes (Q88)
+- [ ] Sound page: devices, profiles, app streams, the microphone's noise filter; pavucontrol no longer needed (Q89, Q92)
+- [ ] Reviewed and checked on screen
+
+## S17 · Settings: Network page
+
+- [ ] Saved and hidden networks, wired, addresses and a DNS choice per network; the sheet's *Network settings* opens it (Q89, Q93)
+- [ ] Reviewed and checked on screen
+
+## S18 · Settings: Bluetooth page
+
+- [ ] Paired devices (forget, rename, connect automatically) and pairing (Q89)
+- [ ] Reviewed and checked on screen
+
+## S19 · Settings: Power page
+
+- [ ] A charge limit to choose, Full charge and the performance profile; idle timings stay out (Q89)
+- [ ] Reviewed and checked on screen
+
+## S20 · Settings: Input page
+
+- [ ] Key repeat, touchpad, mouse speed and acceleration through a generated `settings.lua` that `local.lua` still overrides; the input method opens its own tool (Q88, Q89)
+- [ ] Reviewed and checked on screen
+
+## S21 · Settings: About & updates page
+
+- [ ] Hardware, kernel and uptime; pending updates and a way to run them; Timeshift restore points (Q89)
+- [ ] Reviewed and checked on screen
+
+## S22 · Polkit prompt
+
+- [ ] The UI host answers polkit in the theme's glass, in place of hyprpolkitagent (Q89)
+- [ ] Reviewed and checked with a real prompt
+
+## S23 · Docs and release
+
+- [ ] GLOSSARY links, ADR-0004's title, ADR-0005 on completion, the theme's missing ADR 0006, the theme GLOSSARY's UI host (Q51, Q79)
+- [ ] Commit e-mail: the user's commands for noreply and the history rewrite (Q81)
+- [ ] Ready to publish: a whole-repo review, `./install --dry-run` and `--status` clean, nothing personal tracked (Q43)
+- [ ] This roadmap removed, with README's line about it, and `polish-next` retired (Q78)

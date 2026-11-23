@@ -1,0 +1,6 @@
+fontconfig
+inter-font
+ttf-jetbrains-mono
+noto-fonts          # scripts Inter lacks
+noto-fonts-cjk
+noto-fonts-emoji

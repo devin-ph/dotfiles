@@ -77,11 +77,11 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S7 · Upgrade and machine clean-up
 
-- [ ] Full upgrade, with the Timeshift hook's first snapshot before it; after the reboot the dGPU still suspends and Hyprland and the UI host load cleanly (Q76)
-- [ ] Charge limit for any battery that exposes `charge_control_end_threshold`; `./install system` run and `--status` clean; README's *Different hardware* names the ASUS-only parts (Q51, Q80)
-- [ ] `rtkit` in `pipewire`: PipeWire runs real-time (Q75)
-- [ ] Unused packages removed, rustup with them; old caches, backups and recovery files cleared (Q51, Q72, Q74, Q77)
-- [ ] Reviewed and checked: `./install --dry-run` and `--status` clean, the journal without the RTKit warning
+- [x] Full upgrade, with the Timeshift hook's first snapshot before it; after the reboot the dGPU still suspends (on Linux 7.3 through a re-probe at boot, `docs/adr/0003`) and Hyprland and the UI host load cleanly (Q76)
+- [x] Charge limit for any battery that exposes `charge_control_end_threshold`; `./install system` run and `--status` clean; README's *Different hardware* names the ASUS-only parts (Q51, Q80)
+- [x] `rtkit` in `pipewire`: PipeWire runs real-time (Q75)
+- [x] Unused packages removed, rustup with them; old caches, backups and recovery files cleared (Q51, Q72, Q74, Q77)
+- [x] Reviewed and checked: `./install --dry-run` and `--status` clean, the journal without the RTKit warning
 
 ## S8 · Configs: Zen, EasyEffects and packages
 

@@ -59,7 +59,7 @@
 #                            system path unit (sddm-wallust-sync) watches. Unchanged
 #                            staging is not rewritten
 #                "zen"       ask each running Zen's theme receiver ($XDG_RUNTIME_DIR/zen-theme/
-#                            *.sock, theme/tools/install-zen-receiver) to apply palette.json: it
+#                            *.sock, the zen config's install-zen-receiver) to apply palette.json: it
 #                            sets Zen's workspace gradient, fading along the rest of the clock.
 #                            No socket, or nobody listening, is a silent skip
 #              Omitted: the consumer watches its file or reads it on launch.

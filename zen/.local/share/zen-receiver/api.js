@@ -1,5 +1,5 @@
 "use strict";
-/* Desktop theme receiver for Zen (~/.config/theme, ADR-0007).
+/* Desktop theme receiver for Zen (theme ADR-0007).
 
    A privileged experiment API with no API of its own: at startup it listens on
    $XDG_RUNTIME_DIR/zen-theme/<profile>.sock. theme-update's "zen" reload builtin connects at
@@ -19,7 +19,7 @@
    changed while Zen was closed is caught up. Errors with no one to answer (startup) are
    appended to $XDG_STATE_HOME/theme/update.log as "<date> Zen receiver: ...".
 
-   Built and installed by ~/.config/theme/tools/install-zen-receiver, which also sets the
+   Built and installed by ~/.local/bin/install-zen-receiver, which also sets the
    preferences it needs (see that tool). */
 
 const { setTimeout, clearTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");

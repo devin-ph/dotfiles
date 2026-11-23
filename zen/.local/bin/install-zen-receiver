@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the Zen theme receiver and chrome stylesheet into a Zen profile (ADR-0007).
+"""Install the Zen theme receiver and chrome stylesheet into a Zen profile (theme ADR-0007).
 
   install-zen-receiver [--profile DIR]
 
@@ -8,7 +8,7 @@ Without --profile it uses the profile Zen starts with: the Default= of the first
 
 It writes, all of which Zen reads when it next starts (nothing changes in a running Zen):
   extensions/zen-theme-receiver@desktop-theme.invalid.xpi
-      the receiver (built from ~/.config/theme/zen-receiver/), an unsigned extension with a
+      the receiver (built from ~/.local/share/zen-receiver/), an unsigned extension with a
       privileged experiment API. Zen installs it at startup from the profile's extensions dir.
   user.js
       the preferences it needs, in a block of its own (other lines are kept):
@@ -35,13 +35,13 @@ import zipfile
 HOME = Path.home()
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or HOME / '.config')
 ZEN = HOME / '.config' / 'zen'
-SOURCE = CONFIG / 'theme' / 'zen-receiver'
+SOURCE = HOME / '.local' / 'share' / 'zen-receiver'
 SOURCE_FILES = ('manifest.json', 'schema.json', 'api.js')
 ADDON_ID = 'zen-theme-receiver@desktop-theme.invalid'
 COLOURS = CONFIG / 'theme-generated' / 'zen-colors.css'
-BEGIN = '// >>> desktop theme: Zen receiver (~/.config/theme/tools/install-zen-receiver)'
+BEGIN = '// >>> desktop theme: Zen receiver (install-zen-receiver)'
 END = '// <<< desktop theme: Zen receiver'
-CSS_BEGIN = '/* >>> desktop theme: palette colours (~/.config/theme/tools/install-zen-receiver) */'
+CSS_BEGIN = '/* >>> desktop theme: palette colours (install-zen-receiver) */'
 CSS_END = '/* <<< desktop theme */'
 PREFS = (
     ('xpinstall.signatures.required', 'false'),

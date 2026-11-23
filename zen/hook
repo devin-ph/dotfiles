@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Zen's theme receiver (theme ADR-0007): install-zen-receiver puts it into the profile Zen starts
+# with. Zen writes that profile at its first start, so before then there is nothing to install into.
+set -euo pipefail
+hint="zen: start Zen once, close it, then: ./install zen"
+[[ -d $HOME/.config/zen ]] || { echo "$hint" >&2; exit 0; }
+"$HOME/.local/bin/install-zen-receiver" || echo "$hint" >&2

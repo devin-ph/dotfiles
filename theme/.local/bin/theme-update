@@ -97,8 +97,8 @@ PORTAL_UNIT = 'xdg-desktop-portal-lxqt.service'
 # newest generation, and a portal still on an older one is restarted later.
 PORTAL_RESTART_SPACING = 3.0
 PORTAL_RECORD = 'portal-restart.json'
-# Zen (ADR-0007): each running Zen's theme receiver (theme/zen-receiver, installed by
-# theme/tools/install-zen-receiver) listens on $XDG_RUNTIME_DIR/zen-theme/<profile>.sock and,
+# Zen (ADR-0007): each running Zen's theme receiver (the zen config's install-zen-receiver
+# installs it) listens on $XDG_RUNTIME_DIR/zen-theme/<profile>.sock and,
 # told this one line, applies palette.json, fading along what is left of its clock.
 ZEN_SOCKETS = 'zen-theme'
 ZEN_REQUEST = b'{"version":1,"request":"apply-palette"}\n'

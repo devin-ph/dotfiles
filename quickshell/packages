@@ -22,3 +22,4 @@ bluez-utils
 python
 inter-font
 ttf-jetbrains-mono
+noto-fonts-emoji    # the launcher's emoji

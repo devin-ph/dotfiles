@@ -55,6 +55,10 @@ ProfileTile 1.0 ProfileTile.qml
 MediaDeck 1.0 MediaDeck.qml
 Equalizer 1.0 Equalizer.qml
 singleton Capture 1.0 Capture.qml
+singleton Recorder 1.0 Recorder.qml
+RecordingButton 1.0 RecordingButton.qml
+IconTrack 1.0 IconTrack.qml
+FrostPatch 1.0 FrostPatch.qml
 singleton Annotator 1.0 Annotator.qml
 singleton Pins 1.0 Pins.qml
 Job 1.0 Job.qml

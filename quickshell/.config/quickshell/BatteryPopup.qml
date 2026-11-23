@@ -74,6 +74,26 @@ PopupSheet {
                 }
             }
         }
+        // Full charge this time: the charge limit lifted to 100% until the charger is unplugged.
+        Card {
+            width: parent.width
+            padding: 10
+            visible: Battery.limitAvailable
+            symbol: "local/battery-full"
+            title: "Full charge this time"
+            tone: Battery.fullCharge ? root.tone : Theme.palette.text; filled: Battery.fullCharge
+            trailing: Component {
+                ToggleSwitch {
+                    Keys.forwardTo: [root.keyScope]
+                    accent: root.tone
+                    // Follows the limit actually written, not the click.
+                    checkable: false
+                    checked: Battery.fullCharge
+                    Accessible.name: "Full charge this time · " + (Battery.fullCharge ? "on" : "off")
+                    onClicked: Battery.setFullCharge(!Battery.fullCharge)
+                }
+            }
+        }
         // The display brightness: the screen is the battery's largest draw, so it sits here.
         Column {
             width: parent.width; spacing: 8

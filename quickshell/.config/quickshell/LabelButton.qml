@@ -1,7 +1,7 @@
 import QtQuick
 
 // A ControlButton with an icon and a short label beside it, as wide as its label needs
-// (the capture overlay's toolbar and the annotator's).
+// (the annotator's toolbar).
 ControlButton {
     id: root
     fitValue: true

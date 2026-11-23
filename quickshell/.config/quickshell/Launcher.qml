@@ -13,7 +13,8 @@ import "Fuzzy.js" as Fuzzy
 //   (Calculator); when no app matches, the last row searches the web with Zen.
 // - commands, typed ">" first: lock, sleep, log out, reboot and power off (those three open the
 //   power overlay at their switch, which still has to be held), the performance profiles, do not
-//   disturb, a random wallpaper, clearing the clipboard history.
+//   disturb, full charge this time, starting or stopping a recording, a random wallpaper, clearing
+//   the clipboard history.
 // - emoji, typed ":" first or opened with Super+. (Emoji): Enter copies one.
 // - clipboard, opened with Super+V (Clipboard): Enter copies an entry again, Shift+Delete
 //   removes it.
@@ -36,7 +37,8 @@ Singleton {
     readonly property var apps: DesktopEntries.applications.values.filter(entry => !entry.noDisplay)
     // The web row's browser: Zen, which searches with its default engine.
     readonly property var browser: apps.find(entry => entry.id === "zen") || null
-    readonly property var commands: commandList(Performance.available, Performance.selected, Notifications.dnd)
+    readonly property var commands: commandList(Performance.available, Performance.selected, Notifications.dnd,
+        Battery.limitAvailable, Battery.fullCharge, Recorder.recording)
     readonly property var results: build(mode, query.trim(), apps, counts, Calculator.asked, Calculator.answer,
         commands, Emoji.items, Emoji.counts, Clipboard.items)
     onQueryChanged: { selected = 0; if (mode === "apps") Calculator.ask(query); }
@@ -110,11 +112,11 @@ Singleton {
             rows.push({kind: "web", key: "web", query: q, name: "Search the web: " + q, detail: browser.name, symbol: "local/globe"});
         return rows;
     }
-    function commandList(profilesShown: bool, profile: string, dnd: bool): var {
+    function commandList(profilesShown: bool, profile: string, dnd: bool, limitShown: bool, fullCharge: bool, recording: bool): var {
         const overlay = "Hold to confirm in the power overlay";
         const list = [
-            {id: "lock", name: "Lock", detail: "Lock the screen", symbol: "status/system-lock-screen", keywords: "screen"},
-            {id: "sleep", name: "Sleep", detail: "Suspend, locking first", symbol: "local/sleep", keywords: "suspend"},
+            {id: "lock", name: "Lock", symbol: "status/system-lock-screen", keywords: "screen"},
+            {id: "sleep", name: "Sleep", symbol: "local/sleep", keywords: "suspend"},
             {id: "logout", name: "Log out", detail: overlay, symbol: "system-log-out", keywords: "exit session sign out"},
             {id: "reboot", name: "Reboot", detail: overlay, symbol: "system-reboot", keywords: "restart"},
             {id: "poweroff", name: "Power off", detail: overlay, symbol: "system-shutdown", keywords: "shutdown shut down"}];
@@ -124,10 +126,13 @@ Singleton {
                 symbol: p.symbol, keywords: "performance profile power"});
         }
         list.push({id: "dnd", name: dnd ? "Turn off do not disturb" : "Turn on do not disturb",
-            detail: dnd ? "Popups show again" : "Only critical popups show",
             symbol: dnd ? "legacy/preferences-system-notifications" : "status/notifications-disabled", keywords: "dnd notifications quiet"});
-        list.push({id: "wallpaper", name: "Random wallpaper", detail: "Change the theme with it", symbol: "local/shuffle", keywords: "background"});
-        list.push({id: "clear-clipboard", name: "Clear the clipboard history", detail: "Remove every entry", symbol: "local/trash", keywords: "wipe"});
+        if (limitShown) list.push({id: "full-charge", name: fullCharge ? "Back to the " + Battery.chargeLimit + "% charge limit" : "Full charge this time",
+            symbol: "local/battery-full", keywords: "battery charge limit 100"});
+        list.push({id: "record", name: recording ? "Stop recording" : "Record the screen",
+            symbol: recording ? "local/stop" : "local/video-camera", keywords: "recording video screencast capture"});
+        list.push({id: "wallpaper", name: "Random wallpaper", symbol: "local/shuffle", keywords: "background theme"});
+        list.push({id: "clear-clipboard", name: "Clear the clipboard history", symbol: "local/trash", keywords: "wipe"});
         return list.map(command => Object.assign({kind: "command", key: "command:" + command.id}, command));
     }
 
@@ -177,6 +182,9 @@ Singleton {
         else if (["logout", "reboot", "poweroff"].includes(id)) { close(); Power.openAt(null, id); }
         else if (id.startsWith("profile:")) { Performance.setProfile(id.slice(8)); close(); }
         else if (id === "dnd") { Notifications.setDnd(!Notifications.dnd); close(); }
+        else if (id === "full-charge") { Battery.setFullCharge(!Battery.fullCharge); close(); }
+        // The overlay waits for the launcher to fade, as the Capture entry does.
+        else if (id === "record") { close(); Capture.toggleRecording(300); }
         else if (id === "wallpaper") { close(); Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/wallpaper-random"]); }
         else if (id === "clear-clipboard") {
             close();

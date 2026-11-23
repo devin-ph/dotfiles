@@ -42,13 +42,17 @@ Singleton {
     signal toggleRequested()
 
     // What a click on a notification does instead of focusing its app: `run` in the UI host, or
-    // a `command`. A capture's toast opens it in the annotator; a saved capture's opens its folder.
+    // a `command`. A capture's toast opens it in the annotator; a saved capture's opens its folder;
+    // a recording's plays it.
     readonly property var handlers: [{
         name: "capture-annotate", app: /^Capture$/, hint: "capture_path",
         run: path => Capture.annotate(path)
     }, {
         name: "capture-folder", app: /^Capture$/, hint: "capture_folder",
         command: path => [Launcher.terminal, "-e", "yazi", path]
+    }, {
+        name: "recording-play", app: /^Recording$/, hint: "recording_path",
+        command: path => ["xdg-open", path]
     }]
 
     PersistentProperties {
@@ -111,11 +115,15 @@ Singleton {
         return rest.startsWith("/") ? "file://" + rest : "";
     }
     // The sending app's own icon: its desktop entry's, else the announced icon name, else its
-    // name, whichever the icon theme has (an entry's icon is not always installed).
+    // name, whichever the icon theme has (an entry's icon is not always installed). libnotify
+    // (notify-send -i, udiskie) announces the name as image-path, which reaches us as the image
+    // image://icon/NAME.
     function appIconFor(n): string {
         if (!n) return "";
         const entry = DesktopEntries.heuristicLookup(n.desktopEntry || n.appName || "");
-        const names = [entry ? entry.icon : "", n.appIcon && !n.appIcon.includes("/") ? n.appIcon : "",
+        const image = n.image ? String(n.image) : "";
+        const named = image.startsWith("image://icon/") && !image.startsWith("image://icon//") ? image.slice("image://icon/".length) : "";
+        const names = [entry ? entry.icon : "", n.appIcon && !n.appIcon.includes("/") ? n.appIcon : "", named,
             n.desktopEntry || "", (n.appName || "").toLowerCase()];
         for (const name of names) {
             const path = name ? Quickshell.iconPath(name, true) : "";
@@ -264,7 +272,7 @@ Singleton {
     }
     function describe(n): var {
         return {id: n.id, app: n.appName, desktopEntry: n.desktopEntry, summary: n.summary, body: n.body,
-            urgency: urgencyName(n), transient: n.transient, resident: n.resident, image: imageFor(n),
+            urgency: urgencyName(n), transient: n.transient, resident: n.resident, image: imageFor(n), appIcon: appIconFor(n),
             hints: Object.keys(n.hints).filter(k => ["string", "number", "boolean"].includes(typeof n.hints[k]))
                 .reduce((hints, k) => { hints[k] = n.hints[k]; return hints; }, {}),
             actions: n.actions.map(a => ({identifier: a.identifier, text: a.text}))};

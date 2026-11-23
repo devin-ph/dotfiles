@@ -24,7 +24,6 @@ Column {
         padding: 10
         symbol: Notifications.dnd ? "status/notifications-disabled" : "legacy/preferences-system-notifications"
         title: "Do not disturb"
-        subtitle: Notifications.dnd ? "Only critical popups show" : ""
         tone: Notifications.dnd ? Theme.toneFor(view) : Theme.palette.text; filled: Notifications.dnd
         trailing: Component {
             ToggleSwitch {

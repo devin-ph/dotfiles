@@ -6,6 +6,8 @@ pipewire-pulse
 brightnessctl
 playerctl
 grim                # capture
+wf-recorder         # recordings (scripts/record.py)
+ffmpeg              # a recording's length and the still in its toast
 wl-clipboard
 cliphist            # the launcher's clipboard history (watchers in hypr/autostart.lua)
 libqalculate        # qalc: the launcher's calculator

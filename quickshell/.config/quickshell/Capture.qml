@@ -10,14 +10,21 @@ import Quickshell.Hyprland
 // handle even where other windows cover it) or the whole screen at once. The capture is copied
 // at once and a toast with its thumbnail offers the annotator (Notifications' capture handler).
 // Captures are temporary files in $XDG_RUNTIME_DIR/q0-capture until saved from the annotator.
+// Set to record (Shift+Print, or the toolbar's switch), the same choice starts a recording
+// instead (Recorder), with system audio and the microphone off until switched on for this one.
 // IPC target `capture`: open, openAfter(ms) (the launcher entry waits for the launcher to fade),
-// cancel, region(x, y, w, h) and screen (while selecting), annotate(path), inspect.
+// record (opens set to record, or stops the recording that runs), cancel, region(x, y, w, h) and
+// screen (while selecting), annotate(path), inspect.
 Singleton {
     id: root
     // "" · freezing (grabbing the frame) · selecting (overlay shown) · taking (writing the capture)
     property string phase: ""
     readonly property bool selecting: phase === "selecting"
     property string mode: "region"
+    // Record instead of capturing, and what to record with the video.
+    property bool record: false
+    property bool systemAudio: false
+    property bool microphone: false
     property var screen: null
     property real scale: 1
     property string frame: ""
@@ -43,12 +50,16 @@ Singleton {
     function notify(args: var): void { Quickshell.execDetached(["notify-send", "-a", "Capture", "-h", "string:desktop-entry:q0-capture"].concat(args)); }
     function stamp(): string { return Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss-zzz"); }
 
-    function openAfter(ms: int): void { delay.interval = Math.max(0, ms); delay.restart(); }
-    Timer { id: delay; onTriggered: root.open() }
-    function open(): void {
+    function openAfter(ms: int, kind: string): void { delay.kind = kind; delay.interval = Math.max(0, ms); delay.restart(); }
+    Timer { id: delay; property string kind: "capture"; onTriggered: root.open(kind) }
+    // kind: "capture" or "record".
+    function open(kind: string): void {
         if (phase !== "" || Annotator.visible) return;
         error = "";
         mode = "region";
+        record = kind === "record" && !Recorder.recording && !Recorder.starting;
+        systemAudio = false;
+        microphone = false;
         screen = Quickshell.screens.find(s => Hyprland.focusedMonitor && s.name === Hyprland.focusedMonitor.name) || Quickshell.screens[0] || null;
         if (!screen) return;
         phase = "freezing";
@@ -108,6 +119,7 @@ Singleton {
     // Rectangles are screen-local logical pixels; the frame is in device pixels.
     function takeRegion(x: real, y: real, w: real, h: real): void {
         if (!selecting || w < 2 || h < 2) return;
+        if (record) { startRecording({x: x, y: y, w: w, h: h}); return; }
         phase = "taking";
         const out = target(), s = scale;
         const px = Math.round(x * s), py = Math.round(y * s), pw = Math.max(1, Math.round(w * s)), ph = Math.max(1, Math.round(h * s));
@@ -116,6 +128,7 @@ Singleton {
     }
     function takeWindow(win: var): void {
         if (!selecting || !win) return;
+        if (record) { startRecording({x: win.x, y: win.y, w: win.w, h: win.h}); return; }
         phase = "taking";
         const out = target(), s = scale;
         const geometry = Math.round(win.w * s) + "x" + Math.round(win.h * s) + "+" + Math.round(win.x * s) + "+" + Math.round(win.y * s);
@@ -125,10 +138,47 @@ Singleton {
     }
     function takeScreen(): void {
         if (!selecting) return;
+        if (record) { startRecording(null); return; }
         phase = "taking";
         const out = target();
         sh('cp "$1" "$2"', [frame, out],
            code => code === 0 ? finish(out, {x: 0, y: 0, w: screen.width, h: screen.height, full: true, kind: "Screen"}) : fail("Could not capture the screen."));
+    }
+    // A recording of `rect` (screen-local logical pixels, kept on the screen) or of the whole
+    // screen. It starts once the overlay has faded (Hyprland fades its layer out), so the video
+    // does not open on the frozen frame.
+    function startRecording(rect: var): void {
+        const s = screen;
+        let area = null;
+        if (rect) {
+            const x = Math.max(0, rect.x), y = Math.max(0, rect.y);
+            const w = Math.min(s.width, rect.x + rect.w) - x, h = Math.min(s.height, rect.y + rect.h) - y;
+            if (w < 2 || h < 2) return;
+            area = {x: s.x + x, y: s.y + y, w: w, h: h};
+        }
+        const audio = systemAudio && microphone ? "both" : systemAudio ? "system" : microphone ? "mic" : "none";
+        sh('rm -f "$1"', [frame], null);
+        frame = "";
+        phase = "";
+        Notifications.uninhibit(inhibitor);
+        recordDelay.area = area;
+        recordDelay.output = s.name;
+        recordDelay.audio = audio;
+        recordDelay.restart();
+    }
+    Timer {
+        id: recordDelay
+        interval: 320
+        property var area: null
+        property string output: ""
+        property string audio: "none"
+        onTriggered: Recorder.start(area, output, audio)
+    }
+    // Shift+Print and the launcher's command: stop the recording that runs, or choose one.
+    function toggleRecording(ms: int): void {
+        if (Recorder.recording) Recorder.stop();
+        else if (ms > 0) openAfter(ms, "record");
+        else open("record");
     }
     // Copy at once, then the toast; old captures go after two hours (never the annotator's).
     function finish(path: string, rect: var): void {
@@ -153,15 +203,17 @@ Singleton {
 
     IpcHandler {
         target: "capture"
-        function open(): void { root.open(); }
-        function openAfter(ms: int): void { root.openAfter(ms); }
+        function open(): void { root.open("capture"); }
+        function openAfter(ms: int): void { root.openAfter(ms, "capture"); }
+        function record(): void { root.toggleRecording(0); }
         function cancel(): void { root.cancel(); }
         // While the overlay is open: take a region (screen-local logical pixels) or the screen.
         function region(x: real, y: real, w: real, h: real): void { root.takeRegion(x, y, w, h); }
         function screen(): void { root.takeScreen(); }
         function annotate(path: string): void { root.annotate(path); }
         function inspect(): string {
-            return JSON.stringify({phase: root.phase, mode: root.mode, screen: root.screen ? root.screen.name : null,
+            return JSON.stringify({phase: root.phase, mode: root.mode, record: root.record, systemAudio: root.systemAudio,
+                microphone: root.microphone, recorder: Recorder.inspection(), screen: root.screen ? root.screen.name : null,
                 scale: root.scale, frame: root.frame, windows: root.windows, error: root.error,
                 annotator: Annotator.inspection(), pins: Pins.items});
         }

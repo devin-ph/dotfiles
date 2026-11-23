@@ -234,10 +234,17 @@ Item {
                     Repeater {
                         model: card.buttons
                         delegate: ControlButton {
+                            id: action
                             required property var modelData
                             Keys.forwardTo: card.keyScope ? [card.keyScope] : []
                             text: modelData.text
                             implicitHeight: 28
+                            // As wide as its text ("Browse directory"), within reason.
+                            readonly property TextMetrics metrics: TextMetrics {
+                                font.family: Theme.uiFont; font.pixelSize: Theme.typeScale.body; font.weight: Font.DemiBold
+                                text: action.text
+                            }
+                            implicitWidth: Math.min(220, Math.max(90, Math.ceil(metrics.width) + 28))
                             accent: Theme.toneFor(card)
                             Accessible.name: modelData.text
                             onClicked: Notifications.invoke(card.notification, modelData.identifier)

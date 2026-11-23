@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Recording
+GenericName=Screen recorder
+Comment=Record a region, a window or the screen; again to stop
+Icon=camera-video
+Exec=sh -c "\\$HOME/.local/bin/ui-host-call capture record"
+Terminal=false
+# Names and icons the recording toasts; the launcher reaches recording through its > command.
+NoDisplay=true

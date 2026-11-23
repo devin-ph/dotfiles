@@ -36,6 +36,7 @@ Item {
         id: row
         anchors.centerIn: parent
         height: Theme.barHeight; spacing: Theme.barGap
+        RecordingButton { visible: Recorder.recording }
         ControlButton {
             id: notificationsButton
             accent: Theme.palette.toneNotifications

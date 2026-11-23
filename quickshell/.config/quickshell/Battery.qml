@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 
 Singleton {
@@ -36,5 +37,45 @@ Singleton {
         const minutes = Math.max(1, Math.round(seconds / 60));
         return (minutes >= 60 ? Math.floor(minutes / 60) + " h " : "") + minutes % 60 + " min "
             + (state === UPowerDeviceState.Charging ? "until full" : "remaining");
+    }
+
+    // Full charge this time: the battery stops charging at `chargeLimit` (the system config's udev
+    // rule sets it at every boot and lets the wheel group change it). The battery sheet's switch
+    // and the launcher's command lift it to 100% until the charger is next unplugged; a UI host
+    // that starts on battery with the limit lifted puts it back too. Without a writable limit
+    // (another machine, or no system config) both stay hidden.
+    readonly property int chargeLimit: 80
+    property string limitPath: ""
+    property int limit: 0
+    readonly property bool limitAvailable: limitPath.length > 0
+    readonly property bool fullCharge: limitAvailable && limit >= 100
+    function setFullCharge(on: bool): void {
+        if (!limitAvailable || writer.running) return;
+        writer.command = ["sh", "-c", 'printf %s "$2" > "$1"; cat "$1"', "sh", limitPath, String(on ? 100 : chargeLimit)];
+        writer.running = true;
+    }
+    Process {
+        id: reader
+        command: ["sh", "-c", 'for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do ' +
+            '[ -w "$f" ] && { echo "$f"; cat "$f"; exit 0; }; done; exit 1']
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.trim().split("\n");
+                if (lines.length !== 2) return;
+                root.limitPath = lines[0];
+                root.limit = Number(lines[1]) || 0;
+                // Unplugged while the UI host was down (or reloading).
+                if (UPower.onBattery && root.fullCharge) root.setFullCharge(false);
+            }
+        }
+    }
+    Process {
+        id: writer
+        stdout: StdioCollector { onStreamFinished: { const value = Number(text.trim()); if (value > 0) root.limit = value; } }
+    }
+    Connections {
+        target: UPower
+        function onOnBatteryChanged(): void { if (UPower.onBattery && root.fullCharge) root.setFullCharge(false); }
     }
 }

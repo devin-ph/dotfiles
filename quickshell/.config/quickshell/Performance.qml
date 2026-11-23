@@ -25,8 +25,18 @@ Singleton {
     function supported(key: string): bool {
         return available && (key !== "performance" || PowerProfiles.hasPerformanceProfile);
     }
+    // The profile set from here last, so the OSD can leave out a change the UI host made itself.
+    property var lastSet: ({key: "", at: 0})
+    function justSet(key: string): bool { return lastSet.key === key && Date.now() - lastSet.at < 3000; }
+    // The profile a kernel platform profile name stands for, as power-profiles-daemon maps them.
+    function keyFor(platformProfile: string): string {
+        return ["low-power", "quiet", "cool"].includes(platformProfile) ? "power-saver"
+            : ["performance", "balanced-performance"].includes(platformProfile) ? "performance"
+            : platformProfile === "balanced" ? "balanced" : "";
+    }
     function setProfile(key: string): void {
         if (!supported(key)) return;
+        lastSet = {key: key, at: Date.now()};
         PowerProfiles.profile = key === "power-saver" ? PowerProfile.PowerSaver
             : key === "performance" ? PowerProfile.Performance : PowerProfile.Balanced;
     }

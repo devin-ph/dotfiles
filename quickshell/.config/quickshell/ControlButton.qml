@@ -11,6 +11,8 @@ Button {
     property bool selected: false
     // The parent paints one shared highlight behind joined controls (now playing and audio open one sheet).
     property bool joined: false
+    // A circle instead of a rounded square (on a capsule: the capture overlay's toolbar).
+    property bool round: false
     property color ink: Theme.palette.text
     // The tint of the selected state (and the ink of a neutral icon while selected).
     property color accent: Theme.toneFor(root)
@@ -34,7 +36,7 @@ Button {
     // A neutral icon takes the accent while selected; a status-coloured one keeps its colour.
     readonly property color shownInk: root.selected && (Qt.colorEqual(ink, Theme.palette.text) || Qt.colorEqual(ink, Theme.palette.muted)) ? accent : ink
     background: Rectangle {
-        radius: Theme.controlRadius
+        radius: root.round ? height / 2 : Theme.controlRadius
         color: root.joined ? "transparent" : root.selected ? Theme.fade(root.accent, Theme.selectedAlpha + (root.down ? .06 : 0))
             : Theme.fade(Theme.palette.text, root.down ? Theme.pressedAlpha : root.hovered ? Theme.hoverAlpha : 0)
         border.width: root.visualFocus ? 1.5 : 0

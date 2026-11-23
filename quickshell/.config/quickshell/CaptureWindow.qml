@@ -1,13 +1,17 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 
 // The capture overlay (GLOSSARY: Capture overlay): the frozen frame of the screen, full screen in
-// layer q0-capture (no blur: the frame is opaque) with exclusive keyboard focus for Escape. Region
+// layer q0-capture with exclusive keyboard focus for Escape. The layer is opaque, so Hyprland has
+// nothing to blur behind its glass: the overlay blurs the frozen frame itself and lays it under the
+// toolbar and the label (FrostPatch), so they read as frosted glass like every other surface. Region
 // mode dims everything but the rectangle being dragged and shows its size; window mode outlines
-// the window under the pointer and names it. The toolbar at the bottom picks the mode, takes the
-// whole screen or cancels.
+// the window under the pointer and names it. The toolbar at the bottom switches between capturing
+// and recording, picks region or window, takes the whole screen and cancels; set to record, the
+// overlay turns red and the recording's sound switches slide out beside the toolbar.
 PanelWindow {
     id: root
     screen: Capture.screen || Quickshell.screens[0] || null
@@ -23,7 +27,9 @@ PanelWindow {
     property point anchor: Qt.point(0, 0)
     readonly property rect selection: Qt.rect(Math.min(anchor.x, pointer.x), Math.min(anchor.y, pointer.y),
         Math.abs(pointer.x - anchor.x), Math.abs(pointer.y - anchor.y))
-    readonly property var hovered: Capture.mode === "window" && !toolbarHover.hovered ? Capture.windowAt(pointer.x, pointer.y) : null
+    readonly property var hovered: Capture.mode === "window" && !barHover.hovered && !soundHover.hovered ? Capture.windowAt(pointer.x, pointer.y) : null
+    // Red while set to record, as the bar's recording control is.
+    readonly property color accent: Capture.record ? Theme.palette.critical : Theme.palette.primary
     // The lit rectangle: the drag, the hovered window, or nothing (all dimmed).
     readonly property rect lit: Capture.mode === "region" ? (dragging ? selection : Qt.rect(0, 0, 0, 0))
         : hovered ? Qt.rect(hovered.x, hovered.y, hovered.w, hovered.h) : Qt.rect(0, 0, 0, 0)
@@ -34,7 +40,17 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: Capture.cancel()
+        // The frame blurred, under the frame itself: only the FrostPatch windows show it.
+        MultiEffect {
+            id: frost
+            anchors.fill: parent
+            source: frozen
+            blurEnabled: true
+            blur: 1
+            blurMax: 64
+        }
         Image {
+            id: frozen
             anchors.fill: parent
             source: Capture.frame ? "file://" + Capture.frame : ""
             cache: false
@@ -58,12 +74,19 @@ PanelWindow {
         Rectangle {
             visible: root.lit.width > 0
             x: root.lit.x - 1; y: root.lit.y - 1; width: root.lit.width + 2; height: root.lit.height + 2
-            color: Capture.mode === "window" ? Theme.fade(Theme.palette.primary, .08) : "transparent"
+            color: Capture.mode === "window" ? Theme.fade(root.accent, .08) : "transparent"
             border.width: 2
-            border.color: Theme.palette.primary
+            border.color: root.accent
             radius: Capture.mode === "window" ? 4 : 0
         }
         // Region size, or the hovered window's app and title.
+        FrostPatch {
+            backdrop: frost
+            visible: label.visible
+            x: label.x; y: label.y; width: label.width; height: label.height
+            radius: label.radius
+            area: Qt.rect(x, y, width, height)
+        }
         GlassSurface {
             id: label
             visible: root.lit.width > 0
@@ -117,40 +140,107 @@ PanelWindow {
             }
             onExited: if (!root.dragging) root.pointer = Qt.point(-1, -1)
         }
-        // The toolbar: mode, whole screen, cancel.
-        GlassSurface {
+        // The toolbar: a glass capsule at the bottom centre, icons only (hints on hover): capture or
+        // record, region or window, the whole screen at once, cancel. It never changes width:
+        // recording's sound switches sit in a pill of their own that slides out beside it.
+        Item {
             id: toolbar
-            material: "sheet"
-            shadow: true
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 36
-            width: tools.implicitWidth + 12; height: tools.implicitHeight + 12
+            width: bar.width; height: bar.height
             opacity: root.dragging ? .25 : 1
             Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
-            HoverHandler { id: toolbarHover }
-            Row {
-                id: tools
-                anchors.centerIn: parent
-                spacing: 4
-                LabelButton {
-                    symbol: "local/selection"; text: "Region"
-                    selected: Capture.mode === "region"
-                    onClicked: Capture.mode = "region"
+            FrostPatch {
+                backdrop: frost
+                width: bar.width; height: bar.height
+                radius: bar.radius
+                area: Qt.rect(toolbar.x, toolbar.y, width, height)
+            }
+            GlassSurface {
+                id: bar
+                material: "sheet"
+                shadow: true
+                radius: height / 2
+                width: tools.implicitWidth + 14; height: tools.implicitHeight + 14
+                HoverHandler { id: barHover }
+                Row {
+                    id: tools
+                    anchors.centerIn: parent
+                    spacing: 8
+                    IconTrack {
+                        model: [{key: "capture", symbol: "local/camera", hint: "Capture"},
+                            // One recording at a time.
+                            {key: "record", symbol: "local/video-camera", hint: "Record", enabled: !Recorder.recording && !Recorder.starting}]
+                        current: Capture.record ? "record" : "capture"
+                        accent: root.accent
+                        onChosen: key => Capture.record = key === "record"
+                    }
+                    IconTrack {
+                        model: [{key: "region", symbol: "local/selection", hint: "Region"},
+                            {key: "window", symbol: "local/app-window", hint: "Window"}]
+                        current: Capture.mode
+                        accent: root.accent
+                        onChosen: key => Capture.mode = key
+                    }
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        ControlButton {
+                            round: true; implicitWidth: 36; implicitHeight: 36
+                            symbol: "local/monitor"
+                            hint: "Screen"
+                            onClicked: Capture.takeScreen()
+                        }
+                        ControlButton {
+                            round: true; implicitWidth: 36; implicitHeight: 36
+                            symbol: "window-close"
+                            hint: "Cancel"
+                            onClicked: Capture.cancel()
+                        }
+                    }
                 }
-                LabelButton {
-                    symbol: "local/app-window"; text: "Window"
-                    selected: Capture.mode === "window"
-                    onClicked: Capture.mode = "window"
-                }
-                Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.palette.edge }
-                LabelButton {
-                    symbol: "local/monitor"; text: "Screen"
-                    onClicked: Capture.takeScreen()
-                }
-                ControlButton {
-                    symbol: "window-close"
-                    onClicked: Capture.cancel()
+            }
+            // The recording's sound, off until switched on: system audio and the microphone.
+            FrostPatch {
+                backdrop: frost
+                visible: sound.visible; opacity: sound.opacity
+                x: sound.x; width: sound.width; height: sound.height
+                radius: sound.radius
+                area: Qt.rect(toolbar.x + x, toolbar.y, width, height)
+            }
+            GlassSurface {
+                id: sound
+                material: "sheet"
+                shadow: true
+                radius: height / 2
+                width: switches.implicitWidth + 14; height: bar.height
+                x: bar.width + (Capture.record ? 10 : -width / 2)
+                opacity: Capture.record ? 1 : 0
+                visible: opacity > 0
+                Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutQuint } }
+                Behavior on opacity { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutCubic } }
+                HoverHandler { id: soundHover }
+                Row {
+                    id: switches
+                    anchors.centerIn: parent
+                    spacing: 2
+                    ControlButton {
+                        round: true; implicitWidth: 36; implicitHeight: 36
+                        symbol: Capture.systemAudio ? "audio-volume-high" : "audio-volume-muted"
+                        hint: "System audio"
+                        accent: root.accent
+                        selected: Capture.systemAudio
+                        onClicked: Capture.systemAudio = !Capture.systemAudio
+                    }
+                    ControlButton {
+                        round: true; implicitWidth: 36; implicitHeight: 36
+                        symbol: Capture.microphone ? "audio-input-microphone" : "microphone-sensitivity-muted"
+                        hint: "Microphone"
+                        accent: root.accent
+                        selected: Capture.microphone
+                        onClicked: Capture.microphone = !Capture.microphone
+                    }
                 }
             }
         }

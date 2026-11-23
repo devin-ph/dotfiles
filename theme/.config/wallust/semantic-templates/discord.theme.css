@@ -6714,8 +6714,8 @@ body,
     --light-angle: 40deg;
 
     /* === Fonts === */
-    --font-primary: "Noto Sans", sans-serif !important;
-    --font-display: "Noto Sans", sans-serif !important;
+    --font-primary: "Inter", sans-serif !important;
+    --font-display: "Inter Display", "Inter", sans-serif !important;
 }
 
 @supports (color: color-mix(in lch, red, blue)) {

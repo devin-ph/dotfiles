@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# The candidate panel's theme is the theme's "fcitx5" consumer, which theme-update writes to
+# ~/.config/theme-generated/fcitx5/. fcitx5 looks for themes only in its data dir: link it there
+# as Wallust (conf/classicui.conf).
+set -euo pipefail
+themes=${XDG_DATA_HOME:-$HOME/.local/share}/fcitx5/themes
+link=$themes/Wallust
+if [[ -d $link && ! -L $link ]]; then
+    echo "fcitx5: $link is a directory of its own; move it away, then: ./install fcitx5"
+    exit 0
+fi
+mkdir -p "$themes"
+ln -sfn "${XDG_CONFIG_HOME:-$HOME/.config}/theme-generated/fcitx5" "$link"

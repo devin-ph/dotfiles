@@ -1,3 +1,4 @@
 pipewire
 pipewire-pulse
 wireplumber
+rtkit               # lets PipeWire's audio threads run real-time

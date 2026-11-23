@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# BetterDiscord, and bd-class-sync, which keeps it working across Discord updates.
+#
+# BetterDiscord is one file, ~/.config/BetterDiscord/data/betterdiscord.asar (it updates itself from
+# then on). Discord loads it only once it is injected into Discord's host, which Discord installs
+# into ~/.config/discord/app-<version>/ at its first start and again at every update. bd-class-sync's
+# bd-reinject does that injection, and its path unit runs it whenever a new host appears. So this
+# puts the file in place, installs bd-class-sync (cloned into ~/src if missing) and injects into
+# the host Discord already has, if any. The theme's BetterDiscord consumer then finds its folder.
+set -euo pipefail
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+asar=$config/BetterDiscord/data/betterdiscord.asar
+src=$HOME/src/bd-class-sync
+
+# A failure here says so and stops this hook only, so the other configs' hooks still run.
+if [[ ! -f $asar ]]; then
+    echo "discord: downloading BetterDiscord"
+    mkdir -p "${asar%/*}"
+    if ! curl -fsSL -o "$asar.part" https://github.com/BetterDiscord/BetterDiscord/releases/latest/download/betterdiscord.asar; then
+        echo "discord: could not download BetterDiscord; run ./install discord again" >&2
+        exit 0
+    fi
+    mv "$asar.part" "$asar"
+fi
+if [[ ! -d $src ]] && ! git clone https://github.com/devin-ph/bd-class-sync "$src"; then
+    echo "discord: could not clone bd-class-sync; run ./install discord again" >&2
+    exit 0
+fi
+"$src/install.sh" || { echo "discord: bd-class-sync did not install" >&2; exit 0; }
+# Nothing to inject before Discord's first start; the path unit does it then. A host Discord is
+# still writing is retried by the path unit too.
+"$HOME/.local/bin/bd-reinject" || echo "discord: bd-reinject could not inject yet; its path unit tries again" >&2

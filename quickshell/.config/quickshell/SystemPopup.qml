@@ -5,7 +5,7 @@ import Quickshell
 
 // The system sheet, opened from a metric in the left island: one tab per metric. Processor,
 // graphics and memory show their last two minutes as a chart with the provider's details;
-// the disk shows its usage and a read/write throughput chart.
+// the disk shows its usage and a chart of what it reads and writes.
 PopupSheet {
     id: root
     tone: Theme.metricTone(tab)
@@ -58,7 +58,7 @@ PopupSheet {
             capacity: Math.ceil(Metrics.historySpan / (root.tab === "GPU" ? 5000 : 2000)) + 1
             maximum: 100
         }
-        // Disk: usage, then throughput.
+        // Disk: usage, then reads and writes.
         Column {
             width: parent.width; spacing: 12
             visible: root.tab === "DSK"
@@ -72,7 +72,6 @@ PopupSheet {
             }
             RowLayout {
                 width: parent.width; spacing: 14
-                UiText { text: "Throughput"; role: "overline"; Layout.fillWidth: true }
                 Row {
                     spacing: 5
                     Rectangle { width: 8; height: 8; radius: 4; color: root.tone; anchors.verticalCenter: parent.verticalCenter }

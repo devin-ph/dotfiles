@@ -13,7 +13,7 @@ import "Fuzzy.js" as Fuzzy
 //   (Calculator); when no app matches, the last row searches the web with Zen.
 // - commands, typed ">" first: lock, sleep, log out, reboot and power off (those three open the
 //   power overlay at their switch, which still has to be held), the performance profiles, do not
-//   disturb, full charge this time, starting or stopping a recording, a random wallpaper, clearing
+//   disturb, full charge, starting or stopping a recording, a random wallpaper, clearing
 //   the clipboard history.
 // - emoji, typed ":" first or opened with Super+. (Emoji): Enter copies one.
 // - clipboard, opened with Super+V (Clipboard): Enter copies an entry again, Shift+Delete
@@ -127,7 +127,7 @@ Singleton {
         }
         list.push({id: "dnd", name: dnd ? "Turn off do not disturb" : "Turn on do not disturb",
             symbol: dnd ? "legacy/preferences-system-notifications" : "status/notifications-disabled", keywords: "dnd notifications quiet"});
-        if (limitShown) list.push({id: "full-charge", name: fullCharge ? "Back to the " + Battery.chargeLimit + "% charge limit" : "Full charge this time",
+        if (limitShown) list.push({id: "full-charge", name: fullCharge ? "Back to the " + Battery.chargeLimit + "% charge limit" : "Full charge",
             symbol: "local/battery-full", keywords: "battery charge limit 100"});
         list.push({id: "record", name: recording ? "Stop recording" : "Record the screen",
             symbol: recording ? "local/stop" : "local/video-camera", keywords: "recording video screencast capture"});

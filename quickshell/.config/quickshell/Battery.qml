@@ -39,7 +39,7 @@ Singleton {
             + (state === UPowerDeviceState.Charging ? "until full" : "remaining");
     }
 
-    // Full charge this time: the battery stops charging at `chargeLimit` (the system config's udev
+    // Full charge: the battery stops charging at `chargeLimit` (the system config's udev
     // rule sets it at every boot and lets the wheel group change it). The battery sheet's switch
     // and the launcher's command lift it to 100% until the charger is next unplugged; a UI host
     // that starts on battery with the limit lifted puts it back too. Without a writable limit

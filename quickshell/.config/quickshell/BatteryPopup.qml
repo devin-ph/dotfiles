@@ -74,13 +74,13 @@ PopupSheet {
                 }
             }
         }
-        // Full charge this time: the charge limit lifted to 100% until the charger is unplugged.
+        // Full charge: the charge limit lifted to 100% until the charger is unplugged.
         Card {
             width: parent.width
             padding: 10
             visible: Battery.limitAvailable
             symbol: "local/battery-full"
-            title: "Full charge this time"
+            title: "Full charge"
             tone: Battery.fullCharge ? root.tone : Theme.palette.text; filled: Battery.fullCharge
             trailing: Component {
                 ToggleSwitch {
@@ -89,7 +89,7 @@ PopupSheet {
                     // Follows the limit actually written, not the click.
                     checkable: false
                     checked: Battery.fullCharge
-                    Accessible.name: "Full charge this time · " + (Battery.fullCharge ? "on" : "off")
+                    Accessible.name: "Full charge · " + (Battery.fullCharge ? "on" : "off")
                     onClicked: Battery.setFullCharge(!Battery.fullCharge)
                 }
             }

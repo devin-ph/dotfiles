@@ -35,7 +35,7 @@ How alarming a reading is: normal, warning or critical. It is the only thing tha
 _Avoid_: Level, alert state
 
 **Charge limit**:
-The charge the battery stops at, 80% from every boot. Full charge this time lifts it to 100% until the charger is next unplugged.
+The charge the battery stops at, 80% from every boot. Full charge lifts it to 100% until the charger is next unplugged.
 _Avoid_: Battery threshold, conservation mode
 
 **Badge**:
@@ -49,7 +49,7 @@ A glass popup opened from a bar control that takes the pointer grab until dismis
 _Avoid_: Popup, dropdown, menu
 
 **System sheet**:
-The sheet a metric opens: one tab per metric with its history chart and details; the disk tab adds usage and read/write throughput.
+The sheet a metric opens: one tab per metric with its history chart and details; the disk tab adds usage and what it reads and writes.
 _Avoid_: Task manager, stats popup
 
 **Holiday**:

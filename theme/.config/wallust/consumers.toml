@@ -160,6 +160,17 @@ required = false
 validator = "lua"
 phase = "midpoint"
 
+# VSCodium (ADR-0011): the colour theme of a local extension, dotfiles.wallust, whose theme file
+# is a link to this one (vscodium/hook). The extension's package.json sets _watch, so VSCodium
+# watches the file.
+[[consumer]]
+name = "VSCodium"
+template = "vscodium-color-theme.json"
+targets = ["theme-generated/vscodium-color-theme.json"]
+required = false
+validator = "json"
+phase = "midpoint"
+
 # BetterDiscord watches its theme file.
 [[consumer]]
 name = "BetterDiscord"

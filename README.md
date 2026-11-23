@@ -14,13 +14,14 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 
 | Config | What it is |
 | --- | --- |
-| `hypr` | Hyprland, written in Lua; hyprlock and hypridle |
-| `quickshell` | The UI host: bar, notifications, launcher (apps, commands, emoji, clipboard history, a calculator), Key guide, wallpaper picker, OSD, mixer, connectivity and battery sheets, screen capture with annotation |
+| `hypr` | Hyprland, written in Lua; hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
+| `quickshell` | The UI host: bar, notifications, launcher (apps, commands, emoji, clipboard history, a calculator), Key guide, wallpaper picker, OSD, mixer, connectivity and battery sheets, screen capture with annotation, screen recording |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
-| `kitty`, `zsh`, `starship` | Terminal, shell, prompt |
+| `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim with a wallust colour scheme |
 | `yazi` | File manager, with its plugins |
 | `spotify` | Spotify through spicetify, recoloured live |
+| `discord` | Discord with BetterDiscord, kept working across Discord updates by bd-class-sync (see Related) |
 | `gtk`, `xdg` | GTK settings, portals, default applications |
 | `fcitx5` | Vietnamese input (Unikey) |
 | `pipewire` | A low-latency quantum override |
@@ -67,7 +68,7 @@ An edit in the repo reaches `/` only when `./install system` runs again. It sets
 - **The login greeter** on Wayland, under weston, so the NVIDIA GPU sleeps once the session starts (`docs/adr/0003`).
 - **`/dev/dri/igpu`**, a udev name for the integrated GPU's card that stays the same across boots, for Hyprland's `AQ_DRM_DEVICES` (`docs/adr/0003`).
 - **No service watchdogs.** This machine's suspend keeps the clock running, so on wake systemd would kill logind, udevd and journald for missing their pings (`docs/adr/0007`).
-- **A charge limit of 80%**, set at every boot by a udev rule. Members of `wheel` may change it, and may set the keyboard's colour.
+- **A charge limit of 80%**, set at every boot by a udev rule. Members of `wheel` may change it, and may set the keyboard's colour. The battery sheet's *Full charge this time* switch lifts it to 100% until the charger is unplugged.
 - **Maintenance**: `fstrim.timer`, and `paccache.timer` keeping two versions of each package.
 - **Restore points** (`docs/adr/0004`): a Timeshift snapshot of `/` before every pacman upgrade (the newest 5 are kept) and every week (3 kept), without `/home` and the package cache. A systemd timer takes the weekly one, because Timeshift's own schedule needs cron, which stays disabled. Snapshots taken by hand are never pruned.
 
@@ -102,12 +103,14 @@ Nothing here assumes one machine:
 
 - [sddm-wallust-sync](https://github.com/devin-ph/sddm-wallust-sync): the login screen half. `theme-update` stages each login screen; that repo's root-owned sync publishes it to SDDM.
 - [refind-meridian](https://github.com/devin-ph/refind-meridian): Meridian, the rEFInd boot screen.
+- [bd-class-sync](https://github.com/devin-ph/bd-class-sync): puts BetterDiscord back after each Discord update, and rewrites the Discord theme's class names when Discord renames them. The `discord` config clones and installs it.
 
 ## Keys
 
 | Keys | Action |
 | --- | --- |
 | `Super + T` / `E` / `R` | Terminal / file manager / launcher |
+| ``Super + ` `` | Drop-down terminal: shows or hides it over the open workspace |
 | `Super + V` / `.` | Launcher on the clipboard history / emoji |
 | `Super + W` / `Shift + W` | Wallpaper picker / random wallpaper |
 | `Super + Q` / `F` / `Space` | Close / fullscreen / float (centred, 70%) |
@@ -115,9 +118,11 @@ Nothing here assumes one machine:
 | `Super + 1…0` | Workspace; with `Shift` move the window there, with `Ctrl` move it silently |
 | `Super + Tab` / `Escape` | Lock / power overlay |
 | `Super + /` | Key guide: every bind, filtered as you type |
-| `Print` | Capture a region, window or screen |
+| `Print` / `Shift + Print` | Capture / record a region, window or screen; `Shift + Print` again stops the recording |
 
-The bar's sheets have no keys: the launcher reaches what they do by name (`docs/adr/0006`). In the launcher, `>` first lists commands (lock, sleep, log out, reboot, power off, performance profiles, do not disturb, a random wallpaper, clearing the clipboard history) and `:` first lists emoji; Backspace in the empty box goes back to apps. A maths expression or a unit conversion (`5 km to mi`) is answered in the first row, and when no app matches, the last row searches the web with Zen. In the clipboard history, Enter copies an entry again and `Shift + Delete` removes it.
+The bar's sheets have no keys: the launcher reaches what they do by name (`docs/adr/0006`). In the launcher, `>` first lists commands (lock, sleep, log out, reboot, power off, performance profiles, do not disturb, full charge this time, recording, a random wallpaper, clearing the clipboard history) and `:` first lists emoji; Backspace in the empty box goes back to apps. A maths expression or a unit conversion (`5 km to mi`) is answered in the first row, and when no app matches, the last row searches the web with Zen. In the clipboard history, Enter copies an entry again and `Shift + Delete` removes it.
+
+The capture overlay's toolbar switches between capturing and recording. A recording has no sound unless the switches that slide out beside the toolbar turn on the system audio, the microphone or both, and is saved to `~/Videos/Recordings/` when it stops: from the red dot on the bar, `Shift + Print` or the launcher. The keyboard backlight and performance profile keys (`Fn`) are handled by the firmware; the OSD shows what they changed.
 
 ## Credits
 

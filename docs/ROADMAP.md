@@ -46,15 +46,15 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S4 · Phase 1b: daily tools
 
-- [ ] Recording in the capture overlay: region, window or screen, 60 fps on the integrated GPU, optional system audio and mic, saved to `~/Videos/Recordings/` (Q11, Q22)
-- [ ] Recording on the bar: red dot with elapsed time, click to stop; `Shift+Print` and a launcher `>` command start and stop it; toast when it stops (Q11, Q22)
-- [ ] Drop-down terminal on ``Super+` `` (Q25)
-- [ ] zsh: fzf key bindings and zoxide (Q9)
-- [ ] gnome-keyring unlocked at login, with its SSH agent (Q12a)
-- [ ] udiskie automount, notifying through UI host toasts (Q12b)
-- [ ] "Full charge this time" switch in the battery sheet, back to 80% when unplugged, and its `>` command (Q27)
-- [ ] OSD for the keyboard backlight and the Fn performance profile key (Q32)
-- [ ] `discord` config: package, BetterDiscord, bd-class-sync; linked in README → Related (Q30)
+- [x] Recording in the capture overlay: region, window or screen, 60 fps on the integrated GPU, optional system audio and mic, saved to `~/Videos/Recordings/` (Q11, Q22)
+- [x] Recording on the bar: red dot with elapsed time, click to stop; `Shift+Print` and a launcher `>` command start and stop it; toast when it stops (Q11, Q22)
+- [x] Drop-down terminal on ``Super+` `` (Q25)
+- [x] zsh: fzf key bindings and zoxide (Q9)
+- [x] gnome-keyring unlocked at login, with its SSH agent (Q12a)
+- [x] udiskie automount, notifying through UI host toasts (Q12b)
+- [x] "Full charge this time" switch in the battery sheet, back to 80% when unplugged, and its `>` command (Q27)
+- [x] OSD for the keyboard backlight and the Fn performance profile key (Q32)
+- [x] `discord` config: package, BetterDiscord, bd-class-sync; linked in README → Related (Q30)
 
 ## S5 · Phase 2: visual sync
 

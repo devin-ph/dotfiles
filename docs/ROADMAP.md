@@ -110,20 +110,20 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S10a · Control centre: prototype
 
-- [ ] An interactive HTML prototype of the control centre in the live palette: main page, panels, tiles, sliders, now playing and every motion, changed until the user approves it (Q111–Q130)
-- [ ] The approved prototype and its motion values recorded for S10b and S10c
+- [x] An interactive HTML prototype of the control centre in the live palette: main page, panels, tiles, sliders and every motion, changed until the user approved it; no now playing on the main page and a Media panel without back, the user's call (Q111–Q130)
+- [x] The approved prototype and its motion values recorded for S10b and S10c
 
 ## S10b · Control centre: main page
 
 - [ ] The bar's audio, network and battery icons as one cluster that opens the control centre; each icon keeps its hint and gestures (Q116)
-- [ ] The control centre's main page: Wi-Fi and Bluetooth tiles, volume and brightness sliders, the performance profile, now playing and the battery line, as the prototype shows (Q118, Q119, Q125, Q126)
+- [ ] The control centre's main page as the prototype's module grid: Wi-Fi and Bluetooth tiles, tall volume and brightness sliders, the battery and the performance profile (Q118, Q119, Q125)
 - [ ] Spring motion, a sheet that grows from its control with its rows in sequence, for every sheet; tiles filling from the touch point; numbers that roll (Q121, Q122, Q124, Q127)
 - [ ] An ADR: one control centre instead of the audio, connections and battery sheets
 - [ ] Reviewed and checked on screen
 
 ## S10c · Control centre: panels
 
-- [ ] Wi-Fi, Bluetooth, Sound, Media and Battery panels, pushed in sideways, with back and Escape (Q117, Q120, Q123)
+- [ ] Wi-Fi, Bluetooth, Sound and Battery panels, pushed in sideways, with back and Escape; Media opened from now playing, with no back (Q117, Q120, Q123)
 - [ ] The notification centre: the notifications sheet renamed, do not disturb only there (Q114, Q115)
 - [ ] The media & audio, connections and battery sheets removed; GLOSSARY, README and theme docs updated
 - [ ] Reviewed and checked on screen

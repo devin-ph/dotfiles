@@ -14,7 +14,13 @@ PopupWindow {
     // Held back after a sheet closes until the pointer leaves the control: a hint mapped as the
     // sheet unmaps is drawn by Hyprland with the closing sheet's last frame, squashed to its size.
     property bool suppressed: false
-    readonly property bool permitted: requested && !suppressed && (text.length > 0 || rows.length > 0) && Theme.visibleSheets === 0
+    // A control inside a sheet (PopupSheet's content) shows its hint while the sheet is open; the
+    // bar's and every other wait until no sheet is open.
+    readonly property bool inSheet: {
+        for (let item = owner; item; item = item.parent) if (item.objectName === "q0-sheet") return true;
+        return false;
+    }
+    readonly property bool permitted: requested && !suppressed && (text.length > 0 || rows.length > 0) && (inSheet || Theme.visibleSheets === 0)
     visible: permitted && ready
     onRequestedChanged: if (!requested) suppressed = false
     Connections {

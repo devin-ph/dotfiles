@@ -92,12 +92,12 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S9 · Bar, shared sheet parts, system, calendar and battery sheets
 
-- [ ] Shared parts: one sheet width, card radius, focus ring and hover from `Theme`; dead properties gone (Q51, Q60)
-- [ ] Bar: the power control's name, a hint on the audio control, muted in grey (Q51, Q59, Q63)
-- [ ] System sheet: the processor's and graphics' model as the label, no repeated percentage (Q52)
-- [ ] Calendar: the selected day's lunar date as the hero, the holiday card without the date line (Q52, Q55, Q68)
-- [ ] Battery sheet: no charge bar, headings or low-battery line; charging shown as on; built from `Card` (Q51, Q52, Q54, Q67)
-- [ ] Reviewed and checked on screen
+- [x] Shared parts: one sheet width, card radius, focus ring and hover from `Theme`; dead properties gone (Q51, Q60)
+- [x] Bar: the power control's name; hints only with what the bar does not show (audio, notifications, connections, battery; none on power); muted in grey (Q51, Q59, Q63)
+- [x] System sheet: the processor's and graphics' model as the label, no repeated percentage (Q52)
+- [x] Calendar: one calendar for any locale: the selected day as the hero; names, order and the first day of the week from the system locale; no lunar date or holidays (Q102–Q107)
+- [x] Battery sheet: no charge bar, headings or low-battery line; charging shown as on; built from `Card` (Q51, Q52, Q54, Q67)
+- [x] Reviewed and checked on screen
 
 ## S10 · Media & audio, control centre and connections sheets
 

@@ -4,10 +4,10 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 
-// The audio mixer: what is playing (MediaDeck), the default output and input with
-// their devices, then every application stream, each with volume and mute. The body of the
-// controls cluster's audio sheet (ControlsPopup), drawn on that sheet's GlassSurface as cards.
-// Mixer holds the model.
+// The audio mixer: what is playing (MediaDeck), then one level row per sound: the default output
+// and input on one card, each over its device, then every other application stream over its app.
+// The body of the controls cluster's audio sheet (ControlsPopup), drawn on that sheet's
+// GlassSurface as cards. Mixer holds the model.
 Column {
     id: view
     // The sheet that routes Escape and Tab; controls forward their keys to it.
@@ -15,8 +15,6 @@ Column {
     readonly property var forward: keyScope ? [keyScope] : []
     signal settingsRequested()
     spacing: 10
-    // The colours the mixer is drawn with (the probe's surfaces() reports them).
-    function colours(): var { return {text: String(output.titleColor), accent: String(output.accentColor)}; }
     // An application's icon: its desktop entry, else the icon name the stream announces.
     function appIcon(node: var): string {
         const props = node && node.properties || {};
@@ -26,42 +24,57 @@ Column {
         return icon ? Quickshell.iconPath(icon, true) : "";
     }
 
-    // A volume slider with its mute button at the end.
-    component VolumeRow: RowLayout {
-        id: volumeRow
+    // A level, as the deck's app volume: the mute button, the slider and the figure (grey while
+    // muted). What it belongs to (a device, an app) goes under it, in line with the slider.
+    component LevelRow: Column {
+        id: row
         required property var node
+        // Names it in hints and accessible names ("output", "Firefox").
         required property string title
         property string symbol: "audio-volume-high"
         property string mutedSymbol: "audio-volume-muted"
-        property string symbolCategory: "status"
+        default property alias below: under.data
         readonly property bool available: Mixer.available(node)
         readonly property bool muted: Mixer.muted(node)
-        property alias slider: slider
         width: parent ? parent.width : 0
-        spacing: Theme.gap
-        ControlSlider {
-            id: slider
-            Keys.forwardTo: view.forward
-            Layout.fillWidth: true
-            enabled: volumeRow.available
-            accent: volumeRow.muted ? Theme.palette.muted : Theme.toneFor(view)
-            level: Math.min(100, Mixer.volume(volumeRow.node))
-            context: volumeRow.node
-            Accessible.name: volumeRow.title + " volume"
-            onCommitted: (percent, originalContext) => Mixer.setVolume(originalContext, percent)
+        spacing: 0
+        RowLayout {
+            width: parent.width; spacing: Theme.gap
+            ControlButton {
+                Keys.forwardTo: view.forward
+                implicitWidth: 30; implicitHeight: 30; compact: true
+                symbol: row.muted ? row.mutedSymbol : row.symbol
+                ink: row.muted ? Theme.palette.muted : Theme.palette.text
+                accent: Theme.toneFor(view)
+                hint: (row.muted ? "Unmute " : "Mute ") + row.title
+                enabled: row.available
+                Accessible.name: hint
+                onClicked: Mixer.toggleMute(row.node)
+            }
+            ControlSlider {
+                id: slider
+                Keys.forwardTo: view.forward
+                Layout.fillWidth: true; implicitHeight: 26
+                enabled: row.available
+                accent: row.muted ? Theme.palette.muted : Theme.toneFor(view)
+                level: Math.min(100, Mixer.volume(row.node))
+                context: row.node
+                Accessible.name: row.title + " volume"
+                onCommitted: (percent, originalContext) => Mixer.setVolume(originalContext, percent)
+            }
+            UiText {
+                Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight
+                role: "label"; numeric: true
+                color: row.available && !row.muted ? Theme.palette.bright : Theme.palette.muted
+                text: row.available ? Math.round(slider.pressed ? slider.value : Mixer.volume(row.node)) + "%" : "—"
+            }
         }
-        ControlButton {
-            Keys.forwardTo: view.forward
-            implicitWidth: 30; implicitHeight: 30; compact: true
-            symbol: volumeRow.muted ? volumeRow.mutedSymbol : volumeRow.symbol
-            category: volumeRow.muted ? "status" : volumeRow.symbolCategory
-            ink: volumeRow.muted ? Theme.palette.critical : Theme.palette.text
-            accent: volumeRow.muted ? Theme.palette.critical : Theme.toneFor(view)
-            hint: (volumeRow.muted ? "Unmute " : "Mute ") + volumeRow.title
-            enabled: volumeRow.available
-            selected: volumeRow.muted
-            Accessible.name: hint
-            onClicked: Mixer.toggleMute(volumeRow.node)
+        Column {
+            id: under
+            // From the slider's start; a chip's own padding (6) sits left of its text.
+            x: 30 + Theme.gap - 6
+            width: parent.width - x - 38 - Theme.gap
+            spacing: 2
         }
     }
     // A device that can become the default.
@@ -101,84 +114,91 @@ Column {
             }
         }
     }
-    // An endpoint card: header, slider, and a device chip that unfolds the device list.
-    component EndpointCard: Card {
-        id: endpointCard
-        property var node: null
+    // The default output or input over its device: a chip that unfolds the other devices.
+    component EndpointRow: LevelRow {
+        id: endpoint
         property var devices: []
-        property string levelSymbol: "audio-volume-high"
-        property string mutedSymbol: "audio-volume-muted"
         property bool expanded: false
-        readonly property bool muted: Mixer.muted(node)
-        readonly property color titleColor: Theme.palette.bright
-        readonly property color accentColor: endpointLevel.slider.accent
-        width: parent ? parent.width : 0
-        symbol: muted ? mutedSymbol : levelSymbol
-        tone: muted ? Theme.palette.critical : Theme.palette.text
-        subtitle: muted ? "Muted" : ""
-        value: !Mixer.available(node) ? "n/a" : Math.round(endpointLevel.slider.pressed ? endpointLevel.slider.value : Mixer.volume(node)) + "%"
-        Column {
-            width: parent.width; spacing: 6
-            VolumeRow { id: endpointLevel; node: endpointCard.node; title: endpointCard.title; symbol: endpointCard.levelSymbol; mutedSymbol: endpointCard.mutedSymbol }
-            ControlButton {
-                Keys.forwardTo: view.forward
-                width: parent.width; implicitHeight: 28
-                textRole: "supporting"
-                text: Mixer.label(endpointCard.node) + (endpointCard.devices.length > 1 ? (endpointCard.expanded ? "  ▴" : "  ▾") : "")
-                enabled: endpointCard.devices.length > 1
-                hint: endpointCard.devices.length > 1 ? "Choose the " + endpointCard.title.toLowerCase() + " device" : ""
-                accent: Theme.toneFor(view)
-                onClicked: endpointCard.expanded = !endpointCard.expanded
-                opacity: 1
-                contentItem: UiText {
-                    text: parent.text; role: "supporting"; elide: Text.ElideRight
-                    horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter
+        ControlButton {
+            id: chip
+            readonly property bool choosable: endpoint.devices.length > 1
+            Keys.forwardTo: view.forward
+            width: parent.width; implicitHeight: 24
+            text: Mixer.label(endpoint.node)
+            enabled: choosable
+            accent: Theme.toneFor(view)
+            Accessible.name: endpoint.title + " device · " + text
+            onClicked: endpoint.expanded = !endpoint.expanded
+            opacity: 1
+            contentItem: RowLayout {
+                spacing: 6
+                UiText {
+                    Layout.fillWidth: true; Layout.minimumWidth: 0
+                    text: chip.text; role: "supporting"; elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+                SymbolIcon {
+                    Layout.preferredWidth: 12; Layout.preferredHeight: 12
+                    visible: chip.choosable
+                    name: endpoint.expanded ? "go-up" : "go-down"
+                    ink: Theme.palette.muted
                 }
             }
-            Column {
-                width: parent.width; spacing: 2
-                visible: endpointCard.expanded && endpointCard.devices.length > 1
-                Repeater { model: ScriptModel { values: endpointCard.devices } DeviceChoice {} }
-            }
+        }
+        Column {
+            width: parent.width; spacing: 2
+            visible: endpoint.expanded && endpoint.devices.length > 1
+            Repeater { model: ScriptModel { values: endpoint.devices } DeviceChoice {} }
         }
     }
 
-    // Bumped each time the sheet opens: the deck goes back to its default player.
-    property int openSerial: 0
-    onOpenSerialChanged: deck.reset()
+    // The media deck, kept by the sheet (ControlsPopup) and shown here while this view lives.
+    property Item deck: null
     // Streams of media players are driven from the deck; the list below has the rest.
     readonly property var otherStreams: Mixer.streams.filter(s => !Media.claimedStreams.includes(s))
-    MediaDeck { id: deck; keyScope: view.keyScope }
-    EndpointCard {
-        id: output
-        node: Mixer.defaultSink; devices: Mixer.sinks
-        title: "Output"
-        levelSymbol: Audio.outputIcon
-    }
-    EndpointCard {
-        node: Mixer.defaultSource; devices: Mixer.sources
-        title: "Microphone"
-        levelSymbol: "microphone-sensitivity-high"
-        mutedSymbol: "microphone-sensitivity-muted"
-    }
-    Column {
+    Item {
+        id: deckSlot
         width: parent.width
-        spacing: 6
-        visible: !Mixer.ready || view.otherStreams.length > 0
-        UiText { leftPadding: 4; text: Media.allPlayers.length ? "Other apps" : "Apps"; role: "overline"; visible: view.otherStreams.length > 0 }
-        UiText {
-            leftPadding: 4
-            width: parent.width
-            visible: !Mixer.ready
-            text: "Audio server unavailable"
-            role: "supporting"; elide: Text.ElideRight
+        implicitHeight: view.deck ? view.deck.implicitHeight : 0
+        visible: !!view.deck && view.deck.players.length > 0
+        property Item home: null
+        Component.onCompleted: if (view.deck) { home = view.deck.parent; view.deck.parent = deckSlot; }
+        Component.onDestruction: if (view.deck && view.deck.parent === deckSlot) view.deck.parent = home;
+    }
+    Card {
+        width: parent.width
+        padding: 10
+        Column {
+            width: parent.width; spacing: 8
+            EndpointRow {
+                node: Mixer.defaultSink; devices: Mixer.sinks
+                title: "output"
+                symbol: Mixer.outputIcon
+            }
+            EndpointRow {
+                node: Mixer.defaultSource; devices: Mixer.sources
+                title: "microphone"
+                symbol: "microphone-sensitivity-high"
+                mutedSymbol: "microphone-sensitivity-muted"
+            }
         }
+    }
+    UiText {
+        leftPadding: 4
+        width: parent.width
+        visible: !Mixer.ready
+        text: "Audio server unavailable"
+        role: "supporting"; elide: Text.ElideRight
+    }
+    Card {
+        width: parent.width
+        padding: 10
+        visible: view.otherStreams.length > 0
         Flickable {
             id: apps
             width: parent.width
-            visible: view.otherStreams.length > 0
             // At most three streams in view; the rest scroll.
-            height: Math.min(contentHeight, 3 * 84)
+            height: Math.min(contentHeight, 3 * 52 + 2 * 8)
             contentHeight: streams.implicitHeight
             clip: true
             interactive: contentHeight > height
@@ -186,26 +206,35 @@ Column {
             Column {
                 id: streams
                 width: apps.width
-                spacing: 6
+                spacing: 8
                 Repeater {
                     model: ScriptModel { values: view.otherStreams }
-                    Card {
+                    LevelRow {
                         id: stream
                         required property var modelData
                         readonly property bool playback: Mixer.playback.includes(modelData)
                         readonly property string icon: view.appIcon(modelData)
-                        width: streams.width
-                        padding: 10
+                        readonly property string media: Mixer.detail(modelData)
+                        node: modelData
                         title: Mixer.label(modelData)
-                        subtitle: Mixer.detail(modelData) !== Mixer.label(modelData) ? Mixer.detail(modelData) : ""
-                        value: Mixer.available(modelData) ? Mixer.volume(modelData) + "%" : "n/a"
-                        iconSource: icon
-                        symbol: playback ? "audio-x-generic" : "audio-input-microphone"
-                        category: playback ? "mimetypes" : "devices"
-                        VolumeRow {
-                            node: stream.modelData; title: stream.title
-                            symbol: stream.playback ? "audio-volume-high" : "microphone-sensitivity-high"
-                            mutedSymbol: stream.playback ? "audio-volume-muted" : "microphone-sensitivity-muted"
+                        symbol: playback ? "audio-volume-high" : "microphone-sensitivity-high"
+                        mutedSymbol: playback ? "audio-volume-muted" : "microphone-sensitivity-muted"
+                        RowLayout {
+                            width: parent.width; height: 24; spacing: 6
+                            Image {
+                                id: appImage
+                                Layout.leftMargin: 6
+                                Layout.preferredWidth: 14; Layout.preferredHeight: 14
+                                sourceSize.width: 28; sourceSize.height: 28
+                                source: stream.icon; asynchronous: true
+                                visible: stream.icon.length > 0 && status === Image.Ready
+                            }
+                            UiText {
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                Layout.leftMargin: appImage.visible ? 0 : 6
+                                role: "supporting"; elide: Text.ElideRight
+                                text: stream.title + (stream.media && stream.media !== stream.title ? " · " + stream.media : "")
+                            }
                         }
                     }
                 }

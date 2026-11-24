@@ -61,7 +61,7 @@ The sheet the battery control opens, titled battery & performance: the charge wi
 _Avoid_: Power sheet, battery popup
 
 **Card**:
-A grouped block inside a sheet, a soft layer above its glass (an audio endpoint, do not disturb, a notification, full charge).
+A grouped block inside a sheet, a soft layer above its glass (the output and microphone levels, the app streams, do not disturb, a notification, full charge).
 _Avoid_: Panel, box, section
 
 **Tile**:
@@ -77,7 +77,7 @@ The now-playing card at the top of the media & audio sheet: one media player at 
 _Avoid_: Mini player, media widget, media sheet
 
 **Hint**:
-A passive glass label shown after hovering a control. It never takes input, and it is suppressed while any sheet is open.
+A passive glass label shown after hovering a control. It never takes input. While a sheet is open, only the controls inside that sheet show theirs.
 _Avoid_: Tooltip, hover over
 
 **Control centre**:
@@ -183,4 +183,8 @@ _Avoid_: Active, checked
 **Hover**:
 The pointer resting on a control. Neutral: it never uses an accent, so colour keeps meaning selected or on.
 _Avoid_: Highlight
+
+**Muted**:
+A sound level switched off while it keeps its value: an output, the microphone, an app's stream. Shown grey, on the bar and in the sheet; red stays for severity and recording.
+_Avoid_: Disabled, off
 

@@ -43,6 +43,8 @@ PopupWindow {
     property real heldHeight: 0
     onOpenHeightChanged: if (visible) heldHeight = openHeight
     implicitHeight: visible ? openHeight : heldHeight
+    // The open sheet shows another body (the controls sheet's views): it enters again, as if opened.
+    function reenter(): void { enter.restart(); }
     function focusContent(): void {
         // A FocusScope remembers its focused child, even after that child is
         // hidden. Return navigation to the sheet after committing an editor.
@@ -77,11 +79,15 @@ PopupWindow {
     Timer {
         id: refocus
         interval: 50
-        onTriggered: if (Theme.visibleSheets === 0)
-            Hyprland.dispatch(Hyprland.usingLua
-                ? "function() local warps = hl.get_config('cursor.no_warps'); hl.config({ cursor = { no_warps = true } }); "
-                  + "hl.dispatch(hl.dsp.focus({ window = 'activewindow' })); hl.config({ cursor = { no_warps = warps } }) end"
-                : "focuswindow activewindow")
+        // A workspace with no window has nothing to focus.
+        onTriggered: {
+            if (Theme.visibleSheets > 0) return;
+            if (Hyprland.usingLua)
+                Hyprland.dispatch("function() if not hl.get_active_window() then return end "
+                    + "local warps = hl.get_config('cursor.no_warps'); hl.config({ cursor = { no_warps = true } }); "
+                    + "hl.dispatch(hl.dsp.focus({ window = 'activewindow' })); hl.config({ cursor = { no_warps = warps } }) end");
+            else if (Hyprland.activeToplevel) Hyprland.dispatch("focuswindow activewindow");
+        }
     }
     // Where the open sheet sits on its screen, so notification popups move aside (Notifications).
     readonly property var area: visible && panel && panel.screen
@@ -141,6 +147,8 @@ PopupWindow {
         material: "sheet"
         FocusScope {
             id: content
+            // Hints of controls in here show while the sheet is open (Hint.inSheet).
+            objectName: "q0-sheet"
             anchors.fill: parent; anchors.margins: Theme.inset
             focus: true
             Keys.priority: Keys.BeforeItem

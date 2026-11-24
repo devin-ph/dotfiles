@@ -13,7 +13,8 @@ Singleton {
     readonly property bool wifiEnabled: Networking.wifiEnabled
     readonly property bool wifiHardwareEnabled: Networking.wifiHardwareEnabled
     readonly property var networks: wifi ? wifi.networks.values.slice().sort((a,b) => Number(b.connected)-Number(a.connected) || Number(b.known)-Number(a.known) || b.signalStrength-a.signalStrength || a.name.localeCompare(b.name)) : []
-    readonly property var active: wired ? wired.network : networks.find(n => n.connected) || null
+    readonly property var wifiActive: networks.find(n => n.connected) || null
+    readonly property var active: wired ? wired.network : wifiActive
     readonly property bool connected: !!active && active.connected
     readonly property real strength: !wired && active ? active.signalStrength : 0
     readonly property string name: connected ? active.name : !available ? "Network unavailable" : !wifiEnabled ? "Wi-Fi off" : "Not connected"
@@ -22,7 +23,10 @@ Singleton {
         : Networking.connectivity === NetworkConnectivity.None ? "No internet access reported" : "Internet access not checked"
     // signalStrength is 0..1. Excellent shows three arcs, good two, ok and weak one.
     function signalIcon(strength: real): string { return "network-wireless-signal-" + (strength >= .7 ? "excellent" : strength >= .45 ? "good" : strength >= .2 ? "ok" : "weak"); }
-    readonly property string icon: !available ? "network-error" : wired ? "devices/network-wired" : !wifiEnabled ? "network-wireless-disabled" : connected ? signalIcon(strength) : "network-wireless-offline"
+    // Wi-Fi's own state (the connections sheet's Wi-Fi tile), and the connection in use (the bar).
+    readonly property string wifiIcon: !available ? "network-error" : !wifiEnabled ? "network-wireless-disabled"
+        : wifiActive ? signalIcon(wifiActive.signalStrength) : "network-wireless-offline"
+    readonly property string icon: available && wired ? "devices/network-wired" : wifiIcon
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var bluetoothDevices: adapter ? adapter.devices.values.slice().sort((a,b) => Number(b.connected)-Number(a.connected) || Number(b.paired)-Number(a.paired) || a.name.localeCompare(b.name)) : []
     readonly property int bluetoothConnected: bluetoothDevices.filter(d => d.connected).length

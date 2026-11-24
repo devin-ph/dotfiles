@@ -8,7 +8,7 @@ import Quickshell.Services.Mpris
 
 // Now playing at the top of the media & audio sheet: one media player at a time (Spotify,
 // browsers, …), stepped through with the arrows under it, a dot per player. For the shown
-// player: its app and state (with the bar's equalizer), artwork tinting the card, the track,
+// player: its app (with the bar's equalizer while it plays), artwork tinting the card, the track,
 // its position, the transport, and the volume of the app's own audio stream.
 // The choice is the sheet's own; it does not move the bar's now-playing button (Media.player).
 Item {
@@ -33,8 +33,8 @@ Item {
         direction = step;
         chosenName = players[(Math.max(0, index) + step + players.length) % players.length].dbusName;
     }
-    // As the sheet opens: choose by the rules above once, then hold that player, so pausing it
-    // never swaps the card to another app that is still playing.
+    // As the sheet opens (ControlsPopup): choose by the rules above once, then hold that player,
+    // so pausing it never swaps the card to another app that is still playing.
     function reset(): void { chosenName = ""; chosenName = player ? player.dbusName : ""; }
     Component.onCompleted: reset()
     // A player chosen by the rules (none was held, or the held one went) is held from then on.
@@ -72,7 +72,7 @@ Item {
     implicitHeight: column.implicitHeight + 28
     visible: players.length > 0
 
-    // The card: a soft layer whose artwork, heavily blurred, tints it (as the bar's sheet did).
+    // The card: a soft layer whose artwork, heavily blurred, tints it.
     Rectangle {
         id: base
         anchors.fill: parent
@@ -94,21 +94,13 @@ Item {
         CoverArt { id: ambient; anchors.fill: parent; anchors.margins: -40; source: root.art; sourceSize: 128 }
     }
     Rectangle { id: cardMask; anchors.fill: parent; radius: base.radius; visible: false; layer.enabled: true }
-    // A wash of the media tone along the top edge.
-    Rectangle {
-        anchors.fill: parent; radius: base.radius
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.fade(root.accent, .10) }
-            GradientStop { position: .6; color: "transparent" }
-        }
-    }
 
     Column {
         id: column
         x: 14; y: 14; width: parent.width - 28
         spacing: 12
 
-        // The source: the app's icon, its name and state, and the equalizer while it plays.
+        // The source: the app's icon and name, and the equalizer while it plays.
         RowLayout {
             width: parent.width; spacing: 8
             Item {
@@ -126,11 +118,6 @@ Item {
                 Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight
                 role: "label"; strong: true; color: Theme.palette.bright
                 text: root.player ? Media.shortName(root.player) : ""
-            }
-            UiText {
-                role: "supporting"
-                color: root.playing ? root.accent : Theme.palette.muted
-                text: !root.player ? "" : root.playing ? "Playing" : root.player.playbackState === MprisPlaybackState.Paused ? "Paused" : "Stopped"
             }
             Equalizer { Layout.alignment: Qt.AlignVCenter; playing: root.playing; color: root.accent; scaleFactor: .8; visible: root.playing }
         }
@@ -298,9 +285,8 @@ Item {
                 implicitWidth: 30; implicitHeight: 30; compact: true
                 enabled: Mixer.available(root.stream)
                 symbol: root.streamMuted ? "audio-volume-muted" : "audio-volume-high"
-                ink: root.streamMuted ? Theme.palette.critical : Theme.palette.text
-                accent: root.streamMuted ? Theme.palette.critical : root.accent
-                selected: root.streamMuted
+                ink: root.streamMuted ? Theme.palette.muted : Theme.palette.text
+                accent: root.accent
                 hint: root.player ? (root.streamMuted ? "Unmute " : "Mute ") + Media.shortName(root.player) : ""
                 Accessible.name: hint
                 onClicked: { const mute = !root.streamMuted; root.streams.forEach(s => Mixer.setMuted(s, mute)); }
@@ -319,7 +305,7 @@ Item {
             UiText {
                 Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight
                 role: "label"; numeric: true
-                color: Mixer.available(root.stream) ? Theme.palette.bright : Theme.palette.muted
+                color: Mixer.available(root.stream) && !root.streamMuted ? Theme.palette.bright : Theme.palette.muted
                 text: Mixer.available(root.stream) ? Math.round(appVolume.pressed ? appVolume.value : Mixer.volume(root.stream)) + "%" : "—"
             }
         }

@@ -10,8 +10,6 @@ PopupSheet {
     property string view: "audio"
     // Which bar control opened the media & audio view: "media" (now playing) or "audio".
     property string source: "audio"
-    property int openSerial: 0
-    onOpened: openSerial++
     readonly property bool notificationsShown: visible && view === "notifications"
     title: view === "notifications" ? "Notifications" : "Media & audio"
     sheetBody: view === "notifications" ? notificationsView : audioView
@@ -20,16 +18,25 @@ PopupSheet {
         const next = kind === "notifications" ? "notifications" : "audio";
         const from = kind === "media" ? "media" : "audio";
         if (visible && view === next && (next === "notifications" || source === from)) { visible = false; return; }
+        const switching = visible && view !== next;
+        if (next === "audio" && !(visible && view === "audio")) deck.reset();
         view = next;
         source = from;
-        visible = true;
+        if (switching) reenter(); else visible = true;
         Qt.callLater(() => root.focusContent());
+    }
+    // The media deck outlives the sheet's body, which is built afresh at each opening: built once,
+    // it keeps its artwork and player, and the media & audio view borrows it while it shows.
+    Item {
+        id: deckHome
+        visible: false
+        MediaDeck { id: deck; keyScope: root.keyScope }
     }
     Component {
         id: audioView
         MixerView {
             keyScope: root.keyScope
-            openSerial: root.openSerial
+            deck: deck
             onSettingsRequested: { root.visible = false; Quickshell.execDetached(["/usr/bin/pavucontrol"]); }
         }
     }

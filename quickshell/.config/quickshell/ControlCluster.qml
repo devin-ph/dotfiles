@@ -73,22 +73,23 @@ Item {
             id: audioButton
             accent: Theme.palette.toneAudio
             compact: true
-            symbol: Audio.outputIcon
+            readonly property var sink: Mixer.defaultSink
+            symbol: Mixer.outputIcon
             selected: root.mediaAudioActive
             joined: true
-            ink: Audio.output.muted ? Theme.palette.muted : Theme.palette.toneAudio
+            ink: Mixer.muted(sink) ? Theme.palette.muted : Theme.palette.toneAudio
             // Where the sound plays and the microphone listens, with their levels (grey while muted).
-            hint: Audio.output.available ? "" : "Audio unavailable"
-            hintRows: !Audio.output.available ? [] : [Audio.output, Audio.input].filter(e => e.available)
-                .map(e => ({label: Audio.place(e), value: Math.round(e.volume) + "%", muted: e.muted}))
-            onHoveredChanged: if (hovered) Audio.readPorts()
-            Accessible.name: "Audio · " + Audio.output.value
+            hint: Mixer.available(sink) ? "" : "Audio unavailable"
+            hintRows: !Mixer.available(sink) ? [] : [sink, Mixer.defaultSource].filter(n => Mixer.available(n))
+                .map(n => ({label: Mixer.place(n), value: Mixer.volume(n) + "%", muted: Mixer.muted(n)}))
+            onHoveredChanged: if (hovered) Mixer.readPorts()
+            Accessible.name: "Audio · " + Mixer.reading(sink)
             onClicked: root.requested("audio")
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.RightButton
-                onClicked: Audio.output.toggleMute(Audio.output.node)
-                onWheel: event => { Audio.output.step(event.angleDelta.y > 0 ? 5 : event.angleDelta.y < 0 ? -5 : 0); event.accepted = true; }
+                onClicked: Mixer.toggleMute(audioButton.sink)
+                onWheel: event => { Mixer.step(audioButton.sink, event.angleDelta.y > 0 ? 5 : event.angleDelta.y < 0 ? -5 : 0); event.accepted = true; }
             }
         }
         ControlButton {

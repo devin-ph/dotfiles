@@ -8,7 +8,6 @@ GlassSurface 1.0 GlassSurface.qml
 Hint 1.0 Hint.qml
 SymbolIcon 1.0 SymbolIcon.qml
 WorkspaceIndicator 1.0 WorkspaceIndicator.qml
-singleton Audio 1.0 Audio.qml
 singleton Brightness 1.0 Brightness.qml
 singleton Battery 1.0 Battery.qml
 ControlButton 1.0 ControlButton.qml

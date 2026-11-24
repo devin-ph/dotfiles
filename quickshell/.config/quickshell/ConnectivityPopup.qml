@@ -16,7 +16,6 @@ PopupSheet {
     property var passwordNetwork: null
     property var bluetoothPending: null
     property bool bluetoothDesired: false
-    property bool confirmDisconnect: false
     property bool radioRequested: false
     property bool pskTried: false
     property string bluetoothAction: ""
@@ -33,7 +32,7 @@ PopupSheet {
         target: root
         function onVisibleChanged(): void {
             root.updateSearch();
-            if (!root.visible) { root.restorePairable(); root.passwordNetwork = null; root.confirmDisconnect = false; btTimeout.stop(); radioTimeout.stop(); }
+            if (!root.visible) { root.restorePairable(); root.passwordNetwork = null; btTimeout.stop(); radioTimeout.stop(); }
         }
     }
     function canUsePassword(network: var): bool { return !!network && [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(network.security); }
@@ -42,7 +41,7 @@ PopupSheet {
     // first. Enterprise (EAP) networks need a full profile, which only the settings tool makes.
     function connectNetwork(network: var): void {
         if (!Connectivity.networks.includes(network) || network.stateChanging || network.connected) return;
-        error = ""; confirmDisconnect = false;
+        error = "";
         if (!network.known && canUsePassword(network)) { passwordNetwork = network; pskTried = false; return; }
         if (!network.known && !openNetwork(network)) { passwordNetwork = null; error = "This network needs an enterprise login. Use Network settings…"; return; }
         pending = network; passwordNetwork = null; pskTried = false; network.connect();
@@ -101,10 +100,12 @@ PopupSheet {
         spacing: Theme.sectionGap
         RowLayout {
             width: parent.width; spacing: 10
+            // Always Wi-Fi with its radio; a wired connection in use shows in its detail.
             ConnectionTile {
                 Layout.fillWidth: true; Layout.preferredWidth: 1
-                symbol: Connectivity.icon; title: Connectivity.wired ? "Ethernet" : "Wi-Fi"
-                detail: Connectivity.connected ? Connectivity.name + (Connectivity.wired ? "" : " · " + Math.round(Connectivity.strength * 100) + "%")
+                symbol: Connectivity.wifiIcon; title: "Wi-Fi"
+                detail: Connectivity.connected && Connectivity.wired ? "Ethernet · " + Connectivity.name
+                    : Connectivity.connected ? Connectivity.name + " · " + Math.round(Connectivity.strength * 100) + "%"
                     : !Connectivity.available ? "Unavailable" : !Connectivity.wifiHardwareEnabled ? "Hardware blocked" : Connectivity.wifiEnabled ? "Not connected" : "Off"
                 on: Connectivity.wifiEnabled
                 selected: root.section === "network"
@@ -129,11 +130,6 @@ PopupSheet {
         }
         Column {
             width: parent.width; spacing: Theme.gap; visible: root.section === "network"
-            RowLayout {
-                width: parent.width; spacing: Theme.gap
-                UiText { leftPadding: 4; Layout.fillWidth: true; role: "overline"; text: "Networks" }
-                UiText { rightPadding: 4; role: "supporting"; visible: Connectivity.scanning; text: "Scanning…" }
-            }
             ScrollView {
                 id: networksScroll
                 width: parent.width; height: Math.min(220, networkList.implicitHeight)
@@ -155,7 +151,7 @@ PopupSheet {
                             ink: selected ? Theme.palette.bright : Theme.palette.text
                             accent: selected ? Theme.palette.selectionFill : root.tone
                             enabled: !modelData.stateChanging && !modelData.connected
-                            detail: modelData.connected ? "Connected" : modelData.stateChanging ? "Connecting…" : modelData.known ? "Saved"
+                            detail: modelData.connected ? "" : modelData.stateChanging ? "Connecting…" : modelData.known ? "Saved"
                                 : root.openNetwork(modelData) ? "Open" : root.canUsePassword(modelData) ? "Secured" : "Enterprise"
                             opacity: modelData.connected || enabled ? 1 : Theme.disabledOpacity
                             onClicked: root.connectNetwork(modelData)
@@ -170,11 +166,10 @@ PopupSheet {
                     if (visible) Qt.callLater(() => { if (root.visible && root.passwordNetwork) password.forceActiveFocus(); });
                     else password.clear();
                 }
-                UiText { width: parent.width; text: root.passwordNetwork ? "Password for " + root.passwordNetwork.name : ""; elide: Text.ElideRight; role: "supporting" }
                 TextField {
                     id: password
                     width: parent.width; implicitHeight: Theme.controlHeight
-                    echoMode: TextInput.Password; placeholderText: "Network password"; placeholderTextColor: Theme.palette.muted; selectByMouse: true
+                    echoMode: TextInput.Password; placeholderText: root.passwordNetwork ? "Password for " + root.passwordNetwork.name : ""; placeholderTextColor: Theme.palette.muted; selectByMouse: true
                     font.family: Theme.uiFont; font.pixelSize: Theme.typeScale.body; color: Theme.palette.text
                     selectionColor: Theme.palette.selectionFill; selectedTextColor: Theme.palette.onSelection
                     background: Rectangle { radius: Theme.controlRadius; color: Theme.palette.cardRaised; border.width: 1; border.color: password.activeFocus ? Theme.palette.focus : Theme.palette.edge }
@@ -195,23 +190,12 @@ PopupSheet {
             }
             RowLayout {
                 width: parent.width; spacing: Theme.gap
-                ControlButton { text: "Network settings…"; Layout.fillWidth: true; accent: root.tone; onClicked: { root.visible = false; Quickshell.execDetached(["/usr/bin/kitty", "/usr/bin/nmtui"]); } }
-                ControlButton { text: "Disconnect…"; accent: Theme.palette.critical; enabled: Connectivity.connected; Layout.fillWidth: true; onClicked: root.confirmDisconnect = !root.confirmDisconnect }
-            }
-            RowLayout {
-                width: parent.width; spacing: Theme.gap; visible: root.confirmDisconnect
-                UiText { text: "Disconnect this network?"; Layout.fillWidth: true; role: "supporting" }
-                ControlButton { text: "Cancel"; implicitWidth: 66; onClicked: root.confirmDisconnect = false }
-                ControlButton { text: "Disconnect"; implicitWidth: 92; ink: Theme.palette.critical; accent: Theme.palette.critical; onClicked: { if (Connectivity.active) Connectivity.active.disconnect(); root.confirmDisconnect = false; } }
+                ControlButton { text: "Network settings…"; Layout.fillWidth: true; accent: root.tone; onClicked: { root.visible = false; Quickshell.execDetached([Launcher.terminal, "-e", "nmtui"]); } }
+                ControlButton { text: "Disconnect"; enabled: !!Connectivity.wifiActive; Layout.fillWidth: true; accent: root.tone; onClicked: { if (Connectivity.wifiActive) Connectivity.wifiActive.disconnect(); } }
             }
         }
         Column {
             width: parent.width; spacing: Theme.gap; visible: root.section === "bluetooth"
-            RowLayout {
-                width: parent.width; spacing: Theme.gap
-                UiText { leftPadding: 4; Layout.fillWidth: true; role: "overline"; text: "Devices" }
-                UiText { rightPadding: 4; role: "supporting"; visible: Connectivity.discovering; text: "Searching…" }
-            }
             ScrollView {
                 id: devicesScroll
                 width: parent.width; height: Math.min(220, deviceList.implicitHeight); clip: true; contentWidth: availableWidth
@@ -231,7 +215,7 @@ PopupSheet {
                             accent: selected ? Theme.palette.selectionFill : root.tone
                             detail: modelData.pairing ? "Pairing… · cancel" : modelData.state === BluetoothDeviceState.Connecting ? "Connecting…"
                                 : modelData.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
-                                : modelData.connected ? "Connected" + (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
+                                : modelData.connected ? (modelData.batteryAvailable ? Math.round(modelData.battery * 100) + "%" : "")
                                 : modelData.blocked ? "Blocked" : modelData.paired ? "Paired" : "Pair"
                             enabled: !modelData.blocked && modelData.state !== BluetoothDeviceState.Connecting && modelData.state !== BluetoothDeviceState.Disconnecting
                             opacity: enabled ? 1 : Theme.disabledOpacity
@@ -240,9 +224,8 @@ PopupSheet {
                     }
                 }
             }
-            UiText { width: parent.width; role: "supporting"; wrapMode: Text.Wrap; text: !Connectivity.adapter ? "No Bluetooth adapter. Check bluetooth.service; if it started after the shell, restart the shell." : !Connectivity.adapter.enabled ? "Bluetooth is off."
-                    : !Connectivity.bluetoothListed.length ? (Connectivity.discovering ? "Looking for nearby devices…" : "No devices found nearby.")
-                    : ""
+            UiText { width: parent.width; role: "supporting"; wrapMode: Text.Wrap; text: !Connectivity.adapter ? "No Bluetooth adapter. Check bluetooth.service; if it started after the shell, restart the shell." : !Connectivity.adapter.enabled || Connectivity.bluetoothListed.length ? ""
+                    : Connectivity.discovering ? "Looking for nearby devices…" : "No devices found nearby."
                 visible: text.length > 0 }
         }
         UiText { width: parent.width; text: root.error; visible: text.length > 0; color: Theme.palette.warning; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }

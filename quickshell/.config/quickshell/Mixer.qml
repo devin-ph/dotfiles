@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 
-// The audio mixer's model (ADR-0005): output and input devices with
-// the default of each, and application streams, each with volume and mute. MixerView draws it;
+// The audio model (ADR-0005): output and input devices with the default of each, and
+// application streams, each with volume and mute. The bar's audio control and MixerView draw it;
 // the `mixer` IPC target exposes the same functions. Volumes are perceptual percentages, as
 // wpctl shows them, limited to 100. Setting a default writes PipeWire's configured default
 // (what wpctl set-default and pavucontrol write); the session manager then switches to it.
@@ -110,6 +110,35 @@ Singleton {
         return true;
     }
     function toggleMute(node: var): bool { return setMuted(node, !muted(node)); }
+    function step(node: var, delta: real): bool { return delta !== 0 && setVolume(node, volume(node) + delta); }
+    // The level as words: "40%", "Muted" or "n/a".
+    function reading(node: var): string { return !available(node) ? "n/a" : muted(node) ? "Muted" : volume(node) + "%"; }
+    readonly property string outputIcon: !available(defaultSink) || muted(defaultSink) ? "audio-volume-muted"
+        : volume(defaultSink) < 34 ? "audio-volume-low" : volume(defaultSink) < 67 ? "audio-volume-medium" : "audio-volume-high"
+    // Where a device plays or listens: its active port ("Headphones", "Internal Microphone"),
+    // which Quickshell's nodes do not carry, else its name.
+    property var ports: ({})
+    function place(node: var): string { return available(node) ? ports[node.name] || label(node) : ""; }
+    function readPorts(): void { if (!portReader.running) portReader.running = true; }
+    Component.onCompleted: readPorts()
+    Process {
+        id: portReader
+        command: ["sh", "-c", "pactl -f json list sinks; echo; pactl -f json list sources"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = {};
+                for (const line of text.split("\n")) {
+                    let devices;
+                    try { devices = JSON.parse(line); } catch (e) { continue; }
+                    for (const d of devices) {
+                        const port = (d.ports || []).find(p => p.name === d.active_port);
+                        if (port) found[d.name] = port.description;
+                    }
+                }
+                root.ports = found;
+            }
+        }
+    }
     function setDefault(node: var): bool {
         // Quickshell does not write an Untracked node as the preferred default; wpctl writes the
         // same configured default.
@@ -120,6 +149,7 @@ Singleton {
         return true;
     }
     function entry(node: var): var {
+        if (!node) return null;
         return {id: node.id, name: node.name, description: label(node), volume: volume(node), muted: muted(node),
             available: available(node), default: isDefault(node)};
     }

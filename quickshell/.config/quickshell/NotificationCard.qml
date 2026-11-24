@@ -46,11 +46,6 @@ Item {
     function dismiss(): void {
         if (stackKey) Notifications.clear(stackKey); else Notifications.dismiss(notification);
     }
-    // The colours the card is drawn with (the probe's surfaces() reports them).
-    function colours(): var {
-        return {glass: String(surface.color), edge: String(surface.border.color), text: String(summary.color),
-            body: String(body.color), mark: String(mark.color), markVisible: mark.visible};
-    }
     GlassSurface {
         id: surface
         anchors.fill: parent

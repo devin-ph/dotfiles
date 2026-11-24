@@ -6,7 +6,8 @@ import Quickshell.Services.Mpris
 
 Singleton {
     id: root
-    // Only Spotify is followed: browsers and other MPRIS players never reach the bar or the sheet.
+    // Only Spotify is followed on the bar; browsers and other MPRIS players reach only the
+    // media & audio sheet (allPlayers).
     function followed(player: var): bool { return /spotify/i.test(player.dbusName + " " + (player.identity || "")); }
     readonly property var players: Mpris.players.values.filter(p => root.followed(p)).sort((a, b) => a.dbusName.localeCompare(b.dbusName))
     // Every player, browsers included, for the audio sheet's now-playing card (MediaDeck);
@@ -73,9 +74,8 @@ Singleton {
     }
     // Streams that belong to a media player; the mixer's app list leaves them to the deck.
     readonly property var claimedStreams: allPlayers.reduce((all, p) => all.concat(streamsFor(p)), [])
-    property string preferredName: ""
     property var barPlayer: null
-    readonly property var player: barPlayer || players.find(p => p.dbusName === preferredName) || players[0] || null
+    readonly property var player: barPlayer || players[0] || null
     readonly property bool available: player !== null
     readonly property bool playing: !!barPlayer
     // Between tracks a player briefly clears its metadata; the last title and artist stand in.
@@ -88,15 +88,10 @@ Singleton {
     readonly property string barTitle: barPlayer ? clean(barPlayer.trackTitle) || (barPlayer === player ? lastTitle : "") || "Untitled track" : ""
     readonly property string title: available ? liveTitle || lastTitle || "Untitled track" : "No player"
     readonly property string artist: available ? liveArtist || (liveTitle.length ? "" : lastArtist) : ""
-    property string lastAlbum: ""
-    readonly property string liveAlbum: player ? clean(player.trackAlbum) : ""
-    onLiveAlbumChanged: if (liveAlbum.length || liveTitle.length) lastAlbum = liveAlbum
-    readonly property string album: available ? liveAlbum || (liveTitle.length ? "" : lastAlbum) : ""
     readonly property string status: !available ? "No media player available" : player.playbackState === MprisPlaybackState.Playing ? "Playing"
         : player.playbackState === MprisPlaybackState.Paused ? "Paused" : "Stopped"
     function candidate(): var {
-        const preferred = players.find(p => p.dbusName === preferredName && p.isPlaying);
-        return preferred || (players.includes(barPlayer) && barPlayer.isPlaying ? barPlayer : null) || players.find(p => p.isPlaying) || null;
+        return (players.includes(barPlayer) && barPlayer.isPlaying ? barPlayer : null) || players.find(p => p.isPlaying) || null;
     }
     // Players stop for a moment when they change tracks; the bar only lets go of a player that
     // has stayed stopped, so the now-playing button and the media sheet do not flicker.
@@ -107,7 +102,6 @@ Singleton {
     }
     Timer { id: letGo; interval: 1200; onTriggered: root.barPlayer = root.candidate() }
     onPlayersChanged: reconcile()
-    onPreferredNameChanged: reconcile()
     Component.onCompleted: reconcile()
     Variants {
         model: root.players

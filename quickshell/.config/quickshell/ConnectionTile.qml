@@ -14,6 +14,7 @@ FocusScope {
     property bool available: true
     signal chosen()
     signal toggled()
+    readonly property string switchName: (on ? "Turn off " : "Turn on ") + title
     implicitHeight: 64
     activeFocusOnTab: true
     opacity: available ? 1 : Theme.disabledOpacity
@@ -63,7 +64,10 @@ FocusScope {
                 color: root.on ? Theme.fade(Theme.palette.onAccent, .75) : Theme.palette.muted }
         }
         Rectangle {
+            id: radio
             Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
+            Accessible.role: Accessible.Button
+            Accessible.name: root.switchName
             color: power.containsMouse ? Theme.fade(root.on ? Theme.palette.onAccent : Theme.palette.text, Theme.hoverAlpha) : "transparent"
             SymbolIcon {
                 anchors.centerIn: parent; width: 14; height: 14
@@ -78,6 +82,7 @@ FocusScope {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.toggled()
             }
+            Hint { owner: radio; requested: power.containsMouse && root.available; text: root.switchName }
         }
     }
 }

@@ -101,10 +101,31 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S10 · Media & audio, control centre and connections sheets
 
-- [ ] Media & audio: no status word, "Muted" or apps heading, a flat media deck, muted in grey, one source for the endpoints (Q51, Q52, Q59, Q66)
-- [ ] Control centre: no empty state, Clear all acts at once (Q53, Q61)
-- [ ] Connections: the first tile is always Wi-Fi, no headings or repeated states, Disconnect acts at once, the radio switch has a hint (Q51, Q52, Q61, Q62)
-- [ ] Closing a sheet on an empty workspace logs nothing (Q51)
+- [x] Media & audio: no status word, "Muted" or apps heading, a flat media deck, muted in grey, one source for the endpoints; the levels as rows like the deck's; the deck kept between openings, so its artwork never loads again (Q51, Q52, Q59, Q66, Q110)
+- [x] Control centre: Clear all acts at once; the empty state stays, the user's call; switching to it from media & audio enters like any sheet (Q53, Q61)
+- [x] Connections: the first tile is always Wi-Fi, no headings or repeated states, Disconnect acts at once on Wi-Fi, the radio switch has a hint; hints show inside sheets (Q51, Q52, Q61, Q62, Q109)
+- [x] Closing a sheet on an empty workspace logs nothing (Q51)
+- [x] A kitty notification focuses the kitty window that sent it, not the drop-down terminal (found in S10)
+- [x] Reviewed and checked on screen
+
+## S10a · Control centre: prototype
+
+- [ ] An interactive HTML prototype of the control centre in the live palette: main page, panels, tiles, sliders, now playing and every motion, changed until the user approves it (Q111–Q130)
+- [ ] The approved prototype and its motion values recorded for S10b and S10c
+
+## S10b · Control centre: main page
+
+- [ ] The bar's audio, network and battery icons as one cluster that opens the control centre; each icon keeps its hint and gestures (Q116)
+- [ ] The control centre's main page: Wi-Fi and Bluetooth tiles, volume and brightness sliders, the performance profile, now playing and the battery line, as the prototype shows (Q118, Q119, Q125, Q126)
+- [ ] Spring motion, a sheet that grows from its control with its rows in sequence, for every sheet; tiles filling from the touch point; numbers that roll (Q121, Q122, Q124, Q127)
+- [ ] An ADR: one control centre instead of the audio, connections and battery sheets
+- [ ] Reviewed and checked on screen
+
+## S10c · Control centre: panels
+
+- [ ] Wi-Fi, Bluetooth, Sound, Media and Battery panels, pushed in sideways, with back and Escape (Q117, Q120, Q123)
+- [ ] The notification centre: the notifications sheet renamed, do not disturb only there (Q114, Q115)
+- [ ] The media & audio, connections and battery sheets removed; GLOSSARY, README and theme docs updated
 - [ ] Reviewed and checked on screen
 
 ## S11 · Power overlay, OSD and wallpaper picker

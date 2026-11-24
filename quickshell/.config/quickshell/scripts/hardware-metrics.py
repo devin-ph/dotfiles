@@ -115,6 +115,17 @@ def usage(previous, current):
     return 100 * (total - idle) // total
 
 
+def cpu_name():
+    """The processor's model without trademarks, "CPU", the clock or the core count
+    (AMD Ryzen 7 7735HS with Radeon Graphics -> AMD Ryzen 7 7735HS)."""
+    m = re.search(r"^model name\s*:\s*(.+)$", read(Path("/proc/cpuinfo")) or "", re.M)
+    if not m:
+        return "Processor"
+    name = " ".join(re.sub(r"\((R|TM)\)|\bCPU\b", " ", m[1]).split())
+    name = re.sub(r" (@ .+|with .+ Graphics|\d+-Core Processor|Processor)$", "", name)
+    return name or "Processor"
+
+
 def frequency():
     data = read(Path("/proc/cpuinfo")) or ""
     try:
@@ -129,7 +140,7 @@ def frequency():
     return None
 
 
-def cpu_record(previous, current):
+def cpu_record(name, previous, current):
     percent = usage(previous, current)
     text = f"{percent}%" if percent is not None else "n/a"
     label, temp = cpu_temperature()
@@ -141,7 +152,7 @@ def cpu_record(previous, current):
     # Preserve the native temperature module's positive-Celsius rounding.
     rounded = (acpi + 500) // 1000 if acpi is not None else None
     critical = rounded is not None and rounded >= ACPI_UI_C
-    tooltip = (f"CPU\nUsage: {text}\nTemperature ({label or 'package'}): {degrees(temp)}"
+    tooltip = (f"{name}\nUsage: {text}\nTemperature ({label or 'package'}): {degrees(temp)}"
                f"\nAverage Frequency: {clock}")
     if critical:
         text += f" ACPI {rounded}°!"
@@ -273,12 +284,13 @@ def main():
     if sys.argv[1:] == ["gpu"]:
         emit(gpu_record())
     elif sys.argv[1:] == ["cpu"]:
+        name = cpu_name()
         previous = cpu_times()
         time.sleep(0.1)  # Match native CPU's initial sampling window.
         while True:
             started = time.monotonic()
             current = cpu_times()
-            emit(cpu_record(previous, current))
+            emit(cpu_record(name, previous, current))
             previous = current
             time.sleep(max(0, INTERVAL - (time.monotonic() - started)))
     else:

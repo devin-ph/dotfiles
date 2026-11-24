@@ -10,7 +10,6 @@ PopupSheet {
     id: root
     tone: Theme.palette.toneConnectivity
     title: "Connections"
-    surfaceWidth: 400
     property string section: "network"
     property string error: ""
     property var pending: null
@@ -29,7 +28,7 @@ PopupSheet {
     }
     onSectionChanged: updateSearch()
     function toggleWifi(): void { radioRequested = !Connectivity.wifiEnabled; error = ""; Networking.wifiEnabled = radioRequested; radioTimeout.restart(); }
-    onOpened: { Brightness.refresh(); error = ""; }
+    onOpened: error = ""
     Connections {
         target: root
         function onVisibleChanged(): void {
@@ -99,7 +98,7 @@ PopupSheet {
     subtitle: Connectivity.connected && [NetworkConnectivity.Portal, NetworkConnectivity.Limited, NetworkConnectivity.None].includes(Networking.connectivity) ? Connectivity.reachability : ""
     sheetBody: Column {
         id: body
-        spacing: 14
+        spacing: Theme.sectionGap
         RowLayout {
             width: parent.width; spacing: 10
             ConnectionTile {
@@ -178,7 +177,7 @@ PopupSheet {
                     echoMode: TextInput.Password; placeholderText: "Network password"; placeholderTextColor: Theme.palette.muted; selectByMouse: true
                     font.family: Theme.uiFont; font.pixelSize: Theme.typeScale.body; color: Theme.palette.text
                     selectionColor: Theme.palette.selectionFill; selectedTextColor: Theme.palette.onSelection
-                    background: Rectangle { radius: Theme.controlRadius; color: Theme.palette.cardRaised; border.width: 1; border.color: password.focus ? Theme.palette.focus : Theme.palette.edge }
+                    background: Rectangle { radius: Theme.controlRadius; color: Theme.palette.cardRaised; border.width: 1; border.color: password.activeFocus ? Theme.palette.focus : Theme.palette.edge }
                     onAccepted: passwordConnect.clicked()
                 }
                 RowLayout {

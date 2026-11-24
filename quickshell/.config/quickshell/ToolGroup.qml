@@ -4,7 +4,7 @@ import QtQuick
 Rectangle {
     default property alias buttons: groupRow.data
     width: groupRow.implicitWidth + 6; height: groupRow.implicitHeight + 6
-    radius: Theme.controlRadius + 3
+    radius: Theme.cardRadius
     color: Theme.fade(Theme.palette.text, .05)
     border.width: 1
     border.color: Theme.fade(Theme.palette.text, .06)

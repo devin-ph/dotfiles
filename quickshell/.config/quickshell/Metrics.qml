@@ -31,7 +31,7 @@ Singleton {
     function severityFor(key: string): string {
         return key === "CPU" ? cpuSeverity : key === "GPU" ? gpuSeverity : key === "MEM" ? memorySeverity : diskSeverity;
     }
-    // Metric history for the hover charts: the last two minutes of readings (0-100).
+    // Metric history for the system sheet's charts: the last two minutes of readings (0-100).
     readonly property int historySpan: 120000
     property var cpuHistory: []
     property var gpuHistory: []
@@ -64,16 +64,21 @@ Singleton {
         const keep = Math.ceil(historySpan / 2000) + 1;
         return next.length > keep ? next.slice(next.length - keep) : next;
     }
+    // The device's model, the first line of the provider's details, without the vendor.
+    function deviceName(hint: string, fallback: string): string {
+        return hint.includes("\n") ? hint.split("\n")[0].replace(/^(\d+th Gen )?(AMD|NVIDIA|Intel)\s+/i, "") || fallback : fallback;
+    }
+    readonly property string cpuName: deviceName(cpuHint, "Processor")
+    readonly property string gpuName: deviceName(gpuHint, "Graphics")
     // Short hover summaries: one line each, the things worth a glance.
     function field(text: string, pattern: var): string { const m = text.match(pattern); return m ? m[1] : ""; }
     readonly property string cpuBrief: {
         const t = field(cpuHint, /Temperature[^:]*:\s*([\d.]+)\s*°C/), f = field(cpuHint, /Frequency:\s*([\d.]+\s*GHz)/);
-        return ["Processor", t ? Math.round(Number(t)) + "°C" : "", f].filter(x => x).join(" · ");
+        return [cpuName, t ? Math.round(Number(t)) + "°C" : "", f].filter(x => x).join(" · ");
     }
     readonly property string gpuBrief: {
         const t = field(gpuHint, /Temperature[^:]*:\s*([\d.]+)\s*°C/);
-        const name = gpuHint.split("\n")[0].replace(/^(AMD|NVIDIA|Intel)\s+/i, "") || "Graphics";
-        return [name, t ? Math.round(Number(t)) + "°C" : ""].filter(x => x).join(" · ");
+        return [gpuName, t ? Math.round(Number(t)) + "°C" : ""].filter(x => x).join(" · ");
     }
     readonly property string memoryBrief: { const m = memoryHint.match(/RAM:\s*([\d.]+) GiB \/ ([\d.]+) GiB/); return m ? "Memory · " + m[1] + " of " + m[2] + " GiB" : "Memory"; }
     readonly property string diskBrief: { const m = diskHint.match(/Available:\s*([\d.]+ GiB)/); return m ? "Disk · " + m[1] + " free" : "Disk"; }
@@ -136,8 +141,7 @@ Singleton {
             root.memory = Math.floor(100 * used / total) + "%";
             root.memoryHistory = root.push(root.memoryHistory, root.memory, 2000);
             const swapTotal = values.SwapTotal || 0, swapUsed = swapTotal - (values.SwapFree || 0);
-            root.memoryHint = "RAM: " + root.gib(used) + " / " + root.gib(total) + " (" + root.memory + ")\nSwap: "
-                + root.gib(swapUsed) + " / " + root.gib(swapTotal) + " (" + (swapTotal > 0 ? Math.floor(100 * swapUsed / swapTotal) : 0) + "%)";
+            root.memoryHint = "RAM: " + root.gib(used) + " / " + root.gib(total) + "\nSwap: " + root.gib(swapUsed) + " / " + root.gib(swapTotal);
         }
         onLoadFailed: { root.memory = "n/a"; root.memoryHint = "Memory data unavailable"; }
     }
@@ -173,7 +177,7 @@ Singleton {
                 // used/total, not df's percentage excluding reserved blocks.
                 root.disk = Math.floor(100 * used / total) + "%";
                 root.diskFraction = used / total;
-                root.diskHint = "Disk /: " + root.gib(used) + " / " + root.gib(total) + " (" + root.disk + ")\nAvailable: " + root.gib(available);
+                root.diskHint = "Disk /: " + root.gib(used) + " / " + root.gib(total) + "\nAvailable: " + root.gib(available);
             }
         }
         onExited: code => { if (code !== 0) { root.disk = "n/a"; root.diskHint = "Disk data unavailable"; } }

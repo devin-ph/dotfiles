@@ -41,7 +41,7 @@ Item {
             "input-keyboard": "keyboard", "input-mouse": "mouse", "phone": "device-mobile", "computer": "desktop",
             "weather-clear-night": "moon",
             // The shell's own names.
-            "sleep": "moon", "star": "star", "metric-cpu": "cpu", "metric-gpu": "monitor",
+            "sleep": "moon", "metric-cpu": "cpu", "metric-gpu": "monitor",
             "metric-memory": "memory", "metric-disk": "hard-drives"
         };
         if (table[n]) return table[n];

@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 
 Singleton {
@@ -31,6 +32,30 @@ Singleton {
     }
     readonly property Endpoint output: Endpoint { node: root.sink }
     readonly property Endpoint input: Endpoint { node: root.source }
+    // Where each default device plays or listens: its active port ("Headphones", "Internal
+    // Microphone"), which Quickshell's nodes do not carry, else the device's name.
+    property var ports: ({})
+    function place(endpoint: var): string { return endpoint.available ? ports[endpoint.node.name] || endpoint.description : ""; }
+    function readPorts(): void { if (!portReader.running) portReader.running = true; }
+    Component.onCompleted: readPorts()
+    Process {
+        id: portReader
+        command: ["sh", "-c", "pactl -f json list sinks; echo; pactl -f json list sources"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = {};
+                for (const line of text.split("\n")) {
+                    let devices;
+                    try { devices = JSON.parse(line); } catch (e) { continue; }
+                    for (const d of devices) {
+                        const port = (d.ports || []).find(p => p.name === d.active_port);
+                        if (port) found[d.name] = port.description;
+                    }
+                }
+                root.ports = found;
+            }
+        }
+    }
     readonly property string outputIcon: !output.available || output.muted ? "audio-volume-muted"
         : output.volume < 34 ? "audio-volume-low" : output.volume < 67 ? "audio-volume-medium" : "audio-volume-high"
 }

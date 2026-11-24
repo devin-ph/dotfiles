@@ -12,8 +12,8 @@ AbstractButton {
     opacity: enabled ? 1 : Theme.disabledOpacity
     background: Rectangle {
         radius: height / 2
-        color: Theme.fade(Theme.palette.text, root.hovered ? .16 : .12)
-        border.width: root.visualFocus ? 1 : 0
+        color: Theme.fade(Theme.palette.text, .12 + (root.hovered ? Theme.hoverAlpha : 0))
+        border.width: root.visualFocus ? Theme.focusWidth : 0
         border.color: Theme.palette.focus
         Rectangle {
             anchors.fill: parent; radius: parent.radius

@@ -7,7 +7,8 @@ Button {
     property string category: "status"
     property string value: ""
     property string hint: ""
-    property string hintTitle: ""
+    // Rows for the hint instead of its text (Hint.rows).
+    property var hintRows: []
     property bool selected: false
     // The parent paints one shared highlight behind joined controls (now playing and audio open one sheet).
     property bool joined: false
@@ -17,7 +18,6 @@ Button {
     // The tint of the selected state (and the ink of a neutral icon while selected).
     property color accent: Theme.toneFor(root)
     property string textRole: "body"
-    property bool numericValue: true
     property bool compact: false
     property int symbolSize: compact ? Theme.barIconSize : Theme.iconSize
     property int contentGap: compact ? 6 : Theme.gap
@@ -39,7 +39,7 @@ Button {
         radius: root.round ? height / 2 : Theme.controlRadius
         color: root.joined ? "transparent" : root.selected ? Theme.fade(root.accent, Theme.selectedAlpha + (root.down ? .06 : 0))
             : Theme.fade(Theme.palette.text, root.down ? Theme.pressedAlpha : root.hovered ? Theme.hoverAlpha : 0)
-        border.width: root.visualFocus ? 1.5 : 0
+        border.width: root.visualFocus ? Theme.focusWidth : 0
         border.color: Theme.palette.focus
         Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
     }
@@ -60,10 +60,10 @@ Button {
                 text: root.value.length ? root.value : root.text
                 horizontalAlignment: root.symbol.length ? root.valueAlignment : Text.AlignHCenter
                 color: root.shownInk; role: root.textRole
-                numeric: root.value.length > 0 && root.numericValue
+                numeric: root.value.length > 0
                 elide: Text.ElideRight; strong: root.emphasized || root.selected
             }
         }
     }
-    Hint { owner: root; requested: root.hovered && !root.selected && root.hint.length > 0; heading: root.hintTitle; text: root.hint }
+    Hint { owner: root; requested: root.hovered && !root.selected && (root.hint.length > 0 || root.hintRows.length > 0); text: root.hint; rows: root.hintRows }
 }

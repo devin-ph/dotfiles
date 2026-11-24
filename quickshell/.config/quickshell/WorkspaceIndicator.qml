@@ -21,7 +21,6 @@ Item {
     readonly property int dot: 8
     readonly property int capsule: 26
     readonly property int gap: 9
-    readonly property int motion: 320
     width: row.width
     height: Theme.barHeight
     Component.onCompleted: { sync(); Qt.callLater(() => { ready = true; }); }
@@ -90,8 +89,8 @@ Item {
                     if (live) workspace = live;
                     born = Qt.binding(() => slot.leaving ? 0 : 1);
                 }
-                Behavior on born { NumberAnimation { duration: root.motion; easing.type: Easing.OutQuint } }
-                Behavior on markerWidth { enabled: root.ready; NumberAnimation { duration: root.motion; easing.type: Easing.OutQuint } }
+                Behavior on born { NumberAnimation { duration: Theme.motionWorkspace; easing.type: Easing.OutQuint } }
+                Behavior on markerWidth { enabled: root.ready; NumberAnimation { duration: Theme.motionWorkspace; easing.type: Easing.OutQuint } }
                 onBornChanged: if (leaving && born <= 0) Qt.callLater(() => root.forget(slot.wsId))
                 width: (markerWidth + root.gap) * born
                 height: root.height
@@ -103,7 +102,7 @@ Item {
                     opacity: slot.born
                     color: slot.urgent ? Theme.palette.critical : slot.current ? Theme.palette.primary
                         : Theme.fade(Theme.palette.text, slot.occupied ? .62 : .22)
-                    Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: root.motion; easing.type: Easing.OutQuint } }
+                    Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionWorkspace; easing.type: Easing.OutQuint } }
                 }
                 MouseArea {
                     anchors.fill: parent

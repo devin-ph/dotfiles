@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import "CalendarMath.js" as Dates
-import "Lunar.js" as Lunar
 
 PopupSheet {
     id: root
@@ -16,6 +15,11 @@ PopupSheet {
     property int yearPage: Math.floor(month.getFullYear() / 12) * 12
     readonly property string selectedIso: Qt.formatDate(selected, "yyyy-MM-dd")
     readonly property string monthIso: Qt.formatDate(month, "yyyy-MM")
+    // Names, formats and the first day of the week follow the system locale.
+    readonly property var locale: Qt.locale()
+    readonly property int firstDay: locale.firstDayOfWeek
+    // The locale's long date without its weekday ("MMMM d, yyyy" for en_US).
+    readonly property string dateFormat: locale.dateFormat(Locale.LongFormat).replace(/^dddd[,.\s]*|[,\s]*dddd/, "")
     title: "Calendar"
     onOpened: pickingYear = false
     function today(): void {
@@ -46,7 +50,7 @@ PopupSheet {
     sheetBody: Component {
         Column {
             id: body
-            spacing: 14
+            spacing: Theme.sectionGap
             Connections {
                 target: root
                 function onNavigationKey(event): void {
@@ -64,19 +68,11 @@ PopupSheet {
                     event.accepted = true;
                 }
             }
-            // Hero: today's weekday and date, with the time beside it.
-            RowLayout {
-                width: parent.width; spacing: Theme.gap
-                Column {
-                    Layout.fillWidth: true; spacing: 2
-                    UiText { text: Qt.formatDate(root.now, "dddd"); role: "overline"; color: root.tone }
-                    UiText { text: Qt.formatDate(root.now, "d MMMM"); role: "hero"; color: Theme.palette.bright }
-                    UiText { text: Qt.formatDate(root.now, "yyyy"); role: "body"; color: Theme.palette.muted }
-                }
-                UiText {
-                    Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                    text: Qt.formatDateTime(root.now, "HH:mm:ss"); role: "value"; color: Theme.palette.text
-                }
+            // Hero: the selected day, its weekday above its date.
+            Column {
+                width: parent.width; spacing: 2
+                UiText { text: root.locale.dayName(root.selected.getDay(), Locale.LongFormat); role: "overline"; color: root.tone }
+                UiText { width: parent.width; elide: Text.ElideRight; text: root.selected.toLocaleDateString(root.locale, root.dateFormat); role: "hero"; color: Theme.palette.bright }
             }
             Rectangle { width: parent.width; height: 1; color: Theme.fade(Theme.palette.text, .07) }
             // Month navigation: ‹ Month Year › and Today.
@@ -89,7 +85,7 @@ PopupSheet {
                 }
                 Action {
                     Layout.fillWidth: true
-                    text: root.pickingYear ? root.yearPage + " – " + (root.yearPage + 11) : Qt.formatDate(root.month, "MMMM yyyy")
+                    text: root.pickingYear ? root.yearPage + " – " + (root.yearPage + 11) : root.locale.standaloneMonthName(root.month.getMonth()) + " " + root.month.getFullYear()
                     textRole: "label"; emphasized: true
                     hint: root.pickingYear ? "Back to the month" : "Choose a year"; Accessible.name: text
                     onClicked: { root.yearPage = Math.floor(root.month.getFullYear() / 12) * 12; root.pickingYear = !root.pickingYear; }
@@ -114,7 +110,7 @@ PopupSheet {
                 // snaps instead when the month changes, and gives way to today's solid circle.
                 readonly property real cellWidth: width / 7
                 readonly property int selectedCell: {
-                    for (let i = 0; i < 42; ++i) if (Dates.same(Dates.cell(root.month, i), root.selected)) return i;
+                    for (let i = 0; i < 42; ++i) if (Dates.same(Dates.cell(root.month, i, root.firstDay), root.selected)) return i;
                     return -1;
                 }
                 property string tintMonth: ""
@@ -149,12 +145,11 @@ PopupSheet {
                     Row {
                         width: parent.width; height: 22
                         Repeater {
-                            model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                            model: 7
                             UiText {
-                                required property string modelData
                                 required property int index
                                 width: body.width / 7; height: 22
-                                text: modelData; role: "overline"
+                                text: root.locale.dayName((root.firstDay + index) % 7, Locale.ShortFormat); role: "overline"
                                 color: Theme.palette.muted
                                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                             }
@@ -167,16 +162,13 @@ PopupSheet {
                             delegate: Action {
                                 id: day
                                 required property int index
-                                readonly property date dayDate: Dates.cell(root.month, index)
+                                readonly property date dayDate: Dates.cell(root.month, index, root.firstDay)
                                 readonly property bool isToday: Dates.same(dayDate, root.now)
                                 readonly property bool isSelected: Dates.same(dayDate, root.selected)
                                 readonly property bool inMonth: dayDate.getMonth() === root.month.getMonth()
-                                // Vietnamese holidays (solar and lunar) on this day; ordinary days have none.
-                                readonly property var holidays: Lunar.holidays(dayDate)
-                                readonly property bool special: holidays.length > 0
                                 width: body.width / 7; height: 36
                                 text: dayDate.getDate()
-                                Accessible.name: Qt.formatDate(dayDate, "dddd d MMMM yyyy")
+                                Accessible.name: dayDate.toLocaleDateString(root.locale, Locale.LongFormat)
                                 background: Item {
                                     Rectangle {
                                         anchors.centerIn: parent
@@ -184,27 +176,17 @@ PopupSheet {
                                         color: day.isToday ? root.tone
                                             : day.hovered && !day.isSelected ? Theme.fade(Theme.palette.text, Theme.hoverAlpha) : "transparent"
                                         // Only keyboard focus draws a ring.
-                                        border.width: day.visualFocus ? 1.5 : 0
+                                        border.width: day.visualFocus ? Theme.focusWidth : 0
                                         border.color: Theme.palette.focus
-                                        Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
-                                    }
-                                    // A holiday is marked with a dot under its number.
-                                    Rectangle {
-                                        visible: day.special
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        anchors.bottom: parent.bottom; anchors.bottomMargin: 5
-                                        width: 4; height: 4; radius: 2
-                                        color: day.isToday ? Theme.palette.onAccent : Theme.palette.highlight
                                         Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
                                     }
                                 }
                                 contentItem: UiText {
                                     text: day.text
                                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                                    color: day.isToday ? Theme.palette.onAccent : day.isSelected ? Theme.palette.bright
-                                        : day.special ? Theme.palette.highlight : Theme.palette.text
+                                    color: day.isToday ? Theme.palette.onAccent : day.isSelected ? Theme.palette.bright : Theme.palette.text
                                     opacity: day.inMonth ? 1 : .35
-                                    strong: day.isSelected || day.isToday || day.special
+                                    strong: day.isSelected || day.isToday
                                 }
                                 onClicked: root.choose(dayDate)
                             }
@@ -245,24 +227,13 @@ PopupSheet {
                             background: Rectangle {
                                 radius: Theme.controlRadius
                                 color: Theme.palette.cardRaised
-                                border.width: 1; border.color: yearEntry.focus ? Theme.palette.focus : Theme.palette.edge
+                                border.width: 1; border.color: yearEntry.activeFocus ? Theme.palette.focus : Theme.palette.edge
                             }
                             onAccepted: if (acceptableInput) root.chooseYear(Number(text))
                         }
                         Action { text: "Go"; accent: root.tone; onClicked: if (yearEntry.acceptableInput) root.chooseYear(Number(yearEntry.text)) }
                     }
                 }
-            }
-            // The selected day's holidays; nothing for an ordinary day.
-            Card {
-                readonly property var names: Lunar.holidays(root.selected)
-                width: parent.width
-                visible: names.length > 0 && !root.pickingYear
-                padding: 10
-                symbol: "local/star"
-                title: names.join(" · ")
-                subtitle: Qt.formatDate(root.selected, "dddd, d MMMM yyyy")
-                tone: Theme.palette.highlight; filled: true
             }
         }
     }

@@ -41,7 +41,7 @@ Slider {
     background: Rectangle {
         x: root.leftPadding; y: root.topPadding + root.availableHeight / 2 - height / 2
         width: root.availableWidth; height: root.grooveHeight; radius: height / 2
-        color: Theme.fade(Theme.palette.text, root.hovered ? .14 : .10)
+        color: Theme.fade(Theme.palette.text, .10 + (root.hovered ? Theme.hoverAlpha : 0))
         Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
         Rectangle {
             width: Math.max(parent.height, root.visualPosition * parent.width); height: parent.height; radius: parent.radius
@@ -54,7 +54,7 @@ Slider {
         y: root.topPadding + root.availableHeight / 2 - height / 2
         width: 16; height: 16; radius: 8
         color: root.enabled ? Theme.palette.bright : Theme.palette.muted
-        border.width: root.focus ? 2 : 0
+        border.width: root.visualFocus ? Theme.focusWidth : 0
         border.color: Theme.palette.focus
         scale: root.pressed ? 1.15 : root.hovered ? 1.06 : 1
         Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }

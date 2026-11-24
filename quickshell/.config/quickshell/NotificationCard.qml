@@ -55,6 +55,7 @@ Item {
         id: surface
         anchors.fill: parent
         material: card.popup ? "osd" : "control"
+        radius: card.popup ? Theme.sheetRadius : Theme.cardRadius
         color: card.popup ? Theme.palette.popup : Theme.palette.card
         border.color: card.critical ? Theme.fade(Theme.palette.critical, .6) : card.popup ? Theme.palette.edge : Theme.fade(Theme.palette.text, .05)
     }

@@ -14,7 +14,7 @@ Button {
     background: Rectangle {
         radius: Theme.controlRadius
         color: Theme.fade(Theme.palette.critical, .14)
-        border.width: root.visualFocus ? 1.5 : 0
+        border.width: root.visualFocus ? Theme.focusWidth : 0
         border.color: Theme.palette.focus
         Rectangle {
             anchors.fill: parent; radius: parent.radius

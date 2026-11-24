@@ -15,7 +15,6 @@ Item {
     // The sheet's tone by default; status cards override it.
     property color tone: Theme.toneFor(root)
     property bool filled: false
-    property bool raised: false
     property int padding: 12
     // A control at the trailing end of the header (a switch, a button), instead of `value`.
     property Component trailing: null
@@ -24,8 +23,8 @@ Item {
     implicitHeight: column.implicitHeight + padding * 2
     Rectangle {
         anchors.fill: parent
-        radius: Theme.controlRadius + 3
-        color: root.raised ? Theme.palette.cardRaised : Theme.palette.card
+        radius: Theme.cardRadius
+        color: Theme.palette.card
         border.width: 1
         border.color: Theme.fade(Theme.palette.text, .05)
     }

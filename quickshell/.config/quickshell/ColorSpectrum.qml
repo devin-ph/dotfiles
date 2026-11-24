@@ -110,7 +110,7 @@ Item {
                 width: root.pane - 38; height: 30
                 radius: Theme.controlRadius
                 color: Theme.palette.card
-                border.width: hex.activeFocus ? 1.5 : 1
+                border.width: 1
                 border.color: hex.activeFocus ? Theme.palette.focus : Theme.palette.edge
                 UiText {
                     id: hash

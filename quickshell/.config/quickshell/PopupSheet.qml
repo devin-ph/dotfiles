@@ -11,14 +11,10 @@ PopupWindow {
     property string title: ""
     // A muted line beside the title (e.g. "40%" or the selected date).
     property string subtitle: ""
-    // The glass surface's width. No margin around it: Hyprland blurs a popup's whole
-    // rectangle, so anything drawn outside the glass (a drop shadow) would show a blurred halo.
-    property real surfaceWidth: Theme.sheetWidth
     // The corner the sheet grows from as it opens: the side of the island it is attached to.
     property int origin: Item.Top
     // The sheet's own colour, which its controls take (Theme.toneFor).
     property color tone: Theme.palette.primary
-    readonly property int shadowMargin: 0
     property Component sheetBody
     // Controls in the heading, before the close button (the control centre's Clear all).
     property Component headerActions: null
@@ -28,19 +24,20 @@ PopupWindow {
     property bool clearedByCompositor: false
     property bool hintsRegistered: false
     readonly property Item keyScope: content
-    readonly property Item backdrop: backdropLayer
     property Item keyTarget: content
     readonly property bool hasKeyboardFocus: content.activeFocus
     readonly property bool grabActive: grab.active
     signal opened()
     signal navigationKey(var event)
     anchor.window: panel
-    anchor.rect.y: panel.height + Theme.gap - shadowMargin
+    anchor.rect.y: panel.height + Theme.gap
     visible: false
     grabFocus: false
     color: "transparent"
-    implicitWidth: surfaceWidth + shadowMargin * 2
-    readonly property real openHeight: Math.ceil((Theme.inset * 2 + Theme.controlHeight + Theme.headerGap + (body.item ? (body.item as Item).implicitHeight : 0)) / 4) * 4 + shadowMargin * 2
+    // Every sheet is one width. Nothing is drawn outside the glass: Hyprland blurs a popup's whole
+    // rectangle, so a drop shadow would show as a blurred halo.
+    implicitWidth: Theme.sheetWidth
+    readonly property real openHeight: Math.ceil((Theme.inset * 2 + Theme.controlHeight + Theme.headerGap + (body.item ? (body.item as Item).implicitHeight : 0)) / 4) * 4
     // The height while hidden is the last open one: the body unloads as the sheet closes, and a
     // shrink before the unmap squashes the last frame into the header strip as Hyprland fades it out.
     property real heldHeight: 0
@@ -139,12 +136,9 @@ PopupWindow {
     GlassSurface {
         id: surface
         anchors.fill: parent
-        anchors.margins: root.shadowMargin
         transformOrigin: root.origin
         property color sheetTone: root.tone
         material: "sheet"
-        // A layer behind the content, for sheets that paint their own backdrop (none at present).
-        Item { id: backdropLayer; anchors.fill: parent }
         FocusScope {
             id: content
             anchors.fill: parent; anchors.margins: Theme.inset

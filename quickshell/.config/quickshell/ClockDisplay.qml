@@ -36,8 +36,8 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
-    Hint { owner: root; requested: mouse.containsMouse && !root.expanded; text: Qt.formatDate(root.now, "dddd, d MMMM") }
+    Hint { owner: root; requested: mouse.containsMouse && !root.expanded; text: root.now.toLocaleDateString(Qt.locale(), Locale.LongFormat) }
     Accessible.role: Accessible.Button
-    Accessible.name: "Calendar · " + Qt.formatDateTime(now, "dddd d MMMM yyyy HH:mm:ss")
+    Accessible.name: "Calendar · " + now.toLocaleDateString(Qt.locale(), Locale.LongFormat) + " " + Qt.formatTime(now, "HH:mm:ss")
     Accessible.onPressAction: clicked()
 }

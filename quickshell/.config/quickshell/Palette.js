@@ -233,7 +233,7 @@ function presentation(c, plan) {
         // Layers inside a sheet: cards and raised cards (hover, inputs).
         card: alpha(r.surface, .55), cardRaised: alpha(r.surface_alt, .75),
         shadow: alpha(r.shadow, .55),
-        success: r.success, warning: r.warning, critical: r.error, charging: r.success,
+        success: r.success, warning: r.warning, critical: r.error,
         successBright: r.success_bright, warningBright: r.warning_bright, criticalBright: r.error_bright,
         info: r.info, infoBright: r.info_bright, onCritical: r.on_error
     };
@@ -249,5 +249,5 @@ function presentation(c, plan) {
 // Names Theme.palette exposes (and the theme inspection reports).
 var PRESENTATION = ["text", "muted", "bright", "primary", "highlight", "focus",
     "selectionFill", "onSelection", "onAccent", "edge", "bar", "popup", "card", "cardRaised", "shadow",
-    "success", "warning", "critical", "charging", "successBright", "warningBright", "criticalBright",
+    "success", "warning", "critical", "successBright", "warningBright", "criticalBright",
     "info", "infoBright", "onCritical"].concat(METRIC_TONES, CONTROL_TONES, ["toneCalendar", "toneDiskWrite"]);

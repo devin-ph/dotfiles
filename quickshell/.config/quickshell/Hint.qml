@@ -1,18 +1,20 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 
-// A passive glass label under a control: an optional bold heading and a line or two of text.
+// A passive glass label under a control: a line or two of text, or rows of a name and a value.
 PopupWindow {
     id: root
     required property Item owner
     property string text: ""
-    property string heading: ""
+    // Instead of text: [{label, value, muted}], the values aligned in a column; a muted one is grey.
+    property var rows: []
     property bool requested: false
     property bool ready: false
     // Held back after a sheet closes until the pointer leaves the control: a hint mapped as the
     // sheet unmaps is drawn by Hyprland with the closing sheet's last frame, squashed to its size.
     property bool suppressed: false
-    readonly property bool permitted: requested && !suppressed && text.length > 0 && Theme.visibleSheets === 0
+    readonly property bool permitted: requested && !suppressed && (text.length > 0 || rows.length > 0) && Theme.visibleSheets === 0
     visible: permitted && ready
     onRequestedChanged: if (!requested) suppressed = false
     Connections {
@@ -27,6 +29,7 @@ PopupWindow {
     grabFocus: false
     mask: Region {} // Hints never receive pointer input or take a grab.
     color: "transparent"
+    readonly property Item content: rows.length ? table : label
     implicitWidth: content.width + 22
     implicitHeight: content.implicitHeight + 14
     onPermittedChanged: {
@@ -45,27 +48,31 @@ PopupWindow {
         id: body
         width: root.width; height: root.height
         GlassSurface { anchors.fill: parent; material: "hint" }
-        TextMetrics { id: summaryMetrics; font: label.font; text: root.text }
-        Column {
-            id: content
+        UiText {
+            id: label
+            visible: !root.rows.length
             x: 11; y: 7
-            width: Math.min(340, Math.ceil(Math.max(title.implicitWidth, root.heading.length ? summaryMetrics.advanceWidth : label.implicitWidth)))
-            spacing: root.heading.length ? 2 : 0
-            UiText {
-                id: title
-                width: parent.width
-                visible: text.length > 0
-                text: root.heading; role: "body"; strong: true; color: Theme.palette.bright
-                wrapMode: Text.NoWrap; elide: Text.ElideRight
-            }
-            UiText {
-                id: label
-                width: parent.width
-                text: root.text; role: "body"
-                wrapMode: Text.Wrap
-                maximumLineCount: root.heading.length ? 1 : 2
-                elide: Text.ElideRight
-                color: root.heading.length ? Theme.palette.muted : Theme.palette.text
+            width: Math.min(340, Math.ceil(implicitWidth))
+            text: root.text
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+        }
+        GridLayout {
+            id: table
+            visible: root.rows.length > 0
+            x: 11; y: 7
+            width: implicitWidth
+            columns: 2; columnSpacing: 18; rowSpacing: 3
+            Repeater {
+                model: root.rows.reduce((cells, row) => cells.concat([{text: row.label}, {text: row.value, value: true, muted: !!row.muted}]), [])
+                UiText {
+                    required property var modelData
+                    Layout.alignment: modelData.value ? Qt.AlignRight : Qt.AlignLeft
+                    Layout.maximumWidth: modelData.value ? -1 : 240
+                    text: modelData.text; numeric: !!modelData.value; elide: Text.ElideRight
+                    color: !modelData.value ? Theme.palette.text : modelData.muted ? Theme.palette.muted : Theme.palette.bright
+                }
             }
         }
     }

@@ -44,8 +44,8 @@ Item {
             symbol: Notifications.dnd ? "status/notifications-disabled" : "legacy/preferences-system-notifications"
             selected: root.activeView === "notifications"
             ink: Notifications.count > 0 || Notifications.dnd ? Theme.palette.toneNotifications : Theme.palette.muted
-            hint: (Notifications.count === 0 ? "No notifications" : Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications")
-                + (Notifications.dnd ? " · Do not disturb" : "") + "\nRight click: do not disturb"
+            // The count: the badge only says some exist.
+            hint: Notifications.count === 0 ? "" : Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications"
             Accessible.name: "Notifications · " + Notifications.count + (Notifications.dnd ? " · Do not disturb" : "")
             onClicked: root.requested("notifications")
             // Unread badge: a small dot that pops in with the first notification.
@@ -77,7 +77,11 @@ Item {
             selected: root.mediaAudioActive
             joined: true
             ink: Audio.output.muted ? Theme.palette.muted : Theme.palette.toneAudio
-            hint: Audio.output.available ? "Output volume · " + Audio.output.value : "Audio unavailable"
+            // Where the sound plays and the microphone listens, with their levels (grey while muted).
+            hint: Audio.output.available ? "" : "Audio unavailable"
+            hintRows: !Audio.output.available ? [] : [Audio.output, Audio.input].filter(e => e.available)
+                .map(e => ({label: Audio.place(e), value: Math.round(e.volume) + "%", muted: e.muted}))
+            onHoveredChanged: if (hovered) Audio.readPorts()
             Accessible.name: "Audio · " + Audio.output.value
             onClicked: root.requested("audio")
             MouseArea {
@@ -94,7 +98,7 @@ Item {
             symbol: Connectivity.icon
             selected: root.activeView === "connectivity"
             ink: Connectivity.connected ? Theme.palette.toneConnectivity : Theme.palette.muted
-            hint: Connectivity.connected ? "Connected to " + Connectivity.name : Connectivity.name
+            hint: [Connectivity.name].concat(Connectivity.bluetoothDevices.filter(d => d.connected).map(d => d.name)).join("\n")
             Accessible.name: "Connections · " + Connectivity.name
             onClicked: root.requested("connectivity")
             Rectangle { width: 3; height: 3; radius: 1.5; x: parent.width - 7; y: 5; visible: Connectivity.bluetoothConnected > 0; color: Theme.palette.success }
@@ -110,8 +114,9 @@ Item {
             readonly property bool settled: Battery.available && (Battery.state === UPowerDeviceState.FullyCharged || Battery.state === UPowerDeviceState.PendingCharge)
             symbol: Battery.icon; value: settled ? "" : Battery.value
             selected: root.activeView === "battery"
-            ink: Qt.colorEqual(Battery.ink, Theme.palette.text) ? Theme.palette.toneBattery : Battery.ink
-            hint: Battery.status + " · " + Battery.value
+            ink: Battery.low ? Battery.ink : Theme.palette.toneBattery
+            // While it charges or drains, the time left; settled, the charge the bar leaves out.
+            hint: settled ? Battery.value + " · " + Battery.status : Battery.estimate
             Accessible.name: "Battery · " + Battery.status + " · " + Battery.value
             onClicked: root.requested("battery")
         }
@@ -122,8 +127,7 @@ Item {
             symbol: "system-shutdown"; category: "actions"
             ink: Theme.palette.tonePower
             selected: root.activeView === "power"
-            hint: "Power"
-            Accessible.name: "Power and cooling"
+            Accessible.name: "Power"
             onClicked: root.requested("power")
         }
     }

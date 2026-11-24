@@ -45,19 +45,23 @@ _Avoid_: Counter, indicator
 ### Surfaces
 
 **Sheet**:
-A glass popup opened from a bar control that takes the pointer grab until dismissed (system, calendar, media & audio, notifications, connections, battery).
+A glass popup opened from a bar control that takes the pointer grab until dismissed (system, calendar, media & audio, notifications, connections, battery & performance). Every sheet has the same width.
 _Avoid_: Popup, dropdown, menu
 
 **System sheet**:
 The sheet a metric opens: one tab per metric with its history chart and details; the disk tab adds usage and what it reads and writes.
 _Avoid_: Task manager, stats popup
 
-**Holiday**:
-A Vietnamese public or traditional day (solar, or lunar such as Tết and Trung thu) that the calendar marks and names.
-_Avoid_: Event, special day
+**Calendar sheet**:
+The sheet the clock opens: the selected day's weekday and date above the month grid, all named and ordered as the system locale says (its first day of the week included).
+_Avoid_: Date picker, agenda
+
+**Battery sheet**:
+The sheet the battery control opens, titled battery & performance: the charge with its state and estimate, energy and power draw, full charge, the display brightness and the performance profiles.
+_Avoid_: Power sheet, battery popup
 
 **Card**:
-A grouped block inside a sheet, a soft layer above its glass (an audio endpoint, do not disturb, a notification).
+A grouped block inside a sheet, a soft layer above its glass (an audio endpoint, do not disturb, a notification, full charge).
 _Avoid_: Panel, box, section
 
 **Tile**:
@@ -159,7 +163,7 @@ One of the named colours in the palette output that the wallpaper produces (acce
 _Avoid_: Theme colour, wal colour
 
 **Presentation colour**:
-A colour the shell derives from palette roles for one purpose: primary for the workspace indicator and anything on or selected outside a module, highlight for noteworthy content (holidays, the badge), focus for keyboard focus, the selection fill for the item in use, and each module's tone. It never adds chroma the roles do not have, and colours are flat: no gradients.
+A colour the shell derives from palette roles for one purpose: primary for the workspace indicator and anything on or selected outside a module, highlight for noteworthy content (the badge), focus for keyboard focus, the selection fill for the item in use, and each module's tone. It never adds chroma the roles do not have, and colours are flat: no gradients.
 _Avoid_: Theme colour, custom colour, accent2
 
 **Tone**:
@@ -173,7 +177,7 @@ The one chosen among siblings: a tab, a segment, a date, the control whose sheet
 _Avoid_: Active, highlighted
 
 **On**:
-A thing that is enabled or running: a switch, a connection tile, today, playback, the current workspace. Shown solid in its tone (primary outside a module).
+A thing that is enabled or running: a switch, a connection tile, today, playback, a charging battery, the current workspace. Shown solid in its tone (primary outside a module).
 _Avoid_: Active, checked
 
 **Hover**:

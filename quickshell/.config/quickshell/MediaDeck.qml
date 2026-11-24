@@ -76,7 +76,7 @@ Item {
     Rectangle {
         id: base
         anchors.fill: parent
-        radius: Theme.controlRadius + 5
+        radius: Theme.cardRadius
         color: Theme.palette.card
         border.width: 1
         border.color: Theme.fade(Theme.palette.text, .05)
@@ -253,7 +253,7 @@ Item {
                     Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
                     background: Rectangle {
                         radius: width / 2; color: root.accent
-                        border.width: playButton.visualFocus ? 2 : 0; border.color: Theme.palette.focus
+                        border.width: playButton.visualFocus ? Theme.focusWidth : 0; border.color: Theme.palette.focus
                     }
                     contentItem: Item {
                         SymbolIcon {

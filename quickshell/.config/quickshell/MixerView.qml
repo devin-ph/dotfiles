@@ -81,7 +81,7 @@ Column {
             radius: Theme.controlRadius
             color: choice.current ? Theme.fade(Theme.palette.selectionFill, .16)
                 : Theme.fade(Theme.palette.text, choice.down ? Theme.pressedAlpha : choice.hovered ? Theme.hoverAlpha : 0)
-            border.width: choice.focus ? 1 : 0
+            border.width: choice.visualFocus ? Theme.focusWidth : 0
             border.color: Theme.palette.focus
             Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
         }

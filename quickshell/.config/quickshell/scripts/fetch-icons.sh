@@ -12,7 +12,7 @@ NAMES=(
   battery-charging battery-plus battery-warning power arrow-clockwise sign-out lock
   magnifying-glass sun play pause skip-back skip-forward music-note x caret-left caret-right caret-up
   caret-down warning headphones headset keyboard mouse device-mobile desktop pencil-simple
-  moon star cpu monitor memory hard-drives leaf scales gauge shuffle repeat repeat-once
+  moon cpu monitor memory hard-drives leaf scales gauge shuffle repeat repeat-once
   selection app-window paint-brush crop eyedropper arrow-counter-clockwise copy floppy-disk text-t push-pin palette camera drop-half circle arrows-out-simple
   trash calculator globe smiley clipboard-text image video-camera stop
 )

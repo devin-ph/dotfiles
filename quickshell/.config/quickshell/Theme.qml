@@ -22,20 +22,22 @@ Singleton {
     readonly property int barInset: 10
     readonly property int headerGap: 12
     readonly property int inset: 16
-    readonly property int sectionGap: 16
+    readonly property int sectionGap: 14
     readonly property int barHeight: 38
     readonly property int barControlHeight: 32
     readonly property int barIconSize: 15
     readonly property int islandRadius: 9
     readonly property int sheetRadius: 12
     readonly property int controlRadius: 7
+    // Cards, tiles and the segmented control.
+    readonly property int cardRadius: controlRadius + 3
     readonly property int controlHeight: 34
     readonly property int iconSize: 16
     readonly property int valueWidth: 40
-    readonly property int sheetWidth: 352
+    readonly property int sheetWidth: 392
     readonly property int motionFast: 110
     readonly property int motionPopup: 180
-    readonly property int motionWorkspace: 210
+    readonly property int motionWorkspace: 320
     readonly property int motionResize: 180
     readonly property int motionIsland: 220
     readonly property int hintDelay: 420
@@ -47,6 +49,7 @@ Singleton {
     readonly property real hoverAlpha: .08
     readonly property real selectedAlpha: .22
     readonly property real pressedAlpha: .14
+    readonly property real focusWidth: 1.5
     // The palette output is the only theme input (ADR-0003).
     readonly property string directory: Quickshell.env("Q0_THEME_DIR") || Quickshell.env("HOME") + "/.config/theme-generated"
     readonly property string source: directory + "/palette.json"
@@ -126,7 +129,6 @@ Singleton {
         readonly property color success: root.presented.success
         readonly property color warning: root.presented.warning
         readonly property color critical: root.presented.critical
-        readonly property color charging: root.presented.charging
         readonly property color successBright: root.presented.successBright
         readonly property color warningBright: root.presented.warningBright
         readonly property color criticalBright: root.presented.criticalBright

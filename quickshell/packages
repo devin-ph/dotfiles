@@ -1,7 +1,7 @@
 quickshell
 awww                # wallpaper daemon the bar and picker drive
 wireplumber         # wpctl: volume
-libpulse            # pactl: mixer
+libpulse            # pactl: mixer, the audio hint's ports
 pipewire-pulse
 brightnessctl
 playerctl

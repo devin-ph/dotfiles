@@ -14,7 +14,6 @@ PopupSheet {
     onOpened: openSerial++
     readonly property bool notificationsShown: visible && view === "notifications"
     title: view === "notifications" ? "Notifications" : "Media & audio"
-    surfaceWidth: view === "notifications" ? 376 : 392
     sheetBody: view === "notifications" ? notificationsView : audioView
     headerActions: view === "notifications" && Notifications.count > 0 ? clearAll : null
     function open(kind: string): void {

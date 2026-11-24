@@ -11,7 +11,6 @@ PopupSheet {
     tone: Theme.metricTone(tab)
     property string tab: "CPU"
     title: "System"
-    surfaceWidth: 380
     readonly property var tabs: [{key: "CPU", label: "CPU"}, {key: "GPU", label: "GPU"}, {key: "MEM", label: "Memory"}, {key: "DSK", label: "Disk"}]
     readonly property string reading: tab === "CPU" ? Metrics.cpu : tab === "GPU" ? Metrics.gpu : tab === "MEM" ? Metrics.memory : Metrics.disk
     readonly property string details: tab === "CPU" ? Metrics.cpuHint : tab === "GPU" ? Metrics.gpuHint : tab === "MEM" ? Metrics.memoryHint : Metrics.diskHint
@@ -38,7 +37,7 @@ PopupSheet {
         }
     }
     sheetBody: Column {
-        spacing: 14
+        spacing: Theme.sectionGap
         SegmentedControl {
             width: parent.width
             model: root.tabs
@@ -47,7 +46,7 @@ PopupSheet {
         }
         RowLayout {
             width: parent.width; spacing: Theme.gap
-            UiText { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; text: root.tab === "CPU" ? "Processor" : root.tab === "GPU" ? Metrics.gpuBrief.split(" · ")[0] : root.tab === "MEM" ? "Memory" : "Disk"; role: "label"; strong: true; color: Theme.palette.bright }
+            UiText { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; text: root.tab === "CPU" ? Metrics.cpuName : root.tab === "GPU" ? Metrics.gpuName : root.tab === "MEM" ? "Memory" : "Disk"; role: "label"; strong: true; color: Theme.palette.bright }
             UiText { text: root.reading; role: "value"; color: root.readingTone }
         }
         // Processor, graphics, memory: the last two minutes.

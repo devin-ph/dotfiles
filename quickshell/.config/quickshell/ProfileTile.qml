@@ -16,10 +16,10 @@ ControlButton {
     Accessible.name: "Performance profile · " + modelData.label + (selected ? " · selected" : "")
     onClicked: Performance.setProfile(modelData.key)
     background: Rectangle {
-        radius: Theme.controlRadius + 2
+        radius: Theme.cardRadius
         color: tile.selected ? Theme.mix(Theme.palette.card, tile.tone, Theme.selectedAlpha + (tile.down ? .06 : 0))
             : Theme.mix(Theme.palette.card, Theme.palette.text, tile.down ? Theme.pressedAlpha : tile.hovered ? Theme.hoverAlpha : 0)
-        border.width: tile.visualFocus ? 1.5 : tile.selected ? 1 : 0
+        border.width: tile.visualFocus ? Theme.focusWidth : tile.selected ? 1 : 0
         border.color: tile.visualFocus ? Theme.palette.focus : Theme.fade(tile.tone, .5)
         Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }

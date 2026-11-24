@@ -11,10 +11,9 @@ Singleton {
         && device.isLaptopBattery && isFinite(device.percentage) && device.percentage >= 0 && device.percentage <= 1
     readonly property real percent: available ? device.percentage * 100 : 0
     readonly property int state: available ? device.state : UPowerDeviceState.Unknown
-    // Thresholds intentionally take precedence over charging and full colors.
     readonly property string severity: !available ? "unavailable" : Math.round(percent) <= 10 ? "critical" : Math.round(percent) <= 25 ? "warning" : "normal"
-    readonly property color ink: severity === "critical" ? Theme.palette.critical : severity === "warning" ? Theme.palette.warning
-        : state === UPowerDeviceState.Charging ? Theme.palette.charging : Theme.palette.text
+    readonly property bool low: severity === "critical" || severity === "warning"
+    readonly property color ink: severity === "critical" ? Theme.palette.critical : severity === "warning" ? Theme.palette.warning : Theme.palette.text
     readonly property string value: available ? Math.round(percent) + "%" : "n/a"
     readonly property string status: !available ? "Battery unavailable" : state === UPowerDeviceState.FullyCharged ? "Fully charged"
         : state === UPowerDeviceState.Charging ? "Charging" : state === UPowerDeviceState.Discharging ? "Discharging"

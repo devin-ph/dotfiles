@@ -7,7 +7,6 @@ FocusScope {
     id: root
     property var model: []
     property string current: ""
-    property bool busy: false
     signal chosen(string key)
     readonly property int index: model.findIndex(m => m.key === current)
     implicitHeight: 34
@@ -22,9 +21,9 @@ FocusScope {
     }
     Rectangle {
         anchors.fill: parent
-        radius: Theme.controlRadius + 2
+        radius: Theme.cardRadius
         color: Theme.palette.card
-        border.width: root.activeFocus ? 1 : 0
+        border.width: root.activeFocus ? Theme.focusWidth : 0
         border.color: Theme.palette.focus
     }
     Rectangle {

@@ -89,7 +89,8 @@ Column {
                         Behavior on opacity { NumberAnimation { duration: Theme.motionResize; easing.type: Easing.OutCubic } }
                         width: parent.width
                         height: frameBody.implicitHeight + 12
-                        radius: Theme.controlRadius + 5
+                        // Concentric with the cards inside it, 6 px in.
+                        radius: Theme.cardRadius + 6
                         // Never lit itself: only the cards inside it show hover.
                         color: Theme.fade(Theme.palette.text, .04)
                         border.color: Theme.fade(Theme.palette.text, .08)
@@ -162,9 +163,9 @@ Column {
                                 width: group.width; height: 6
                                 clip: true
                                 Rectangle {
-                                    x: 8 * (edge.index + 1); y: 6 - 2 * Theme.controlRadius
-                                    width: edge.width - 2 * x; height: 2 * Theme.controlRadius
-                                    radius: Theme.controlRadius
+                                    x: 8 * (edge.index + 1); y: 6 - 2 * Theme.cardRadius
+                                    width: edge.width - 2 * x; height: 2 * Theme.cardRadius
+                                    radius: Theme.cardRadius
                                     // The edges light up with the card on top of them.
                                     color: top.hovered ? Qt.tint(Theme.palette.card, Theme.fade(Theme.palette.text, Theme.hoverAlpha)) : Theme.palette.card
                                     opacity: edge.index === 0 ? .9 : .6

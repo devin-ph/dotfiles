@@ -10,7 +10,8 @@ function shiftMonth(d, offset) {
     return date(first.getFullYear(), first.getMonth(), Math.min(d.getDate(), daysInMonth(first.getFullYear(), first.getMonth())));
 }
 function shiftDay(d, offset) { return date(d.getFullYear(), d.getMonth(), d.getDate() + offset); }
-function cell(month, index) {
+// The day in cell `index` of a six-week grid whose weeks start on `firstDay` (0 = Sunday).
+function cell(month, index, firstDay) {
     const first = monthStart(month);
-    return date(first.getFullYear(), first.getMonth(), 1 - (first.getDay() + 6) % 7 + index);
+    return date(first.getFullYear(), first.getMonth(), 1 - (first.getDay() - firstDay + 7) % 7 + index);
 }

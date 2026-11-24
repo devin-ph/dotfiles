@@ -24,9 +24,9 @@ FocusScope {
     Rectangle {
         id: face
         anchors.fill: parent
-        radius: Theme.controlRadius + 4
+        radius: Theme.cardRadius
         color: Theme.palette.card
-        border.width: root.selected || root.activeFocus ? 1.5 : 1
+        border.width: root.activeFocus ? Theme.focusWidth : root.selected ? 1.5 : 1
         border.color: root.activeFocus ? Theme.palette.focus : root.selected ? Theme.fade(root.on ? Theme.palette.bright : Theme.toneFor(root), .7) : Theme.fade(Theme.palette.text, .05)
         Rectangle {
             anchors.fill: parent; radius: parent.radius
@@ -36,7 +36,7 @@ FocusScope {
         }
         Rectangle {
             anchors.fill: parent; radius: parent.radius
-            color: Theme.fade(root.on ? Theme.palette.onAccent : Theme.palette.text, tile.containsMouse ? .06 : 0)
+            color: Theme.fade(root.on ? Theme.palette.onAccent : Theme.palette.text, tile.containsMouse ? Theme.hoverAlpha : 0)
         }
     }
     MouseArea {
@@ -64,7 +64,7 @@ FocusScope {
         }
         Rectangle {
             Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
-            color: power.containsMouse ? Theme.fade(root.on ? Theme.palette.onAccent : Theme.palette.text, .14) : "transparent"
+            color: power.containsMouse ? Theme.fade(root.on ? Theme.palette.onAccent : Theme.palette.text, Theme.hoverAlpha) : "transparent"
             SymbolIcon {
                 anchors.centerIn: parent; width: 14; height: 14
                 name: "system-shutdown"; category: "actions"

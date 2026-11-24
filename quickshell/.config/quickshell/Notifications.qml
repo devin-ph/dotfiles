@@ -248,6 +248,14 @@ Singleton {
     // action (which dismisses it unless it is resident), or dismiss it when it has none.
     function activate(n): void {
         if (!n) return;
+        // kitty knows which of its windows sent a notification and focuses that one itself when
+        // the default action runs; guessed by name, another kitty (the drop-down terminal) wins.
+        const own = n.actions.find(a => a.identifier === "default");
+        if (own && /^kitty$/.test(n.desktopEntry || n.appName)) {
+            lastActivation = {id: n.id, handler: "app", command: null};
+            own.invoke();
+            return;
+        }
         const handler = handlers.find(h => h.app.test(n.appName) && typeof n.hints[h.hint] === "string" && n.hints[h.hint].length > 0);
         const command = handler && handler.run ? null : handler ? handler.command(n.hints[handler.hint])
             : [Quickshell.shellPath("scripts/focus-window.py"), "--app-name", n.appName || "", "--desktop-entry", n.desktopEntry || "",

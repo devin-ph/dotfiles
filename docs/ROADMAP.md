@@ -155,10 +155,12 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S11 · Power overlay, OSD and wallpaper picker
 
-- [ ] Power overlay: no greeting, Sleep waits for the overlay to fade, neutral hover, `Super+Tab` locks through the UI host (Q51, Q57, Q65)
-- [ ] OSD: a tone per kind, no step count; the volume and brightness scripts trimmed (Q51, Q52)
-- [ ] Wallpaper picker: swatches only, the count only while filtering (Q52, Q58)
-- [ ] Reviewed and checked on screen
+- [x] Power overlay: a farewell for the time of day, Sleep waits for the overlay to fade, neutral hover, `Super+Tab` locks through the UI host (Q51, Q57, Q65)
+- [x] OSD: a tone per kind, no step count; the volume and brightness scripts trimmed (Q51, Q52)
+- [x] Wallpaper picker: swatches only, the count only while filtering (Q52, Q58)
+- [x] System sheet: another metric's page pushed in from its tab's side, as the right island's sheets (asked in S11)
+- [x] Waking from sleep: the lock screen draws at once, not only once the pointer moves (found in S11)
+- [x] Reviewed and checked on screen
 
 ## S12 · Capture, annotator, pins and toasts
 

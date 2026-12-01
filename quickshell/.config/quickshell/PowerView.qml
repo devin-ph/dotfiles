@@ -3,15 +3,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The power overlay's content: a greeting with the uptime, then the session switches.
+// The power overlay's content: a farewell with the uptime, then the session switches.
 FocusScope {
     id: root
     property bool showFocus: false
     property string uptime: ""
+    property string farewell: ""
     implicitWidth: tiles.width
     implicitHeight: column.implicitHeight
     function enter(): void {
         uptimeFile.reload();
+        farewell = pickFarewell(new Date());
         for (let i = 0; i < repeater.count; ++i) {
             const tile = repeater.itemAt(i);
             if (tile) tile.rise();
@@ -31,9 +33,22 @@ FocusScope {
         target: Power
         function onAtChanged(): void { if (Power.visible) root.focusAt(); }
     }
-    function greeting(): string {
-        const hour = new Date().getHours();
-        return hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    // A goodbye for the hour (a short break or the end of the day), sometimes one for the weekday,
+    // picked anew each time the overlay opens.
+    function pickFarewell(now: date): string {
+        const hour = now.getHours(), day = now.getDay();
+        const lines = hour < 5 ? ["Get some sleep, %1", "Sleep well, %1", "Finally calling it a night, %1?", "Don't stay up too late, %1"]
+            : hour < 12 ? ["See you in a bit, %1", "Coffee break, %1?", "Heading out, %1?", "Have a good morning, %1"]
+            : hour < 18 ? ["Taking a break, %1?", "Back soon, %1?", "Stretch your legs, %1", hour < 14 ? "Off to lunch, %1?" : "Have a good afternoon, %1"]
+            : hour < 22 ? ["Calling it a day, %1?", "Have a good evening, %1", "Done for today, %1?", "Enjoy your evening, %1"]
+            : ["Good night, %1", "Sleep well, %1", "Calling it a night, %1?", "See you tomorrow, %1"];
+        if (day === 5 && hour >= 15) lines.push("Have a great weekend, %1");
+        if (day === 0 && hour >= 18) lines.push("Ready for the week, %1?");
+        if (day === 6 || (day === 0 && hour < 18)) lines.push("Enjoy the rest of your weekend, %1");
+        const name = Quickshell.env("USER") || "";
+        const line = lines[Math.floor(Math.random() * lines.length)];
+        return name ? line.arg(name.charAt(0).toUpperCase() + name.slice(1))
+            : line.replace(", %1", "");
     }
     FileView {
         id: uptimeFile
@@ -64,7 +79,7 @@ FocusScope {
             spacing: 4
             UiText {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: root.greeting() + ", " + (Quickshell.env("USER") || "there"); role: "value"
+                text: root.farewell; role: "value"
             }
             UiText {
                 anchors.horizontalCenter: parent.horizontalCenter

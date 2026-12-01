@@ -8,16 +8,17 @@ import Quickshell.Hyprland
 // PowerView draws it in PowerWindow (layer q0-power). Lock and sleep run on a click; log out, reboot
 // and power off run once their tile has been held (PowerTile). The overlay opens from the bar's
 // power control and with Super+Escape (`ui-host-toggle power`); the launcher's log out, reboot and
-// power off commands open it at that switch (`at`). The `power` IPC target: toggle, openAt(kind),
-// lock, close, inspect.
+// power off commands open it at that switch (`at`). Super+Tab locks through `ui-host-lock`. The
+// `power` IPC target: toggle, openAt(kind), lock, close, inspect.
 Singleton {
     id: root
     property bool visible: false
     property var screen: null
     property string error: ""
     property string running: ""
-    // An action waiting for the overlay to be gone before it runs (lock: hyprlock screenshots the
-    // screen for its background, so the overlay and its blur must have left it first).
+    // Lock or sleep, waiting for the overlay to be gone before it runs: hyprlock (also locking
+    // before sleep) screenshots the screen for its background, so the overlay and its blur must
+    // have left it first.
     property string pending: ""
     // The switch that has keyboard focus when the overlay opens ("" = the first, unmarked).
     property string at: ""
@@ -33,10 +34,13 @@ Singleton {
         if (next !== at) at = next; else if (visible) atChanged();
         visible = true;
     }
-    // Lock from elsewhere (the launcher): its layer leaves the screen first, as the overlay's does.
-    function lock(): void {
+    // Lock or sleep from anywhere (the overlay, the launcher, Super+Tab): the overlay's layer, or
+    // the caller's, leaves the screen first.
+    function lock(): void { leave("lock"); }
+    function sleep(): void { leave("sleep"); }
+    function leave(kind: string): void {
         if (pending) return;
-        pending = "lock";
+        pending = kind;
         if (visible) close(); else settle.restart();
     }
     function close(): void { visible = false; }
@@ -44,8 +48,7 @@ Singleton {
     function run(kind: string): void {
         if (busy || pending || !kinds.includes(kind)) return;
         error = "";
-        if (kind === "lock") { lock(); return; }
-        if (kind === "sleep") { close(); Quickshell.execDetached(["/usr/bin/systemctl", "suspend"]); return; }
+        if (kind === "lock" || kind === "sleep") { leave(kind); return; }
         if (kind === "logout") { close(); Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.exit()" : "exit"); return; }
         running = kind;
         action.command = ["/usr/bin/systemctl", kind];
@@ -62,6 +65,7 @@ Singleton {
             const kind = root.pending;
             root.pending = "";
             if (kind === "lock") Quickshell.execDetached(["hyprlock"]);
+            else if (kind === "sleep") Quickshell.execDetached(["/usr/bin/systemctl", "suspend"]);
         }
     }
     Process {

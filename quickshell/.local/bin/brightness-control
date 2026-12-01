@@ -1,67 +1,18 @@
 #!/usr/bin/env bash
 # brightness-control {up|down} [step] - brightness keys (hypr/keybinds.lua).
-# Changes the backlight with brightnessctl, then shows the UI host's OSD over its `osd` IPC
-# target. If the UI host does not answer, ui-host-osd starts it and shows the OSD
-# once it is up (the UI host is also the notification server). Only if that fails
-# too does it fall back to a transient notification, not kept in the notification history.
+# Changes the backlight with brightnessctl, then shows it on the UI host's OSD (ui-host-osd).
 set -euo pipefail
 
-ACTION="${1:-}"
 STEP="${2:-5%}"
-
-case "$ACTION" in
-    up)
-        DELTA="${STEP%+}+"
-        ;;
-    down)
-        DELTA="${STEP%-}-"
-        ;;
+case "${1:-}" in
+    up)   DELTA="${STEP%+}+" ;;
+    down) DELTA="${STEP%-}-" ;;
     *)
         echo "Usage: $0 {up|down} [step]" >&2
         exit 1
         ;;
 esac
 
-# Execute brightness adjustment and capture machine-readable output
-# Format: device,class,current,percentage%,max
-SET_OUTPUT=$(brightnessctl -m set "$DELTA" 2>/dev/null || true)
-
-if [ -z "$SET_OUTPUT" ]; then
-    echo "Error: brightnessctl operation failed or no backlight device found." >&2
-    exit 1
-fi
-
-# Extract percentage from field 4
-PCT_RAW=$(echo "$SET_OUTPUT" | cut -d',' -f4 | tr -d '%')
-
-# If field 4 is missing or non-numeric, compute directly from current and max values
-if [ -z "$PCT_RAW" ] || ! [[ "$PCT_RAW" =~ ^[0-9]+$ ]]; then
-    CUR=$(echo "$SET_OUTPUT" | cut -d',' -f3)
-    MAX=$(echo "$SET_OUTPUT" | cut -d',' -f5)
-    if [ -n "$CUR" ] && [ -n "$MAX" ] && [ "$MAX" -gt 0 ]; then
-        PCT_RAW=$(( (CUR * 100 + MAX / 2) / MAX ))
-    else
-        echo "Error: Failed to parse hardware brightness state." >&2
-        exit 1
-    fi
-fi
-
-# Clamp percentage to real device range [0, 100]
-if [ "$PCT_RAW" -lt 0 ]; then
-    PCT=0
-elif [ "$PCT_RAW" -gt 100 ]; then
-    PCT=100
-else
-    PCT="$PCT_RAW"
-fi
-
-# The UI host's OSD (started if it is down); Q0_SHELL_PATH overrides its config path.
-if "${BASH_SOURCE[0]%/*}/ui-host-osd" brightness "$PCT" false; then
-    exit 0
-fi
-
-notify-send -e -t 1500 -a "Brightness" \
-    -h string:x-canonical-private-synchronous:osd-brightness \
-    -h int:value:"$PCT" \
-    -i display-brightness-symbolic \
-    "Brightness" "${PCT}%" || true
+# -m prints device,class,current,percent%,max.
+PCT=$(brightnessctl -m set "$DELTA" | cut -d, -f4)
+exec "${BASH_SOURCE[0]%/*}/ui-host-osd" brightness "${PCT%\%}" false

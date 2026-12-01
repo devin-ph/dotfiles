@@ -162,10 +162,6 @@ Singleton {
     }
     function copy(text: string): void { Quickshell.execDetached(["wl-copy", "--", text]); }
     function notify(args: var): void { Quickshell.execDetached(["notify-send", "-t", "4000", "--transient"].concat(args)); }
-    // Run `then` once the launcher's layer has left the screen: Hyprland fades it out for 150 ms
-    // (hypr/animations.lua), and hyprlock, which locks before sleep, captures the screen.
-    function afterClose(then: var): void { close(); fade.then = then; fade.restart(); }
-    Timer { id: fade; property var then: null; interval: 250; onTriggered: if (then) then() }
     function activate(row: var): bool {
         if (!row) return false;
         if (row.kind === "app") return launch(row.entry);
@@ -181,7 +177,7 @@ Singleton {
     }
     function run(id: string): bool {
         if (id === "lock") { close(); Power.lock(); }
-        else if (id === "sleep") afterClose(() => Power.run("sleep"));
+        else if (id === "sleep") { close(); Power.sleep(); }
         else if (["logout", "reboot", "poweroff"].includes(id)) { close(); Power.openAt(null, id); }
         else if (id.startsWith("profile:")) { Performance.setProfile(id.slice(8)); close(); }
         else if (id === "dnd") { Notifications.setDnd(!Notifications.dnd); close(); }

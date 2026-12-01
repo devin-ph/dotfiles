@@ -61,14 +61,18 @@ FocusScope {
         GlassSurface {
             anchors.fill: parent; anchors.margins: 6
             material: "sheet"; radius: width / 2
-            color: Qt.tint(Theme.palette.popup, Theme.fade(root.tone, root.holding ? .2 : pointer.containsMouse || (root.activeFocus && root.showFocus) ? .12 : 0))
+            // Hover is the neutral wash every control has; the tone shows only once the tile is
+            // held or focused from the keyboard.
+            color: Qt.tint(Theme.palette.popup, root.holding ? Theme.fade(root.tone, .2)
+                : root.activeFocus && root.showFocus ? Theme.fade(root.tone, .12)
+                : Theme.fade(Theme.palette.text, pointer.containsMouse ? Theme.hoverAlpha : 0))
             border.color: root.activeFocus && root.showFocus ? Theme.fade(root.tone, .7) : Theme.palette.edge
             Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
             SymbolIcon {
                 anchors.centerIn: parent
                 width: 28; height: 28
                 name: root.symbol; category: root.category
-                filled: pointer.containsMouse || root.holding || (root.activeFocus && root.showFocus)
+                filled: root.holding || (root.activeFocus && root.showFocus)
                 ink: root.progress > 0 ? root.tone : Theme.palette.text
             }
         }

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# ui-host-lock - Super+Tab (hypr/keybinds.lua). The UI host locks, once its layers have left the
+# screen that hyprlock screenshots; with the UI host down, hyprlock locks at once.
+set -uo pipefail
+
+timeout 1 qs -p "${Q0_SHELL_PATH:-$HOME/.config/quickshell}" ipc call power lock >/dev/null 2>&1 && exit 0
+exec hyprlock

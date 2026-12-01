@@ -1,15 +1,9 @@
 #!/usr/bin/env bash
 # volume-control {up|down|mute|mic-mute} - volume and mic keys (hypr/keybinds.lua).
-# Changes the level with wpctl, then shows the UI host's OSD over its `osd` IPC target
-#. If the UI host does not answer, ui-host-osd starts it and shows the OSD once it
-# is up (the UI host is also the notification server, so with it down no daemon
-# could show a notification). Only if that fails too does it fall back to a transient
-# notification, which is not kept in the notification history.
+# Changes the level with wpctl, then shows it on the UI host's OSD (ui-host-osd).
 set -euo pipefail
 
-ACTION="${1:-}"
-
-case "$ACTION" in
+case "${1:-}" in
     up)       wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ ;;
     down)     wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
     mute)     wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
@@ -20,10 +14,10 @@ case "$ACTION" in
         ;;
 esac
 
-if [ "$ACTION" = "mic-mute" ]; then
-    TARGET=@DEFAULT_AUDIO_SOURCE@ KIND=microphone NAME=Microphone SYNC=osd-mic-volume
+if [ "$1" = mic-mute ]; then
+    TARGET=@DEFAULT_AUDIO_SOURCE@ KIND=microphone
 else
-    TARGET=@DEFAULT_AUDIO_SINK@ KIND=volume NAME=Volume SYNC=osd-volume
+    TARGET=@DEFAULT_AUDIO_SINK@ KIND=volume
 fi
 
 STATE=$(wpctl get-volume "$TARGET" 2>/dev/null || echo "Volume: 0.00")
@@ -31,25 +25,4 @@ PCT=$(awk '{ printf "%.0f", $2 * 100 }' <<<"$STATE")
 MUTED=false
 [[ "$STATE" =~ \[MUTED\] ]] && MUTED=true
 
-# The UI host's OSD (started if it is down); Q0_SHELL_PATH overrides its config path.
-if "${BASH_SOURCE[0]%/*}/ui-host-osd" "$KIND" "$PCT" "$MUTED"; then
-    exit 0
-fi
-
-if [ "$MUTED" = true ]; then
-    VALUE=0 BODY=Muted
-    if [ "$KIND" = microphone ]; then ICON=microphone-disabled-symbolic; else ICON=audio-volume-muted-symbolic; fi
-else
-    VALUE="$PCT" BODY="${PCT}%"
-    if [ "$KIND" = microphone ]; then ICON=audio-input-microphone-symbolic
-    elif [ "$PCT" -eq 0 ]; then ICON=audio-volume-muted-symbolic
-    elif [ "$PCT" -lt 33 ]; then ICON=audio-volume-low-symbolic
-    elif [ "$PCT" -lt 66 ]; then ICON=audio-volume-medium-symbolic
-    else ICON=audio-volume-high-symbolic
-    fi
-fi
-notify-send -e -t 1500 -a "$NAME" \
-    -h string:x-canonical-private-synchronous:"$SYNC" \
-    -h int:value:"$VALUE" \
-    -i "$ICON" \
-    "$NAME" "$BODY" || true
+exec "${BASH_SOURCE[0]%/*}/ui-host-osd" "$KIND" "$PCT" "$MUTED"

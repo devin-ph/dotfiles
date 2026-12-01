@@ -2,11 +2,9 @@
 # ui-host-osd KIND PERCENT MUTED - show the UI host's OSD for volume-control and
 # brightness-control. Exits 0 once the OSD shows.
 #
-# The UI host (Quickshell) is also the notification server, so when it is down there is no
-# daemon for a notification fallback. If the `osd` target does not answer, ui-host-call starts
-# the UI host and retries for up to 3 s, at most once per 10 s, so a UI host that cannot start
-# never slows every key press. Exits 1 when no OSD could be shown; the caller then tries a
-# plain notification.
+# If the `osd` target does not answer, ui-host-call starts the UI host and retries for up to 3 s,
+# at most once per 10 s, so a UI host that cannot start never slows every key press. There is no
+# notification fallback: the UI host is also the notification server.
 set -uo pipefail
 
 exec "$(dirname "$(readlink -f "$0")")/ui-host-call" osd display "$@"

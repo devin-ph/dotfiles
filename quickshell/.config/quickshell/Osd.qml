@@ -3,11 +3,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// What the OSD shows. The key handlers (~/.local/bin/volume-control
-// and brightness-control) change the level themselves, then call
-//     qs -p ~/.config/quickshell ipc call osd display <kind> <percent> <muted>
-// and fall back to a transient notification when this target does not answer. Nothing here
-// goes through the notification server, so the OSD never fills the notification history.
+// What the OSD shows. The key handlers (~/.local/bin/volume-control and brightness-control)
+// change the level themselves, then call `ui-host-osd <kind> <percent> <muted>`, this target's
+// display(). Nothing here goes through the notification server, so the OSD never fills the
+// notification history.
 // Two kinds come from keys the firmware handles itself, which no bind sees: the keyboard
 // backlight and the performance profile (Fn+F5), reported by scripts/fn-keys.py: the backlight in
 // steps, the profile as its place among the three (OsdCard). A profile the UI host set itself (the
@@ -25,8 +24,9 @@ Singleton {
     property int step: 0
     property string profile: ""
     readonly property var profileEntry: Performance.profiles.find(p => p.key === profile) || null
+    // None for the keyboard backlight: its lit steps are the level.
     readonly property string text: muted ? "Muted" : kind === "profile" ? (profileEntry ? profileEntry.label : profile)
-        : kind === "keyboard" ? (step === 0 ? "Off" : step + "/" + steps) : value + "%"
+        : kind === "keyboard" ? "" : value + "%"
     readonly property string level: value < 34 ? "low" : value < 67 ? "medium" : "high"
     readonly property string icon: kind === "brightness" ? "display-brightness"
         : kind === "keyboard" ? "input-keyboard"

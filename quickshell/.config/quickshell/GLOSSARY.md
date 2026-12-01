@@ -57,7 +57,7 @@ A glass popup opened from a bar control that takes the pointer grab until dismis
 _Avoid_: Popup, dropdown, menu
 
 **System sheet**:
-The sheet a metric opens: one tab per metric with its history chart and details; the disk tab adds usage and what it reads and writes.
+The sheet a metric opens: one tab per metric with its history chart and details; the disk tab adds usage and what it reads and writes. Another tab pushes its page in from its side, as the right island's sheets do.
 _Avoid_: Task manager, stats popup
 
 **Calendar sheet**:
@@ -117,11 +117,11 @@ A notification card shown on its own at the screen edge, outside the notificatio
 _Avoid_: Popup, banner
 
 **OSD**:
-The card at the bottom of the screen that shows what a key just changed: volume and brightness as a percentage, the keyboard backlight in steps, the performance profile as the three profiles with the current one marked. The last two are keys the firmware handles itself.
+The card at the bottom of the screen that shows what a key just changed: the volume, the microphone and the brightness as a percentage, the keyboard backlight as its steps alone, the performance profile as the three profiles with the current one marked. The last two are keys the firmware handles itself.
 _Avoid_: Volume popup, indicator
 
 **Power overlay**:
-The full-screen, blurred surface with the session switches: lock, log out, reboot and power off.
+The full-screen, blurred surface with a farewell for the time of day, the uptime and the five session switches: lock, sleep, log out, reboot and power off. Lock and sleep run once the overlay has left the screen, so hyprlock's screenshot never holds it.
 _Avoid_: Power menu, logout screen, wlogout
 
 **Hold to confirm**:

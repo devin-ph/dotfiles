@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "Palette.js" as Palette
 
-// The wallpaper picker's content (Picker): a search box, the thumbnail grid and, beside it,
-// the palette the selected wallpaper would produce. The pointer or the arrow keys select a
+// The wallpaper picker's content (Picker): a search box, the thumbnail grid and, beside it, the
+// selected wallpaper with the bar and the swatches its palette would produce. The pointer or the arrow keys select a
 // wallpaper (its preview follows); a click or Return applies it; Escape closes. The picker
 // stays open after a pick, so the desktop's change can be watched and another one tried.
 Item {
@@ -18,11 +18,6 @@ Item {
     implicitHeight: 740
     function fileUrl(path: string): string { return "file://" + path.split("/").map(encodeURIComponent).join("/"); }
     function focusSearch(): void { search.focusInput(); }
-    // The colours the picker is drawn with (the probe's surfaces() reports them).
-    function colours(): var {
-        return {glass: String(surface.color), edge: String(surface.border.color),
-            swatches: swatches.children.length};
-    }
     // Keep the selection in view (it moves with the keys, a new filter or a new listing).
     function reveal(): void { if (Picker.selected >= 0) grid.positionViewAtIndex(Picker.selected, GridView.Contain); }
     Connections {
@@ -30,7 +25,7 @@ Item {
         function onSelectedChanged(): void { Qt.callLater(root.reveal); }
         function onShownChanged(): void { Qt.callLater(root.reveal); }
     }
-    GlassSurface { id: surface; anchors.fill: parent; material: "sheet" }
+    GlassSurface { anchors.fill: parent; material: "sheet" }
     SearchField {
         id: search
         anchors { left: parent.left; top: parent.top; margins: Theme.inset }
@@ -125,8 +120,8 @@ Item {
         }
         UiText {
             anchors.centerIn: parent
-            visible: grid.count === 0
-            text: Picker.loading ? "Loading wallpapers…" : Picker.error || "No wallpapers match"
+            visible: grid.count === 0 && !Picker.loading
+            text: Picker.error || "No wallpapers match"
             role: "supporting"
         }
     }
@@ -137,8 +132,9 @@ Item {
         UiText {
             anchors.verticalCenter: parent.verticalCenter
             role: "supporting"
-            text: Picker.shown.length + (Picker.query.length ? " of " + Picker.items.length : "") + " wallpapers"
-                + (Picker.generating ? " · making thumbnails " + Picker.readyCount + "/" + Picker.items.length : "")
+            text: [Picker.query.length ? Picker.shown.length + " of " + Picker.items.length : "",
+                   Picker.generating ? "Making thumbnails " + Picker.readyCount + "/" + Picker.items.length : ""]
+                .filter(t => t).join(" · ")
         }
         UiText {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -169,7 +165,7 @@ Item {
             Rectangle {
                 visible: root.previewed !== null
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                height: 24; radius: 6
+                height: 24; radius: Math.round(Theme.islandRadius * height / Theme.barHeight)
                 color: root.previewed ? root.previewed.bar : "transparent"
                 border.width: 1
                 border.color: root.previewed ? root.previewed.edge : "transparent"
@@ -192,17 +188,11 @@ Item {
                 }
             }
         }
-        // The side's heading: what the swatches are, and whose they are.
-        Column {
+        UiText {
             width: parent.width
-            spacing: 2
-            UiText { width: parent.width; text: "Palette"; role: "value"; strong: true }
-            UiText {
-                width: parent.width
-                text: root.selectedItem ? root.selectedItem.name : ""
-                role: "supporting"
-                elide: Text.ElideMiddle
-            }
+            text: root.selectedItem ? root.selectedItem.name : ""
+            role: "supporting"
+            elide: Text.ElideMiddle
         }
         UiText {
             width: parent.width
@@ -212,7 +202,6 @@ Item {
             wrapMode: Text.Wrap
         }
         Grid {
-            id: swatches
             columns: 5
             spacing: Theme.gap
             Repeater {
@@ -220,7 +209,6 @@ Item {
                         "accent", "accent_alt", "border_active", "selection", "on_selection",
                         "success", "warning", "error", "info", "shadow"]
                 delegate: Rectangle {
-                    id: swatch
                     required property string modelData
                     width: Math.floor((side.width - Theme.gap * 4) / 5); height: 44
                     radius: Theme.controlRadius
@@ -228,31 +216,6 @@ Item {
                         : Theme.fade(Theme.palette.text, .05)
                     border.width: 1
                     border.color: Theme.palette.edge
-                }
-            }
-        }
-        // Text on the previewed surfaces, as the desktop would show it.
-        Rectangle {
-            width: parent.width; height: 64
-            radius: Theme.controlRadius
-            visible: root.previewed !== null
-            color: root.previewed ? root.previewed.popup : "transparent"
-            border.width: 1
-            border.color: root.previewed ? root.previewed.edge : "transparent"
-            Column {
-                anchors { left: parent.left; leftMargin: Theme.headerGap; verticalCenter: parent.verticalCenter }
-                spacing: 3
-                UiText { text: "Notification title"; role: "label"; strong: true; color: root.previewed ? root.previewed.text : "transparent" }
-                UiText { text: "Body text on a sheet"; role: "supporting"; color: root.previewed ? root.previewed.muted : "transparent" }
-            }
-            Rectangle {
-                anchors { right: parent.right; rightMargin: Theme.headerGap; verticalCenter: parent.verticalCenter }
-                width: selectionLabel.implicitWidth + 16; height: 24; radius: Theme.controlRadius
-                color: root.preview && root.preview.state === "ready" ? root.preview.colors.roles.selection : "transparent"
-                UiText {
-                    id: selectionLabel
-                    anchors.centerIn: parent; text: "Selected"; role: "caption"
-                    color: root.preview && root.preview.state === "ready" ? root.preview.colors.roles.on_selection : "transparent"
                 }
             }
         }

@@ -108,7 +108,7 @@ capture("SHIFT + Print", "Record a region, window or screen; again to stop",
         hl.dsp.exec_cmd(bin .. "ui-host-call capture record"))
 
 -- System
-system("SUPER + Tab",    "Lock",          hl.dsp.exec_cmd("hyprlock"))
+system("SUPER + Tab",    "Lock",          hl.dsp.exec_cmd(bin .. "ui-host-lock"))
 system("SUPER + Escape", "Power overlay", hl.dsp.exec_cmd(toggle .. "power"))
 system("SUPER + slash",  "Key guide",     hl.dsp.exec_cmd(toggle .. "keyguide"))
 

@@ -2,13 +2,22 @@
 # easyeffects-login - EasyEffects for the session (hypr/autostart.lua), with the microphone chain
 # from this config's preset (~/.local/share/easyeffects/input/Microphone.json). Only a running
 # EasyEffects loads a preset, so this starts the service, waits for its socket, then loads it.
+# The chain is always meant to be on, so if EasyEffects dies or never comes up, a notification
+# says so instead of the microphone silently going unfiltered.
 set -u
 socket=${XDG_RUNTIME_DIR:?}/EasyEffectsServer
-# With no EasyEffects running, a socket left behind is from one that crashed.
-pgrep -xu "$UID" easyeffects >/dev/null || { rm -f "$socket"; easyeffects --service-mode & }
+lock=$XDG_RUNTIME_DIR/easyeffects.lock
+running() { pgrep -xu "$UID" easyeffects >/dev/null; }
+failed() {
+    notify-send -a EasyEffects -u critical "EasyEffects stopped" "The microphone's filters are off. $1" 2>/dev/null
+    echo "easyeffects-login: $1" >&2
+    exit 1
+}
+# With no EasyEffects running, a socket and lock left behind are from one that crashed.
+running || { rm -f "$socket" "$lock"; easyeffects --service-mode & }
 for _ in {1..50}; do
-    [[ -S $socket ]] && exec easyeffects -l Microphone
     sleep 0.2
+    running || failed "It quit as it started; run easyeffects in a terminal to see why."
+    [[ -S $socket ]] && exec easyeffects -l Microphone
 done
-echo "easyeffects-login: EasyEffects did not start within 10 s" >&2
-exit 1
+failed "It did not start within 10 s."

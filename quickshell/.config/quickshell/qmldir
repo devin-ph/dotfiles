@@ -51,6 +51,7 @@ SegmentedControl 1.0 SegmentedControl.qml
 Card 1.0 Card.qml
 SystemPopup 1.0 SystemPopup.qml
 MetricChart 1.0 MetricChart.qml
+MetricPage 1.0 MetricPage.qml
 CoverArt 1.0 CoverArt.qml
 MediaDeck 1.0 MediaDeck.qml
 Equalizer 1.0 Equalizer.qml

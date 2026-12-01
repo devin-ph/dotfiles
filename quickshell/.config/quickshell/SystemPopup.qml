@@ -5,27 +5,17 @@ import Quickshell
 
 // The system sheet, opened from a metric in the left island: one tab per metric. Processor,
 // graphics and memory show their last two minutes as a chart with the provider's details;
-// the disk shows its usage and a chart of what it reads and writes.
+// the disk shows its usage and a chart of what it reads and writes (MetricPage).
 PopupSheet {
     id: root
     tone: Theme.metricTone(tab)
     property string tab: "CPU"
     title: "System"
     readonly property var tabs: [{key: "CPU", label: "CPU"}, {key: "GPU", label: "GPU"}, {key: "MEM", label: "Memory"}, {key: "DSK", label: "Disk"}]
-    readonly property string reading: tab === "CPU" ? Metrics.cpu : tab === "GPU" ? Metrics.gpu : tab === "MEM" ? Metrics.memory : Metrics.disk
-    readonly property string details: tab === "CPU" ? Metrics.cpuHint : tab === "GPU" ? Metrics.gpuHint : tab === "MEM" ? Metrics.memoryHint : Metrics.diskHint
-    readonly property string severity: Metrics.severityFor(tab)
-    // The reading's colour: the metric's tone, or its severity.
-    readonly property color readingTone: severity === "critical" ? Theme.palette.critical : severity === "warning" ? Theme.palette.warning : tone
     function open(key: string): void {
         if (shown && tab === key) { dismiss(); return; }
         tab = key;
         present();
-    }
-    // "Label: value" lines of the provider's details, without the name and load lines.
-    function rows(text: string): var {
-        return text.split("\n").map(line => line.match(/^([^:]+):\s*(.+)$/)).filter(m => m && !/^(Usage|Utilization)$/i.test(m[1].trim()))
-            .map(m => ({label: m[1].replace(/\s*\([^)]*\)/, "").trim(), value: m[2].trim()}));
     }
     Connections {
         target: root
@@ -38,69 +28,59 @@ PopupSheet {
     }
     sheetBody: Column {
         spacing: Theme.sectionGap
+        readonly property real reserveHeight: tabBar.height + spacing + pages.reserveHeight
         SegmentedControl {
+            id: tabBar
             width: parent.width
             model: root.tabs
             current: root.tab
             onChosen: key => root.tab = key
         }
-        RowLayout {
-            width: parent.width; spacing: Theme.gap
-            UiText { Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; text: root.tab === "CPU" ? Metrics.cpuName : root.tab === "GPU" ? Metrics.gpuName : root.tab === "MEM" ? "Memory" : "Disk"; role: "label"; strong: true; color: Theme.palette.bright }
-            UiText { text: root.reading; role: "value"; color: root.readingTone }
-        }
-        // Processor, graphics, memory: the last two minutes.
-        MetricChart {
+        // Another metric pushes its page in from its tab's side while the glass springs to the
+        // new height, as the right island's sheets do.
+        Item {
+            id: pages
             width: parent.width
-            visible: root.tab !== "DSK"
-            series: [{values: Metrics.historyFor(root.tab), color: root.readingTone}]
-            capacity: Math.ceil(Metrics.historySpan / (root.tab === "GPU" ? 5000 : 2000)) + 1
-            maximum: 100
-        }
-        // Disk: usage, then reads and writes.
-        Column {
-            width: parent.width; spacing: 12
-            visible: root.tab === "DSK"
-            Rectangle {
-                width: parent.width; height: 8; radius: 4
-                color: Theme.fade(Theme.palette.text, .10)
-                Rectangle {
-                    width: Math.max(parent.height, parent.width * Math.max(0, Metrics.diskFraction)); height: parent.height; radius: 4
-                    color: root.readingTone
+            property SheetPage current: pageA
+            readonly property real target: current.implicitHeight
+            Spring { id: glass; epsilon: .1 }
+            implicitHeight: glass.value
+            // The window never shrinks while the sheet is open (see RightSheet).
+            property real peak: 0
+            readonly property real reserveHeight: Math.ceil(Math.max(peak, target) * 1.01)
+            onTargetChanged: { peak = Math.max(peak, glass.value, target); if (ready) glass.to(target, Theme.springs.move); else glass.jump(target); }
+            property bool ready: false
+            function rank(key: string): int { return root.tabs.findIndex(t => t.key === key); }
+            Component.onCompleted: {
+                pageA.key = root.tab;
+                pageA.show();
+                glass.jump(target);
+                ready = true;
+            }
+            Connections {
+                target: root
+                function onTabChanged(): void {
+                    const out = pages.current;
+                    if (!pages.ready || out.key === root.tab) return;
+                    const into = out === pageA ? pageB : pageA;
+                    const direction = pages.rank(root.tab) > pages.rank(out.key) ? 1 : -1;
+                    into.key = root.tab;
+                    out.leave(direction);
+                    into.arrive(direction);
+                    pages.current = into;
                 }
             }
-            RowLayout {
-                width: parent.width; spacing: 14
-                Row {
-                    spacing: 5
-                    Rectangle { width: 8; height: 8; radius: 4; color: root.tone; anchors.verticalCenter: parent.verticalCenter }
-                    UiText { text: "Read " + Metrics.rate(Metrics.diskRead); role: "supporting"; numeric: true }
-                }
-                Item { Layout.fillWidth: true }
-                Row {
-                    spacing: 5
-                    Rectangle { width: 8; height: 8; radius: 4; color: Theme.palette.toneDiskWrite; anchors.verticalCenter: parent.verticalCenter }
-                    UiText { text: "Write " + Metrics.rate(Metrics.diskWrite); role: "supporting"; numeric: true }
-                }
+            SheetPage {
+                id: pageA
+                property alias key: viewA.key
+                width: parent.width; implicitHeight: viewA.implicitHeight
+                MetricPage { id: viewA; width: parent.width }
             }
-            MetricChart {
-                width: parent.width
-                series: [{values: Metrics.diskReadHistory, color: root.tone}, {values: Metrics.diskWriteHistory, color: Theme.palette.toneDiskWrite}]
-                capacity: Math.ceil(Metrics.historySpan / 2000) + 1
-                maximum: 0
-            }
-        }
-        // The provider's details as label/value rows.
-        Column {
-            width: parent.width; spacing: 6
-            Repeater {
-                model: root.rows(root.details)
-                RowLayout {
-                    required property var modelData
-                    width: parent ? parent.width : 0
-                    UiText { text: modelData.label; role: "body"; color: Theme.palette.muted; Layout.fillWidth: true }
-                    UiText { text: modelData.value; role: "body"; numeric: true; color: Theme.palette.text }
-                }
+            SheetPage {
+                id: pageB
+                property alias key: viewB.key
+                width: parent.width; implicitHeight: viewB.implicitHeight
+                MetricPage { id: viewB; width: parent.width }
             }
         }
     }

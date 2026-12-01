@@ -41,6 +41,21 @@ Singleton {
     readonly property int motionResize: 180
     readonly property int motionIsland: 220
     readonly property int hintDelay: 420
+    // Springs for what moves or grows (Spring.qml): stiffness k and damping c on a unit mass.
+    readonly property var springs: ({
+        sheet: {k: 320, c: 27}, panel: {k: 300, c: 30}, height: {k: 320, c: 30}, reveal: {k: 180, c: 27},
+        press: {k: 700, c: 40}, bounce: {k: 520, c: 13}, slider: {k: 400, c: 32}, pill: {k: 360, c: 30}, bar: {k: 380, c: 31},
+        swell: {k: 40, c: 13}, morph: {k: 420, c: 30}})
+    // Plain eases: fades, the rows arriving in sequence, the sheet closing and rolling figures.
+    readonly property int motionGlassFade: 140
+    readonly property int motionClose: 150
+    readonly property int motionRow: 220
+    readonly property int motionRowDelay: 30
+    readonly property int motionStagger: 25
+    readonly property int motionRoll: 320
+    readonly property var curveGlass: [.2, .6, .3, 1, 1, 1]
+    readonly property var curveRow: [.2, .7, .2, 1, 1, 1]
+    readonly property var curveRoll: [.3, 1.3, .5, 1, 1, 1]
     // Presentation only: hints never compete with an interactive sheet.
     property int visibleSheets: 0
     readonly property real disabledOpacity: .42

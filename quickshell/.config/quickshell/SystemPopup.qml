@@ -18,9 +18,9 @@ PopupSheet {
     // The reading's colour: the metric's tone, or its severity.
     readonly property color readingTone: severity === "critical" ? Theme.palette.critical : severity === "warning" ? Theme.palette.warning : tone
     function open(key: string): void {
-        if (visible && tab === key) { visible = false; return; }
+        if (shown && tab === key) { dismiss(); return; }
         tab = key;
-        visible = true;
+        present();
     }
     // "Label: value" lines of the provider's details, without the name and load lines.
     function rows(text: string): var {

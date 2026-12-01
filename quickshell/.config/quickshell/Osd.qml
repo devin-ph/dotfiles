@@ -11,7 +11,7 @@ import Quickshell.Io
 // Two kinds come from keys the firmware handles itself, which no bind sees: the keyboard
 // backlight and the performance profile (Fn+F5), reported by scripts/fn-keys.py: the backlight in
 // steps, the profile as its place among the three (OsdCard). A profile the UI host set itself (the
-// battery sheet, the launcher) is not shown.
+// control centre, the launcher) is not shown.
 Singleton {
     id: root
     readonly property int timeout: 1500

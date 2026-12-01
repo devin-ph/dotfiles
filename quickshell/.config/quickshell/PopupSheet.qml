@@ -11,18 +11,29 @@ PopupWindow {
     property string title: ""
     // A muted line beside the title (e.g. "40%" or the selected date).
     property string subtitle: ""
-    // The corner the sheet grows from as it opens: the side of the island it is attached to.
-    property int origin: Item.Top
+    // Without a heading (the control centre): no title, the body at the top.
+    property bool headed: true
+    // On a page that leads back (a control centre panel), Escape goes back instead of closing.
+    // No sheet has a close button: Escape, a click outside or its bar control close it.
+    property bool canGoBack: false
+    signal backRequested()
+    // Where along its top edge the sheet grows from as it opens: the control that opened it.
+    property real originX: width / 2
     // The sheet's own colour, which its controls take (Theme.toneFor).
     property color tone: Theme.palette.primary
     property Component sheetBody
-    // Controls in the heading, before the close button (the control centre's Clear all).
+    // Drawn across the whole glass, under the content (the media sheet's blurred artwork).
+    property Component backdrop: null
+    // Controls at the end of the heading (the notification centre's Clear all).
     property Component headerActions: null
     property bool acquiredFocus: false
     // Set while Hyprland ends the grab itself (a click outside the sheet), which hands the
     // keyboard to whatever was clicked.
     property bool clearedByCompositor: false
     property bool hintsRegistered: false
+    // Closing plays out before the sheet unmaps; `shown` is the sheet as the user sees it.
+    property bool closing: false
+    readonly property bool shown: visible && !closing
     readonly property Item keyScope: content
     property Item keyTarget: content
     readonly property bool hasKeyboardFocus: content.activeFocus
@@ -30,21 +41,94 @@ PopupWindow {
     signal opened()
     signal navigationKey(var event)
     anchor.window: panel
-    anchor.rect.y: panel.height + Theme.gap
+    // The window starts at the bar and leaves the gap above the glass clear, so the sheet can
+    // drop into place from just under the bar.
+    anchor.rect.y: panel.height
+    mask: Region { item: surface }
     visible: false
     grabFocus: false
     color: "transparent"
     // Every sheet is one width. Nothing is drawn outside the glass: Hyprland blurs a popup's whole
     // rectangle, so a drop shadow would show as a blurred halo.
     implicitWidth: Theme.sheetWidth
-    readonly property real openHeight: Math.ceil((Theme.inset * 2 + Theme.controlHeight + Theme.headerGap + (body.item ? (body.item as Item).implicitHeight : 0)) / 4) * 4
+    readonly property real bodyHeight: body.item ? (body.item as Item).implicitHeight : 0
+    // A body whose height animates (the control centre's panels) asks for a steadier window
+    // height, its reserveHeight: the window is not resized on every frame, only the glass.
+    readonly property real bodyReserve: body.item && (body.item as Item).reserveHeight !== undefined ? (body.item as Item).reserveHeight : bodyHeight
+    readonly property real glassHeight: headed ? Math.ceil((Theme.inset * 2 + Theme.controlHeight + Theme.headerGap + bodyHeight) / 4) * 4 : Math.ceil(Theme.inset * 2 + bodyHeight)
+    readonly property real openHeight: Theme.gap + (headed ? glassHeight : Math.ceil(Theme.inset * 2 + bodyReserve))
     // The height while hidden is the last open one: the body unloads as the sheet closes, and a
     // shrink before the unmap squashes the last frame into the header strip as Hyprland fades it out.
     property real heldHeight: 0
     onOpenHeightChanged: if (visible) heldHeight = openHeight
     implicitHeight: visible ? openHeight : heldHeight
-    // The open sheet shows another body (the controls sheet's views): it enters again, as if opened.
-    function reenter(): void { enter.restart(); }
+    function present(): void {
+        if (closing) { exit.stop(); closing = false; visible = false; }
+        visible = true;
+    }
+    function dismiss(): void {
+        if (!visible || closing) return;
+        closing = true;
+        enter.stop(); grow.stop(); drop.stop();
+        exit.restart();
+    }
+    function toggle(): void { if (shown) dismiss(); else present(); }
+    function enterSheet(): void {
+        exit.stop();
+        surface.opacity = 0;
+        grow.jump(.92); drop.jump(-8);
+        grow.to(1, Theme.springs.sheet); drop.to(0, Theme.springs.sheet);
+        enter.restart();
+        enterRows();
+    }
+    // The rows arrive in sequence: each rises 6 px and fades in, 25 ms after the one above. A
+    // body's top-level items are its rows, so they must not bind their own opacity.
+    property var rowRuns: []
+    property Item rowsFor: null
+    function enterRows(): void {
+        stopRows();
+        const item = body.item as Item;
+        rowsFor = item;
+        if (!item) return;
+        // A body may name its rows; otherwise they are its top-level items.
+        const own = (item as Item).rows !== undefined ? (item as Item).rows : Array.from(item.children);
+        const rows = (headed ? [heading] : []).concat(own.filter(r => r.visible && r.height > 0));
+        rows.forEach((row, i) => {
+            // Rows carry no transform of their own; the one there is this sheet's rise from before.
+            let shift = row.transform.length === 1 ? row.transform[0] : null;
+            if (!shift) { shift = rise.createObject(row); row.transform = [shift]; }
+            row.opacity = 0; shift.y = 6;
+            const run = rowEnter.createObject(root, {row: row, shift: shift, delay: Theme.motionRowDelay + i * Theme.motionStagger});
+            rowRuns = rowRuns.concat([run]);
+            run.start();
+        });
+    }
+    function stopRows(): void {
+        const runs = rowRuns;
+        rowRuns = [];
+        for (const run of runs) run.stop();
+    }
+    Component { id: rise; Translate {} }
+    Component {
+        id: rowEnter
+        SequentialAnimation {
+            id: run
+            property Item row
+            property Translate shift
+            property int delay
+            PauseAnimation { duration: run.delay }
+            ParallelAnimation {
+                NumberAnimation { target: run.row; property: "opacity"; to: 1; duration: Theme.motionRow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveRow }
+                NumberAnimation { target: run.shift; property: "y"; to: 0; duration: Theme.motionRow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveRow }
+            }
+            onStopped: {
+                if (run.row) run.row.opacity = 1;
+                if (run.shift) run.shift.y = 0;
+                root.rowRuns = root.rowRuns.filter(r => r !== run);
+                run.destroy();
+            }
+        }
+    }
     function focusContent(): void {
         // A FocusScope remembers its focused child, even after that child is
         // hidden. Return navigation to the sheet after committing an editor.
@@ -62,10 +146,12 @@ PopupWindow {
             clearedByCompositor = false;
             opened();
             Qt.callLater(() => root.focusContent());
-            enter.restart();
+            enterSheet();
         } else {
             acquiredFocus = false;
-            enter.stop();
+            closing = false;
+            enter.stop(); exit.stop();
+            stopRows();
             if (!clearedByCompositor) refocus.restart();
             clearedByCompositor = false;
         }
@@ -131,20 +217,39 @@ PopupWindow {
         // Both windows belong to one interaction; the bar routes its keys back
         // to this sheet when Hyprland focuses the whitelisted parent surface.
         windows: root.acquiredFocus ? [root, root.panel] : [root]
-        active: root.backingWindowVisible
-        onCleared: { if (root.visible) root.clearedByCompositor = true; root.visible = false; }
+        // Released as closing starts, so the keyboard is free while the sheet fades.
+        active: root.backingWindowVisible && !root.closing
+        onCleared: { if (root.closing) return; if (root.visible) root.clearedByCompositor = true; root.dismiss(); }
     }
+    // Opening: the glass grows from its control (scale 0.92 → 1) and drops 8 px into place on a
+    // spring while it fades in. Closing is quicker and plain: it fades, shrinks to 0.96 and lifts 4 px.
+    Spring { id: grow; value: 1; target: 1; epsilon: .0005 }
+    Spring { id: drop; epsilon: .02 }
+    NumberAnimation { id: enter; target: surface; property: "opacity"; to: 1; duration: Theme.motionGlassFade; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass }
     ParallelAnimation {
-        id: enter
-        NumberAnimation { target: surface; property: "opacity"; from: 0; to: 1; duration: Theme.motionPopup; easing.type: Easing.OutCubic }
-        NumberAnimation { target: surface; property: "scale"; from: .97; to: 1; duration: Theme.motionPopup; easing.type: Easing.OutCubic }
+        id: exit
+        NumberAnimation { target: surface; property: "opacity"; to: 0; duration: Theme.motionClose; easing.type: Easing.InCubic }
+        NumberAnimation { target: grow; property: "value"; to: .96; duration: Theme.motionClose; easing.type: Easing.InCubic }
+        NumberAnimation { target: drop; property: "value"; to: -4; duration: Theme.motionClose; easing.type: Easing.InCubic }
+        onFinished: if (root.closing) root.visible = false
     }
     GlassSurface {
         id: surface
-        anchors.fill: parent
-        transformOrigin: root.origin
+        y: Theme.gap
+        width: parent.width; height: root.glassHeight
+        // Pages sliding sideways stop at the glass's edge.
+        clip: true
+        transform: [
+            Scale { origin.x: Math.max(0, Math.min(surface.width, root.originX)); origin.y: 0; xScale: grow.value; yScale: grow.value },
+            Translate { y: drop.value }
+        ]
         property color sheetTone: root.tone
         material: "sheet"
+        Loader {
+            anchors.fill: parent
+            active: !!root.backdrop && root.visible
+            sourceComponent: root.backdrop
+        }
         FocusScope {
             id: content
             // Hints of controls in here show while the sheet is open (Hint.inSheet).
@@ -153,13 +258,14 @@ PopupWindow {
             focus: true
             Keys.priority: Keys.BeforeItem
             Keys.onPressed: event => {
-                if (event.key === Qt.Key_Escape) { root.visible = false; event.accepted = true; }
+                if (event.key === Qt.Key_Escape) { if (root.canGoBack) root.backRequested(); else root.dismiss(); event.accepted = true; }
                 else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) { root.advanceFocus(event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier)); event.accepted = true; }
                 else { event.accepted = false; root.navigationKey(event); }
             }
             RowLayout {
                 id: heading
-                width: parent.width; height: Theme.controlHeight; spacing: Theme.gap
+                visible: root.headed
+                width: parent.width; height: root.headed ? Theme.controlHeight : 0; spacing: Theme.gap
                 UiText { text: root.title; role: "title"; color: Theme.palette.bright; Layout.minimumWidth: 0; elide: Text.ElideRight }
                 UiText {
                     visible: text.length > 0
@@ -168,19 +274,15 @@ PopupWindow {
                 }
                 Item { visible: !root.subtitle.length; Layout.fillWidth: true }
                 Loader { active: !!root.headerActions; visible: active; sourceComponent: root.headerActions }
-                ControlButton {
-                    Keys.forwardTo: [content]
-                    symbol: "window-close"; category: "ui"
-                    hint: "Close · Escape"; Accessible.name: "Close " + root.title
-                    onClicked: root.visible = false
-                }
             }
             Loader {
                 id: body
-                anchors.top: heading.bottom; anchors.topMargin: Theme.headerGap
+                anchors.top: heading.bottom; anchors.topMargin: root.headed ? Theme.headerGap : 0
                 width: parent.width
                 active: root.visible
                 sourceComponent: root.sheetBody
+                // New content arrives row by row.
+                onLoaded: if (root.visible && root.rowsFor !== item) root.enterRows()
             }
         }
     }

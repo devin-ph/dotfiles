@@ -4,7 +4,7 @@ import QtQuick
 // level is one row: its icon, a bar (a row of steps for the keyboard backlight, lit up to the
 // level) and its value. The performance profile is the three profiles as icons, where a tinted
 // pill slides to the current one, beside its name: one press of Fn+F5 reads as a step along the
-// row. It takes the battery sheet's tone, where the profiles live.
+// row. It takes the battery's tone, as the control centre's profile card does.
 Item {
     id: root
     readonly property bool profile: Osd.kind === "profile"

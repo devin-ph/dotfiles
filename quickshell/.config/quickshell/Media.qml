@@ -7,10 +7,10 @@ import Quickshell.Services.Mpris
 Singleton {
     id: root
     // Only Spotify is followed on the bar; browsers and other MPRIS players reach only the
-    // media & audio sheet (allPlayers).
+    // media sheet (allPlayers).
     function followed(player: var): bool { return /spotify/i.test(player.dbusName + " " + (player.identity || "")); }
     readonly property var players: Mpris.players.values.filter(p => root.followed(p)).sort((a, b) => a.dbusName.localeCompare(b.dbusName))
-    // Every player, browsers included, for the audio sheet's now-playing card (MediaDeck);
+    // Every player, browsers included, for the media sheet's deck (MediaDeck);
     // playerctld only mirrors the others, so it is left out.
     readonly property var allPlayers: Mpris.players.values.filter(p => !/playerctld/i.test(p.dbusName))
         .sort((a, b) => Number(root.followed(b)) - Number(root.followed(a)) || a.dbusName.localeCompare(b.dbusName))
@@ -40,6 +40,8 @@ Singleton {
         const bus = [key(String(player.dbusName || "").replace(/^org\.mpris\.MediaPlayer2\./, "").split(".")[0])].filter(k => k.length >= 3);
         return Mixer.playback.filter(node => matches(bus, node));
     }
+    // The player a stream belongs to, if any.
+    function playerFor(node: var): var { return allPlayers.find(p => streamsFor(p).includes(node)) || null; }
     // Browsers re-send their metadata without the length after a seek, and some players report
     // 0 for a moment between tracks; the last length each player gave for its track stands in.
     property var knownLengths: ({})
@@ -72,8 +74,6 @@ Singleton {
             Component.onCompleted: { remember(); if (playing) root.lastPlayedName = modelData.dbusName; }
         }
     }
-    // Streams that belong to a media player; the mixer's app list leaves them to the deck.
-    readonly property var claimedStreams: allPlayers.reduce((all, p) => all.concat(streamsFor(p)), [])
     property var barPlayer: null
     readonly property var player: barPlayer || players[0] || null
     readonly property bool available: player !== null

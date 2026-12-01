@@ -12,7 +12,15 @@ singleton Brightness 1.0 Brightness.qml
 singleton Battery 1.0 Battery.qml
 ControlButton 1.0 ControlButton.qml
 ControlSlider 1.0 ControlSlider.qml
-ControlsPopup 1.0 ControlsPopup.qml
+NotificationSheet 1.0 NotificationSheet.qml
+MediaSheet 1.0 MediaSheet.qml
+LyricsView 1.0 LyricsView.qml
+PlayMorph 1.0 PlayMorph.qml
+RefreshButton 1.0 RefreshButton.qml
+ThinBar 1.0 ThinBar.qml
+singleton Lyrics 1.0 Lyrics.qml
+singleton NightLight 1.0 NightLight.qml
+singleton UpNext 1.0 UpNext.qml
 UiText 1.0 UiText.qml
 PopupSheet 1.0 PopupSheet.qml
 singleton Media 1.0 Media.qml
@@ -26,13 +34,10 @@ PowerView 1.0 PowerView.qml
 PowerWindow 1.0 PowerWindow.qml
 MediaButton 1.0 MediaButton.qml
 singleton Connectivity 1.0 Connectivity.qml
-ConnectivityPopup 1.0 ConnectivityPopup.qml
-BatteryPopup 1.0 BatteryPopup.qml
 singleton Osd 1.0 Osd.qml
 singleton Mixer 1.0 Mixer.qml
 OsdCard 1.0 OsdCard.qml
 OsdWindow 1.0 OsdWindow.qml
-MixerView 1.0 MixerView.qml
 NotificationCard 1.0 NotificationCard.qml
 NotificationCenter 1.0 NotificationCenter.qml
 NotificationPopups 1.0 NotificationPopups.qml
@@ -46,11 +51,9 @@ PickerWindow 1.0 PickerWindow.qml
 ToggleSwitch 1.0 ToggleSwitch.qml
 SegmentedControl 1.0 SegmentedControl.qml
 Card 1.0 Card.qml
-ConnectionTile 1.0 ConnectionTile.qml
 SystemPopup 1.0 SystemPopup.qml
 MetricChart 1.0 MetricChart.qml
 CoverArt 1.0 CoverArt.qml
-ProfileTile 1.0 ProfileTile.qml
 MediaDeck 1.0 MediaDeck.qml
 Equalizer 1.0 Equalizer.qml
 singleton Capture 1.0 Capture.qml
@@ -78,3 +81,20 @@ singleton Emoji 1.0 Emoji.qml
 singleton KeyGuide 1.0 KeyGuide.qml
 KeyGuideView 1.0 KeyGuideView.qml
 KeyGuideWindow 1.0 KeyGuideWindow.qml
+Spring 1.0 Spring.qml
+RollingNumber 1.0 RollingNumber.qml
+BatteryGlyph 1.0 BatteryGlyph.qml
+LevelSlider 1.0 LevelSlider.qml
+SwitchTile 1.0 SwitchTile.qml
+BatteryCard 1.0 BatteryCard.qml
+ProfileCard 1.0 ProfileCard.qml
+ControlCentre 1.0 ControlCentre.qml
+WifiPanel 1.0 WifiPanel.qml
+BluetoothPanel 1.0 BluetoothPanel.qml
+BatteryPanel 1.0 BatteryPanel.qml
+ChoiceList 1.0 ChoiceList.qml
+singleton AudioSpectrum 1.0 AudioSpectrum.qml
+SpectrumBars 1.0 SpectrumBars.qml
+OutputPanel 1.0 OutputPanel.qml
+InputPanel 1.0 InputPanel.qml
+SheetPage 1.0 SheetPage.qml

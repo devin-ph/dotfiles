@@ -4,7 +4,9 @@ wireplumber         # wpctl: volume
 libpulse            # pactl: mixer, the audio hint's ports
 pipewire-pulse
 brightnessctl
+hyprsunset          # night light
 playerctl
+cava                # the now-playing spectrum on the bar
 grim                # capture
 wf-recorder         # recordings (scripts/record.py)
 ffmpeg              # a recording's length and the still in its toast
@@ -17,12 +19,12 @@ tesseract           # the annotator's text recognition
 tesseract-data-eng
 tesseract-data-vie
 libnotify
-xdg-utils           # xdg-open: a recording's toast plays it
+xdg-utils           # xdg-open: a recording's toast plays it, a captive portal's sign-in
 jq                  # pins find their window in hyprctl's clients
 gtk3                # gtk-launch: a toast starts its app when no window has it
-upower              # battery
+upower              # battery, and its charge history (the Battery panel)
 power-profiles-daemon  # performance profiles (enable its service: see hook)
-networkmanager      # connectivity sheet
+networkmanager      # the Wi-Fi panel, the sign-in check behind a captive portal
 bluez
 bluez-utils
 python

@@ -18,7 +18,7 @@ Item {
     // `local/<name>` falls through to the Phosphor file of that name when the table has no entry.
     readonly property string glyph: name.startsWith("local/") ? (map(name.slice(6)) || name.slice(6)) : map(bare)
     readonly property bool level: /^(wifi|battery|speaker)-/.test(glyph)
-    readonly property string weight: Math.min(width, height) <= 18 ? "bold" : "regular"
+    property string weight: Math.min(width, height) <= 18 ? "bold" : "regular"
     readonly property bool showFill: filled && !level && glyph.length > 0
     function path(w: string): string {
         if (!name.length) return "";

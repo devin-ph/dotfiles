@@ -2,16 +2,20 @@ import QtQuick
 
 // An area chart of metric history. `series` is a list of {values, color}: values oldest first,
 // `capacity` slots wide (fewer values fill from the right). `maximum` fixes the scale (100 for
-// percentages); 0 scales to the largest value shown.
+// percentages); 0 scales to the largest value shown. `shade` marks slots (true per slot, aligned
+// with the first series) as a faint band in `shadeColor`: the battery's time on the charger.
 Canvas {
     id: root
     property var series: []
     property int capacity: 61
     property real maximum: 100
+    property var shade: []
+    property color shadeColor: Theme.palette.text
     readonly property real scale: maximum > 0 ? maximum : Math.max(1, ...series.map(s => Math.max(0, ...s.values.filter(v => isFinite(v)))))
     implicitHeight: 96
     renderStrategy: Canvas.Cooperative
     onSeriesChanged: requestPaint()
+    onShadeChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
     Connections { target: Theme; function onPresentedChanged(): void { root.requestPaint(); } }
@@ -33,6 +37,19 @@ Canvas {
         ctx.strokeStyle = rgba(Theme.palette.text, .12);
         ctx.beginPath(); ctx.moveTo(0, Math.round(bottom) + .5); ctx.lineTo(w, Math.round(bottom) + .5); ctx.stroke();
         const slots = Math.max(2, root.capacity);
+        const shade = root.shade || [];
+        if (shade.length) {
+            const offset = slots - shade.length, step = w / (slots - 1);
+            ctx.fillStyle = rgba(root.shadeColor, .1);
+            for (let i = 0; i < shade.length; ++i) {
+                if (!shade[i]) continue;
+                let j = i;
+                while (j + 1 < shade.length && shade[j + 1]) ++j;
+                const left = Math.max(0, (i + offset - .5) * step), right = Math.min(w, (j + offset + .5) * step);
+                ctx.fillRect(left, top, right - left, bottom - top);
+                i = j;
+            }
+        }
         for (const s of root.series) {
             const values = s.values || [];
             const offset = slots - values.length;

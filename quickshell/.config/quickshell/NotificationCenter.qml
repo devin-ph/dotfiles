@@ -2,11 +2,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-// The control centre: the notifications view of the controls sheet. Do not disturb, then one
-// notification stack per app (newest first). A collapsed stack is
-// its newest card with up to two edges behind it; a click expands it into a frame with a header
-// (clear), and a click anywhere but its cards collapses it. Only one stack is expanded at a time. Clear all lives in the sheet's heading
-// (ControlsPopup). Built afresh each time the sheet opens, so every stack starts collapsed.
+// The notification centre's body (NotificationSheet): do not disturb, then one notification
+// stack per app (newest first). A collapsed stack is its newest card with up to two edges behind
+// it; a click expands it into a frame with a header (clear), and a click anywhere but its cards
+// collapses it. Only one stack is expanded at a time. Clear all lives in the sheet's heading.
+// Built afresh each time the sheet opens, so every stack starts collapsed.
 Column {
     id: view
     // The sheet that routes Escape and Tab; controls forward their keys to it.
@@ -34,7 +34,7 @@ Column {
             }
         }
     }
-    // Empty: a calm bell and a line of reassurance.
+    // Empty: a calm bell over "All caught up", and nothing more.
     Column {
         width: parent.width
         visible: Notifications.count === 0
@@ -46,7 +46,6 @@ Column {
             SymbolIcon { anchors.centerIn: parent; width: 24; height: 24; name: "legacy/preferences-system-notifications"; ink: Theme.toneFor(view) }
         }
         UiText { anchors.horizontalCenter: parent.horizontalCenter; text: "All caught up"; role: "label"; strong: true; color: Theme.palette.bright }
-        UiText { anchors.horizontalCenter: parent.horizontalCenter; text: "New notifications will appear here"; role: "supporting" }
     }
     Flickable {
         id: scroller

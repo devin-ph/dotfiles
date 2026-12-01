@@ -15,7 +15,7 @@ One of the bar's three glass surfaces: left (metrics and workspaces), centre (cl
 _Avoid_: Module group, section, pill
 
 **Control cluster**:
-The row of status controls in the right island: notifications, now playing, audio, connections, battery and power, led by the recording's red dot while a recording runs.
+The audio, network and battery icons in the right island, read as one control that opens the control centre; each keeps its own hint, and audio its scroll and right click. Beside it sit the bell, now playing and power, led by the recording's red dot while a recording runs.
 _Avoid_: Tray, status area
 
 **Workspace indicator**:
@@ -35,8 +35,12 @@ How alarming a reading is: normal, warning or critical. It is the only thing tha
 _Avoid_: Level, alert state
 
 **Charge limit**:
-The charge the battery stops at, 80% from every boot. Full charge lifts it to 100% until the charger is next unplugged.
+An option, off by default, that stops charging at 80% instead of 100%; the choice is remembered across boots. On the charger at that charge the battery reads "Held at 80%", which is not a fault.
 _Avoid_: Battery threshold, conservation mode
+
+**Night light**:
+The screen's colours warmed to about 4500 K, on or off, with no warmth to set and no schedule. The choice is remembered across logins.
+_Avoid_: Blue light filter, night shift, redshift
 
 **Badge**:
 The small dot on the notifications control that says unread notifications exist, without counting them.
@@ -45,7 +49,7 @@ _Avoid_: Counter, indicator
 ### Surfaces
 
 **Sheet**:
-A glass popup opened from a bar control that takes the pointer grab until dismissed (system, calendar, media & audio, notifications, connections, battery & performance). Every sheet has the same width.
+A glass popup opened from a bar control that takes the pointer grab until dismissed by Escape, a click outside or its control; it has no close button (system, calendar, control centre, media, notification centre). Every sheet has the same width.
 _Avoid_: Popup, dropdown, menu
 
 **System sheet**:
@@ -56,40 +60,56 @@ _Avoid_: Task manager, stats popup
 The sheet the clock opens: the selected day's weekday and date above the month grid, all named and ordered as the system locale says (its first day of the week included).
 _Avoid_: Date picker, agenda
 
-**Battery sheet**:
-The sheet the battery control opens, titled battery & performance: the charge with its state and estimate, energy and power draw, full charge, the display brightness and the performance profiles.
+**Battery panel**:
+The control centre's panel for the battery, opened from its battery card: the charge with its state and estimate, the power draw, the energy stored, the battery's health, the last day's charge with the time on the charger shaded, and the charge limit.
 _Avoid_: Power sheet, battery popup
 
 **Card**:
-A grouped block inside a sheet, a soft layer above its glass (the output and microphone levels, the app streams, do not disturb, a notification, full charge).
+A grouped block inside a sheet, a soft layer above its glass (do not disturb, a notification, a sound card's profile, the battery's power, energy and health, the charge limit).
 _Avoid_: Panel, box, section
 
 **Tile**:
-A large switch you act on directly: the connection tiles (Wi-Fi, Bluetooth), the performance profile tiles in the battery sheet and the power overlay's switches.
+A large switch you act on directly: the connection tiles (Wi-Fi, Bluetooth) and the power overlay's switches.
 _Avoid_: Button, toggle card
 
 **Ambient cover**:
-The media deck's backdrop: the current track's artwork, heavily blurred, tinting the card.
+The media sheet's backdrop: the current track's artwork, heavily blurred, tinting the whole glass.
 _Avoid_: Background image
 
 **Media deck**:
-The now-playing card at the top of the media & audio sheet: one media player at a time (Spotify, browsers), stepped through with arrows and a dot per player, with the player's track, position, transport and its app's own volume. Both the now-playing button and the audio control open this sheet.
+The player at the top of the media sheet: one media player at a time (Spotify, browsers), stepped through with arrows and a dot per player, with what Spotify plays next opposite the app's name, the player's track beside its artwork, its position as a thin bar with the times beneath, its transport, and the player's own volume.
 _Avoid_: Mini player, media widget, media sheet
+
+**Media sheet**:
+The sheet now playing opens: the media deck and, under it, the lyrics, on the ambient cover. It has no heading.
+_Avoid_: Media panel, player popup
+
+**Lyrics**:
+The words of the track the media deck shows, under it. Synced lyrics follow the song: the line being sung is bright, a long pause shows as breathing dots, and touching a line seeks there. Plain lyrics only scroll. Without either, the media sheet keeps only the deck.
+_Avoid_: Karaoke, subtitles
 
 **Hint**:
 A passive glass label shown after hovering a control. It never takes input. While a sheet is open, only the controls inside that sheet show theirs.
 _Avoid_: Tooltip, hover over
 
 **Control centre**:
-The notifications view of the controls sheet: the notification history, as one notification stack per app, and do not disturb.
+The sheet for quick controls, opened from the control cluster (audio, network and battery on the bar): the Wi-Fi and Bluetooth tiles, volume and brightness, the battery and the performance profile, each leading to its panel.
+_Avoid_: Quick settings, control panel
+
+**Panel**:
+An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its full tool where one exists (Wi-Fi settings…, Device settings…). Its ← (or Escape) leads back to the main page. A Settings window has pages, not panels.
+_Avoid_: Page, subpage, submenu
+
+**Notification centre**:
+The sheet the bell opens: the notification history, as one notification stack per app, and do not disturb.
 _Avoid_: Notification panel, notifications sheet
 
 **Notification stack**:
-One app's notifications in the control centre, gathered under its newest one. Collapsed it reads as that one card with the others' edges behind it; touching it expands it into one frame around all of them, and touching anywhere but a notification collapses it again. Only one stack is expanded at a time. Dismissing a collapsed stack dismisses all of it.
+One app's notifications in the notification centre, gathered under its newest one. Collapsed it reads as that one card with the others' edges behind it; touching it expands it into one frame around all of them, and touching anywhere but a notification collapses it again. Only one stack is expanded at a time. Dismissing a collapsed stack dismisses all of it.
 _Avoid_: Group, notification group
 
 **Toast**:
-A notification card shown on its own at the screen edge, outside the control centre. It never sits under a sheet: when a sheet would cover it, it moves aside, and touching it closes that sheet. Only the power overlay holds toasts back.
+A notification card shown on its own at the screen edge, outside the notification centre. It never sits under a sheet: when a sheet would cover it, it moves aside, and touching it closes that sheet. Only the power overlay holds toasts back.
 _Avoid_: Popup, banner
 
 **OSD**:

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 
-// Now playing in the right island: a small equalizer and the track title, which scrolls when
+// Now playing in the right island: the live spectrum and the track title, which scrolls when
 // it overflows and fades out at the clipped edges. The button grows in when a player starts
 // and folds away when playback stops.
 ControlButton {
@@ -18,8 +18,8 @@ ControlButton {
     readonly property real overflow: Math.max(0, label.implicitWidth - viewport.width)
     readonly property bool scrolling: playing && overflow > 1
     Behavior on reveal { NumberAnimation { duration: Theme.motionIsland; easing.type: Easing.OutCubic } }
-    // The media & audio sheet's tone, shared with the audio control.
-    accent: Theme.palette.toneAudio
+    // The media sheet's tone.
+    accent: Theme.palette.toneMedia
     compact: true
     visible: reveal > 0
     opacity: reveal
@@ -49,11 +49,11 @@ ControlButton {
             anchors.verticalCenter: parent.verticalCenter
             x: Math.max(0, (parent.width - width) / 2)
             spacing: Theme.gap
-            Equalizer {
+            // The live spectrum when cava is there, else the plain equalizer.
+            Loader {
                 id: equalizer
                 anchors.verticalCenter: parent.verticalCenter
-                playing: root.playing
-                color: root.accent
+                sourceComponent: AudioSpectrum.available ? spectrum : bouncing
             }
             Item {
                 id: viewport
@@ -71,6 +71,8 @@ ControlButton {
                 UiText { id: label; x: -root.offset; anchors.verticalCenter: parent.verticalCenter; text: root.shownTitle; strong: true; color: root.ink }
             }
         }
+        Component { id: spectrum; SpectrumBars { color: root.accent } }
+        Component { id: bouncing; Equalizer { playing: root.playing; color: root.accent } }
         Rectangle {
             id: fadeMask
             width: viewport.width; height: viewport.height

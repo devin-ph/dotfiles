@@ -6,10 +6,10 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 
-// Now playing at the top of the media & audio sheet: one media player at a time (Spotify,
-// browsers, …), stepped through with the arrows under it, a dot per player. For the shown
-// player: its app (with the bar's equalizer while it plays), artwork tinting the card, the track,
-// its position, the transport, and the volume of the app's own audio stream.
+// Now playing on the media sheet: one media player at a time (Spotify, browsers, …), stepped
+// through with the arrows under it, a dot per player. For the shown player: its app, the track
+// beside its artwork, its position as a thick seek bar with the times inside, and the transport.
+// The artwork, blurred, tints the whole sheet (MediaSheet); under the transport, the player's own volume.
 // The choice is the sheet's own; it does not move the bar's now-playing button (Media.player).
 Item {
     id: root
@@ -33,7 +33,7 @@ Item {
         direction = step;
         chosenName = players[(Math.max(0, index) + step + players.length) % players.length].dbusName;
     }
-    // As the sheet opens (ControlsPopup): choose by the rules above once, then hold that player,
+    // As the sheet opens (MediaSheet): choose by the rules above once, then hold that player,
     // so pausing it never swaps the card to another app that is still playing.
     function reset(): void { chosenName = ""; chosenName = player ? player.dbusName : ""; }
     Component.onCompleted: reset()
@@ -53,10 +53,6 @@ Item {
     readonly property bool canShuffle: !!player && player.canControl && player.shuffleSupported
     readonly property bool canLoop: !!player && player.canControl && player.loopSupported
     readonly property int loopState: canLoop ? player.loopState : MprisLoopState.None
-    // The app's audio streams (a browser may hold several); the volume shown is the first's.
-    readonly property var streams: Media.streamsFor(player)
-    readonly property var stream: streams.length ? streams[0] : null
-    readonly property bool streamMuted: Mixer.muted(stream)
     function stamp(value: real): string {
         const seconds = Math.max(0, Math.floor(value));
         const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = String(seconds % 60).padStart(2, "0");
@@ -69,38 +65,17 @@ Item {
     }
 
     width: parent ? parent.width : 0
-    implicitHeight: column.implicitHeight + 28
+    implicitHeight: column.implicitHeight
     visible: players.length > 0
-
-    // The card: a soft layer whose artwork, heavily blurred, tints it.
-    Rectangle {
-        id: base
-        anchors.fill: parent
-        radius: Theme.cardRadius
-        color: Theme.palette.card
-        border.width: 1
-        border.color: Theme.fade(Theme.palette.text, .05)
-    }
-    Item {
-        anchors.fill: parent
-        opacity: ambient.ready ? .45 : 0
-        Behavior on opacity { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            maskEnabled: true; maskSource: cardMask
-            blurEnabled: true; blur: 1; blurMax: 64; saturation: .3
-            autoPaddingEnabled: false
-        }
-        CoverArt { id: ambient; anchors.fill: parent; anchors.margins: -40; source: root.art; sourceSize: 128 }
-    }
-    Rectangle { id: cardMask; anchors.fill: parent; radius: base.radius; visible: false; layer.enabled: true }
+    // Its parts, which the sheet brings in one by one as it opens.
+    readonly property var rows: Array.from(column.children)
 
     Column {
         id: column
-        x: 14; y: 14; width: parent.width - 28
+        width: parent.width
         spacing: 12
 
-        // The source: the app's icon and name, and the equalizer while it plays.
+        // The source: the app's icon and name.
         RowLayout {
             width: parent.width; spacing: 8
             Item {
@@ -115,11 +90,45 @@ Item {
                 SymbolIcon { anchors.fill: parent; visible: !appImage.visible; name: "audio-x-generic"; category: "mimetypes"; ink: root.accent }
             }
             UiText {
-                Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight
+                Layout.minimumWidth: 0; elide: Text.ElideRight
                 role: "label"; strong: true; color: Theme.palette.bright
                 text: root.player ? Media.shortName(root.player) : ""
             }
-            Equalizer { Layout.alignment: Qt.AlignVCenter; playing: root.playing; color: root.accent; scaleFactor: .8; visible: root.playing }
+            Item { Layout.fillWidth: true }
+            // What Spotify plays next, opposite the app's name; a click skips to it.
+            AbstractButton {
+                id: upNext
+                readonly property var next: root.player && Media.followed(root.player) ? UpNext.next : ({})
+                visible: !!next.title
+                Layout.maximumWidth: root.width * .6
+                implicitWidth: nextRow.implicitWidth + 14; implicitHeight: 26
+                hoverEnabled: true
+                focusPolicy: Qt.TabFocus
+                Keys.forwardTo: root.forward
+                Accessible.name: "Up next · " + (next.title || "")
+                onClicked: if (root.player && root.player.canGoNext) root.player.next()
+                background: Rectangle { radius: 13; color: Theme.fade(Theme.palette.text, upNext.hovered ? Theme.hoverAlpha : 0); border.width: upNext.visualFocus ? Theme.focusWidth : 0; border.color: Theme.palette.focus }
+                contentItem: Item {
+                    Row {
+                        id: nextRow
+                        x: 4; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                        width: Math.min(implicitWidth, upNext.width - 14)
+                        SymbolIcon { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; name: "local/caret-right"; ink: Theme.palette.muted }
+                        Item {
+                            anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18
+                            Rectangle { id: nextMask; anchors.fill: parent; radius: 4; color: Theme.fade(root.accent, .2) }
+                            Image { anchors.fill: parent; source: upNext.next.art || ""; sourceSize.width: 36; sourceSize.height: 36; asynchronous: true; fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready; layer.enabled: true; layer.effect: MultiEffect { maskEnabled: true; maskSource: nextMask } }
+                        }
+                        UiText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, upNext.Layout.maximumWidth - 54)
+                            text: upNext.next.title || ""; role: "supporting"; elide: Text.ElideRight
+                            color: upNext.hovered ? Theme.palette.text : Theme.palette.muted
+                        }
+                    }
+                }
+                Hint { owner: upNext; requested: upNext.hovered; text: "Up next · " + (upNext.next.title || "") + (upNext.next.artist ? "\n" + upNext.next.artist : "") }
+            }
         }
 
         // The track: artwork beside its title, artist and album. Slides in from the side the
@@ -175,27 +184,26 @@ Item {
             }
         }
 
-        // Position: a thin seek bar with the elapsed and total time beneath.
+        // Position: a thin bar with the time played and the time left beneath its two ends. Seeks once
+        // the drag ends; a press jumps there.
         Column {
-            width: parent.width; spacing: 0
+            width: parent.width; spacing: 2
             visible: root.seekable
-            ControlSlider {
+            ThinBar {
                 id: seek
-                width: parent.width; implicitHeight: 20
-                Keys.forwardTo: root.forward
-                enabled: root.seekable
-                grooveHeight: 4; liveCommit: false
-                accent: root.accent
-                from: 0; to: Math.max(1, root.length)
-                level: root.player ? root.player.position : 0
-                context: root.player ? root.player.dbusName + ":" + root.player.uniqueId : ""
-                Accessible.name: "Playback position"
-                onCommitted: (seconds, originalContext) => { if (originalContext === seek.context && root.seekable) root.player.position = seconds; }
-            }
-            RowLayout {
                 width: parent.width
-                UiText { Layout.fillWidth: true; numeric: true; role: "supporting"; text: root.stamp(seek.pressed ? seek.value : root.player ? root.player.position : 0) }
-                UiText { numeric: true; role: "supporting"; text: "-" + root.stamp(root.length - (seek.pressed ? seek.value : root.player ? root.player.position : 0)) }
+                keyScope: root.keyScope
+                tone: root.accent
+                live: false
+                to: Math.max(1, root.length)
+                value: root.player ? root.player.position : 0
+                Accessible.name: "Playback position · " + root.stamp(shown)
+                onMoved: seconds => { if (root.seekable) root.player.position = seconds; }
+            }
+            Item {
+                width: parent.width; height: 14
+                UiText { text: root.stamp(seek.shown); numeric: true; role: "supporting" }
+                UiText { anchors.right: parent.right; text: "-" + root.stamp(root.length - seek.shown); numeric: true; role: "supporting" }
             }
         }
 
@@ -243,11 +251,7 @@ Item {
                         border.width: playButton.visualFocus ? Theme.focusWidth : 0; border.color: Theme.palette.focus
                     }
                     contentItem: Item {
-                        SymbolIcon {
-                            anchors.centerIn: parent; width: 18; height: 18; category: "actions"
-                            name: root.playing ? "media-playback-pause" : "media-playback-start"
-                            ink: Theme.palette.onAccent; filled: true
-                        }
+                        PlayMorph { anchors.centerIn: parent; width: 20; height: 20; playing: root.playing; ink: Theme.palette.onAccent }
                     }
                 }
                 ControlButton {
@@ -277,36 +281,32 @@ Item {
             }
         }
 
-        // The app's own volume, on its audio stream(s) in the mixer.
+        // The player's own volume: its audio stream, which is the volume in the player's own window
+        // (Spotify's slider moves with it). The speaker mutes.
         RowLayout {
-            width: parent.width; spacing: Theme.gap
+            id: volumeRow
+            readonly property var stream: Media.streamsFor(root.player)[0] || null
+            width: parent.width; spacing: 6
+            visible: !!stream && Mixer.available(stream)
             ControlButton {
+                Layout.leftMargin: -6
+                implicitWidth: 28; implicitHeight: 28; compact: true
                 Keys.forwardTo: root.forward
-                implicitWidth: 30; implicitHeight: 30; compact: true
-                enabled: Mixer.available(root.stream)
-                symbol: root.streamMuted ? "audio-volume-muted" : "audio-volume-high"
-                ink: root.streamMuted ? Theme.palette.muted : Theme.palette.text
-                accent: root.accent
-                hint: root.player ? (root.streamMuted ? "Unmute " : "Mute ") + Media.shortName(root.player) : ""
-                Accessible.name: hint
-                onClicked: { const mute = !root.streamMuted; root.streams.forEach(s => Mixer.setMuted(s, mute)); }
+                readonly property bool muted: !!volumeRow.stream && Mixer.muted(volumeRow.stream)
+                symbol: muted ? "local/speaker-slash" : Mixer.volume(volumeRow.stream) < 50 ? "local/speaker-low" : "local/speaker-high"
+                ink: Theme.palette.muted
+                Accessible.name: muted ? "Unmute" : "Mute"
+                onClicked: if (volumeRow.stream) Mixer.toggleMute(volumeRow.stream)
             }
-            ControlSlider {
-                id: appVolume
-                Layout.fillWidth: true; implicitHeight: 26
-                Keys.forwardTo: root.forward
-                enabled: Mixer.available(root.stream)
-                accent: root.streamMuted ? Theme.palette.muted : root.accent
-                level: Math.min(100, Mixer.volume(root.stream))
-                context: root.player ? root.player.dbusName : ""
-                Accessible.name: (root.player ? Media.shortName(root.player) : "App") + " volume"
-                onCommitted: (percent, originalContext) => { if (originalContext === appVolume.context) root.streams.forEach(s => Mixer.setVolume(s, percent)); }
-            }
-            UiText {
-                Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight
-                role: "label"; numeric: true
-                color: Mixer.available(root.stream) && !root.streamMuted ? Theme.palette.bright : Theme.palette.muted
-                text: Mixer.available(root.stream) ? Math.round(appVolume.pressed ? appVolume.value : Mixer.volume(root.stream)) + "%" : "—"
+            ThinBar {
+                Layout.fillWidth: true
+                keyScope: root.keyScope
+                tone: root.accent
+                to: 100
+                value: volumeRow.stream ? Mixer.volume(volumeRow.stream) : 0
+                muted: !!volumeRow.stream && Mixer.muted(volumeRow.stream)
+                Accessible.name: "Volume · " + Math.round(shown) + "%"
+                onMoved: value => { if (volumeRow.stream) Mixer.setVolume(volumeRow.stream, Math.round(value)); }
             }
         }
 

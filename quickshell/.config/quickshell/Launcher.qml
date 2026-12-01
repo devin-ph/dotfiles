@@ -13,7 +13,7 @@ import "Fuzzy.js" as Fuzzy
 //   (Calculator); when no app matches, the last row searches the web with Zen.
 // - commands, typed ">" first: lock, sleep, log out, reboot and power off (those three open the
 //   power overlay at their switch, which still has to be held), the performance profiles, do not
-//   disturb, full charge, starting or stopping a recording, a random wallpaper, clearing
+//   disturb, night light, the charge limit, starting or stopping a recording, a random wallpaper, clearing
 //   the clipboard history.
 // - emoji, typed ":" first or opened with Super+. (Emoji): Enter copies one.
 // - clipboard, opened with Super+V (Clipboard): Enter copies an entry again, Shift+Delete
@@ -38,7 +38,7 @@ Singleton {
     // The web row's browser: Zen, which searches with its default engine.
     readonly property var browser: apps.find(entry => entry.id === "zen") || null
     readonly property var commands: commandList(Performance.available, Performance.selected, Notifications.dnd,
-        Battery.limitAvailable, Battery.fullCharge, Recorder.recording)
+        Battery.limitAvailable, Battery.limitOn, Recorder.recording, NightLight.available, NightLight.on)
     readonly property var results: build(mode, query.trim(), apps, counts, Calculator.asked, Calculator.answer,
         commands, Emoji.items, Emoji.counts, Clipboard.items)
     onQueryChanged: { selected = 0; if (mode === "apps") Calculator.ask(query); }
@@ -112,7 +112,7 @@ Singleton {
             rows.push({kind: "web", key: "web", query: q, name: "Search the web: " + q, detail: browser.name, symbol: "local/globe"});
         return rows;
     }
-    function commandList(profilesShown: bool, profile: string, dnd: bool, limitShown: bool, fullCharge: bool, recording: bool): var {
+    function commandList(profilesShown: bool, profile: string, dnd: bool, limitShown: bool, limitOn: bool, recording: bool, nightShown: bool, night: bool): var {
         const overlay = "Hold to confirm in the power overlay";
         const list = [
             {id: "lock", name: "Lock", symbol: "status/system-lock-screen", keywords: "screen"},
@@ -127,8 +127,11 @@ Singleton {
         }
         list.push({id: "dnd", name: dnd ? "Turn off do not disturb" : "Turn on do not disturb",
             symbol: dnd ? "legacy/preferences-system-notifications" : "status/notifications-disabled", keywords: "dnd notifications quiet"});
-        if (limitShown) list.push({id: "full-charge", name: fullCharge ? "Back to the " + Battery.chargeLimit + "% charge limit" : "Full charge",
-            symbol: "local/battery-full", keywords: "battery charge limit 100"});
+        if (nightShown) list.push({id: "night-light", name: night ? "Turn off night light" : "Turn on night light",
+            symbol: "local/moon", keywords: "night light warm blue screen hyprsunset"});
+        if (limitShown) list.push({id: "charge-limit", name: limitOn ? "Turn off the charge limit" : "Turn on the charge limit",
+            detail: limitOn ? "Charge to 100%" : "Stop charging at " + Battery.chargeLimit + "%",
+            symbol: limitOn ? "local/battery-full" : "local/battery-high", keywords: "battery charge limit full 80 100"});
         list.push({id: "record", name: recording ? "Stop recording" : "Record the screen",
             symbol: recording ? "local/stop" : "local/video-camera", keywords: "recording video screencast capture"});
         list.push({id: "wallpaper", name: "Random wallpaper", symbol: "local/shuffle", keywords: "background theme"});
@@ -182,7 +185,8 @@ Singleton {
         else if (["logout", "reboot", "poweroff"].includes(id)) { close(); Power.openAt(null, id); }
         else if (id.startsWith("profile:")) { Performance.setProfile(id.slice(8)); close(); }
         else if (id === "dnd") { Notifications.setDnd(!Notifications.dnd); close(); }
-        else if (id === "full-charge") { Battery.setFullCharge(!Battery.fullCharge); close(); }
+        else if (id === "night-light") { NightLight.toggle(); close(); }
+        else if (id === "charge-limit") { Battery.setChargeLimit(!Battery.limitOn); close(); }
         // The overlay waits for the launcher to fade, as the Capture entry does.
         else if (id === "record") { close(); Capture.toggleRecording(300); }
         else if (id === "wallpaper") { close(); Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/wallpaper-random"]); }

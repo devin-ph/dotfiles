@@ -6,4 +6,4 @@ Bar, OSD, notifications/control centre, launcher, wallpaper picker and audio mix
 
 - Each replaced app is removed only after its Quickshell replacement is verified. pavucontrol stays installed as a fallback for the mixer.
 - _Amended 2026-11-22:_ Rofi is no longer installed. When the UI host is down, `ui-host-toggle` starts it and sends a notification if it cannot, so no second launcher is kept.
-- _Amended 2026-12-01:_ the mixer is now the control centre's Devices panel, and notifications have their own sheet beside the control centre (repo `docs/adr/0008`). pavucontrol stays as the Devices panel's full tool.
+- _Amended 2026-12-01:_ the mixer is now the control centre's Output and Input panels, and notifications have their own sheet beside the control centre (repo `docs/adr/0008`). pavucontrol stays as those panels' full tool.

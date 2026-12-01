@@ -1,17 +1,16 @@
-# Stop charging at 80%: a battery kept full wears faster. The firmware forgets the limit at every
-# boot, so this sets it each time. The wheel group may change it, for the battery sheet's
-# "Full charge" switch. Installed by the dotfiles' system config: edit it there.
+# Let the wheel group set the battery's charge limit: the UI host applies the user's choice (off:
+# charge to 100%, on: stop at 80%) whenever it starts, since the firmware forgets the limit at every
+# boot and comes up charging to 100%. Installed by the dotfiles' system config: edit it there.
 #
 # The attribute comes from a platform driver (asus-wmi here; thinkpad_acpi, dell-laptop and others
 # elsewhere), which adds it to the battery before or after the battery appears, with no event of
 # its own. So the rule looks for it at every event of the laptop's battery (not a mouse's: scope
-# Device) and every platform driver bind, and sets it only while its group is still root: later
-# events leave a lifted limit alone.
+# Device) and every platform driver bind, and opens it only while its group is still root.
 ACTION=="add|change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Battery", ENV{POWER_SUPPLY_SCOPE}!="Device", GOTO="charge_limit"
 ACTION=="bind", SUBSYSTEM=="platform", GOTO="charge_limit"
 GOTO="charge_limit_end"
 
 LABEL="charge_limit"
-RUN+="/usr/bin/sh -c 'for f in /sys/class/power_supply/*/charge_control_end_threshold; do [ -e $$f ] && [ $$(stat -c %%G $$f) = root ] || continue; echo 80 >$$f && chgrp wheel $$f && chmod g+w $$f; done'"
+RUN+="/usr/bin/sh -c 'for f in /sys/class/power_supply/*/charge_control_end_threshold; do [ -e $$f ] && [ $$(stat -c %%G $$f) = root ] || continue; chgrp wheel $$f && chmod g+w $$f; done'"
 
 LABEL="charge_limit_end"

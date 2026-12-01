@@ -9,8 +9,6 @@ PopupWindow {
     id: root
     required property PanelWindow panel
     property string title: ""
-    // A muted line beside the title (e.g. "40%" or the selected date).
-    property string subtitle: ""
     // Without a heading (the control centre): no title, the body at the top.
     property bool headed: true
     // On a page that leads back (a control centre panel), Escape goes back instead of closing.
@@ -24,8 +22,6 @@ PopupWindow {
     property Component sheetBody
     // Drawn across the whole glass, under the content (the media sheet's blurred artwork).
     property Component backdrop: null
-    // Controls at the end of the heading (the notification centre's Clear all).
-    property Component headerActions: null
     property bool acquiredFocus: false
     // Set while Hyprland ends the grab itself (a click outside the sheet), which hands the
     // keyboard to whatever was clicked.
@@ -266,14 +262,7 @@ PopupWindow {
                 id: heading
                 visible: root.headed
                 width: parent.width; height: root.headed ? Theme.controlHeight : 0; spacing: Theme.gap
-                UiText { text: root.title; role: "title"; color: Theme.palette.bright; Layout.minimumWidth: 0; elide: Text.ElideRight }
-                UiText {
-                    visible: text.length > 0
-                    text: root.subtitle; role: "body"; color: Theme.palette.muted
-                    Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight
-                }
-                Item { visible: !root.subtitle.length; Layout.fillWidth: true }
-                Loader { active: !!root.headerActions; visible: active; sourceComponent: root.headerActions }
+                UiText { text: root.title; role: "title"; color: Theme.palette.bright; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight }
             }
             Loader {
                 id: body

@@ -12,8 +12,6 @@ singleton Brightness 1.0 Brightness.qml
 singleton Battery 1.0 Battery.qml
 ControlButton 1.0 ControlButton.qml
 ControlSlider 1.0 ControlSlider.qml
-NotificationSheet 1.0 NotificationSheet.qml
-MediaSheet 1.0 MediaSheet.qml
 LyricsView 1.0 LyricsView.qml
 PlayMorph 1.0 PlayMorph.qml
 RefreshButton 1.0 RefreshButton.qml
@@ -82,13 +80,11 @@ singleton KeyGuide 1.0 KeyGuide.qml
 KeyGuideView 1.0 KeyGuideView.qml
 KeyGuideWindow 1.0 KeyGuideWindow.qml
 Spring 1.0 Spring.qml
-RollingNumber 1.0 RollingNumber.qml
 BatteryGlyph 1.0 BatteryGlyph.qml
 LevelSlider 1.0 LevelSlider.qml
 SwitchTile 1.0 SwitchTile.qml
 BatteryCard 1.0 BatteryCard.qml
 ProfileCard 1.0 ProfileCard.qml
-ControlCentre 1.0 ControlCentre.qml
 WifiPanel 1.0 WifiPanel.qml
 BluetoothPanel 1.0 BluetoothPanel.qml
 BatteryPanel 1.0 BatteryPanel.qml
@@ -98,3 +94,11 @@ SpectrumBars 1.0 SpectrumBars.qml
 OutputPanel 1.0 OutputPanel.qml
 InputPanel 1.0 InputPanel.qml
 SheetPage 1.0 SheetPage.qml
+PanelButton 1.0 PanelButton.qml
+DisplayPanel 1.0 DisplayPanel.qml
+LevelRow 1.0 LevelRow.qml
+IslandHighlight 1.0 IslandHighlight.qml
+Follow 1.0 Follow.qml
+RightSheet 1.0 RightSheet.qml
+ArtTone 1.0 ArtTone.qml
+singleton Fcitx 1.0 Fcitx.qml

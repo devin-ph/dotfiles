@@ -1,127 +1,125 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Services.UPower
 
-// The right island's controls: notifications, now playing, the cluster of audio, network and
-// battery that opens the control centre, and power.
+// The right island's controls, in order: the recording while one runs, now playing, the input
+// method, the control cluster (the microphone while an app listens, audio, network, battery), the bell and power. Every
+// icon control is 32 px with no gap between them, so the icons sit at one even pitch; the cluster reads
+// as one control by its shared hover and press. Its icons show their state and no figures: the
+// left island reads, the right one controls. One highlight slides to the control whose sheet is
+// open, in that control's tone.
 Item {
     id: root
     // The control whose sheet is open: notifications, media, controlcentre, power or "".
     property string activeView: ""
     signal requested(string view)
+    function itemFor(view: string): Item {
+        return ({notifications: bellButton, media: mediaButton, controlcentre: cluster, power: powerButton,
+            audio: audioButton, connectivity: networkButton, battery: batteryButton})[view] || null;
+    }
     function centerFor(view: string): real {
-        const item = view === "notifications" ? notificationsButton : view === "media" ? mediaButton : view === "audio" ? audioButton
-            : view === "connectivity" ? connectivityButton : view === "battery" ? batteryButton : view === "controlcentre" ? cluster : powerButton;
+        const item = itemFor(view) || powerButton;
         return item.mapToItem(root, item.width / 2, 0).x;
     }
     readonly property real mediaWidth: mediaButton.visible ? mediaButton.width : 0
     readonly property real mediaOffset: mediaButton.offset
-    readonly property bool clusterHovered: audioButton.hovered || connectivityButton.hovered || batteryButton.hovered
-    readonly property bool clusterDown: audioButton.down || connectivityButton.down || batteryButton.down
+    readonly property string lit: highlight.key
+    readonly property Item litItem: ["notifications", "media", "controlcentre", "power"].includes(activeView) ? itemFor(activeView) : null
     implicitWidth: row.implicitWidth
     height: Theme.barHeight
-    // One highlight marks the open control among now playing and the cluster. Moving between
-    // them it slides, its leading edge running ahead so that it stretches on the way.
-    property string lit: ""
-    readonly property Item litItem: lit === "media" ? mediaButton : lit === "controlcentre" ? cluster : null
-    readonly property real litLeft: litItem ? row.x + litItem.x : 0
-    readonly property real litRight: litItem ? row.x + litItem.x + litItem.width : 0
-    // Committed a moment later: one sheet closing and the next opening are a move, not a blink.
-    onActiveViewChanged: relight.restart()
-    Timer { id: relight; interval: 0; onTriggered: root.relightNow() }
-    function relightNow(): void {
-        const next = activeView === "media" || activeView === "controlcentre" ? activeView : "";
-        if (next === lit) return;
-        const was = lit;
-        lit = next;
-        if (!next) return;
-        if (!was) { leftEdge.jump(litLeft); rightEdge.jump(litRight); return; }
-        const bar = Theme.springs.bar, soft = {k: bar.k * .45, c: bar.c * .7};
-        const rightward = litLeft > leftEdge.value;
-        leftEdge.to(litLeft, rightward ? soft : bar);
-        rightEdge.to(litRight, rightward ? bar : soft);
-    }
-    // The control itself changes width (a new title, another digit): follow it.
-    onLitLeftChanged: if (litItem) { if (leftEdge.running) leftEdge.target = litLeft; else leftEdge.jump(litLeft); }
-    onLitRightChanged: if (litItem) { if (rightEdge.running) rightEdge.target = litRight; else rightEdge.jump(litRight); }
-    Spring { id: leftEdge; epsilon: .05 }
-    Spring { id: rightEdge; epsilon: .05 }
-    Rectangle {
+    IslandHighlight {
         id: highlight
-        x: leftEdge.value
-        y: row.y + cluster.y
-        width: Math.max(0, rightEdge.value - leftEdge.value)
-        height: Theme.barControlHeight
-        radius: Theme.controlRadius
-        readonly property bool down: root.lit === "media" ? mediaButton.down : root.clusterDown
-        color: Theme.fade(Theme.palette.primary, Theme.selectedAlpha + (down ? .06 : 0))
-        opacity: root.lit ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
-        Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+        key: root.litItem ? root.activeView : ""
+        leftEdge: root.litItem ? row.x + root.litItem.x : 0
+        rightEdge: root.litItem ? row.x + root.litItem.x + root.litItem.width : 0
+        y: row.y + (row.height - height) / 2
+        tone: ({media: Media.tone, notifications: Theme.palette.toneNotifications, power: Theme.palette.tonePower})[lit] || Theme.palette.primary
+        down: !!root.litItem && root.litItem.down
     }
     RowLayout {
         id: row
         anchors.centerIn: parent
-        height: Theme.barHeight; spacing: Theme.barGap
+        height: Theme.barHeight; spacing: 0
         RecordingButton { visible: Recorder.recording }
+        MediaButton {
+            id: mediaButton
+            selected: root.activeView === "media"
+            onClicked: root.requested("media")
+        }
+        // The input method fcitx5 types with: its code in the tone while Vietnamese types, grey on
+        // the plain keyboard. A click switches, a right click opens fcitx5's settings.
         ControlButton {
-            id: notificationsButton
-            accent: Theme.palette.toneNotifications
+            id: inputButton
+            visible: Fcitx.available
             compact: true
-            symbol: Notifications.dnd ? "status/notifications-disabled" : "legacy/preferences-system-notifications"
-            selected: root.activeView === "notifications"
-            ink: Notifications.count > 0 || Notifications.dnd ? Theme.palette.toneNotifications : Theme.palette.muted
-            // The count: the badge only says some exist.
-            hint: Notifications.count === 0 ? "" : Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications"
-            Accessible.name: "Notifications · " + Notifications.count + (Notifications.dnd ? " · Do not disturb" : "")
-            onClicked: root.requested("notifications")
-            // Unread badge: a small dot that pops in with the first notification.
-            Rectangle {
-                width: 6; height: 6; radius: 3
-                x: parent.width - 10; y: 7
-                color: Notifications.dnd ? Theme.palette.muted : Theme.palette.highlight
-                border.width: 1; border.color: Theme.palette.bar
-                scale: Notifications.count > 0 ? 1 : 0
-                visible: scale > 0
-                Behavior on scale { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutQuint } }
+            implicitWidth: Theme.barControlHeight
+            accent: Theme.palette.toneInput
+            ink: Fcitx.active ? Theme.palette.toneInput : Theme.palette.muted
+            hint: Fcitx.label
+            Accessible.name: "Input method · " + Fcitx.label
+            onClicked: Fcitx.toggle()
+            contentItem: Item {
+                UiText {
+                    anchors.centerIn: parent
+                    text: Fcitx.code; role: "label"
+                    color: inputButton.ink
+                }
             }
             MouseArea {
                 anchors.fill: parent; acceptedButtons: Qt.RightButton
-                onClicked: Notifications.setDnd(!Notifications.dnd)
+                onClicked: Fcitx.configure()
             }
         }
-        MediaButton {
-            id: mediaButton
-            // The sliding highlight marks it while its sheet is open.
-            joined: root.lit === "media"
-            onClicked: root.requested("media")
-        }
-        // Audio, network and battery read as one control: one hover, one highlight, and a click
-        // anywhere opens the control centre. Each icon keeps its own hint and gestures.
+        // A click anywhere opens the control centre; each icon keeps its own hint and gestures.
         Item {
             id: cluster
+            readonly property bool hovered: micButton.hovered || audioButton.hovered || networkButton.hovered || batteryButton.hovered
+            readonly property bool down: micButton.down || audioButton.down || networkButton.down || batteryButton.down
+            readonly property bool open: root.activeView === "controlcentre"
             Layout.preferredWidth: clusterRow.implicitWidth
             Layout.preferredHeight: Theme.barControlHeight
             Accessible.role: Accessible.Button
             Accessible.name: "Control centre"
             Accessible.onPressAction: root.requested("controlcentre")
+            Spring { id: clusterPress; value: 1; target: 1; epsilon: .0005 }
+            scale: clusterPress.value
+            onDownChanged: clusterPress.to(down ? .96 : 1, Theme.springs.press)
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.controlRadius
-                color: Theme.fade(Theme.palette.text, root.lit === "controlcentre" ? 0 : root.clusterDown ? Theme.pressedAlpha : root.clusterHovered ? Theme.hoverAlpha : 0)
+                color: Theme.fade(Theme.palette.text, cluster.open ? 0 : cluster.down ? Theme.pressedAlpha : cluster.hovered ? Theme.hoverAlpha : 0)
                 Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
             }
             Row {
                 id: clusterRow
                 height: parent.height
+                // While an app captures the microphone: its icon, grey with a slash while muted.
+                ControlButton {
+                    id: micButton
+                    visible: Mixer.listening.length > 0
+                    compact: true; joined: true
+                    readonly property var source: Mixer.defaultSource
+                    readonly property bool off: Mixer.muted(source)
+                    accent: Theme.palette.toneAudio
+                    symbol: off ? "local/microphone-slash" : "local/microphone"
+                    ink: off ? Theme.palette.muted : Theme.palette.toneAudio
+                    selected: cluster.open
+                    hint: Mixer.listening.map(n => Mixer.label(n)).filter((name, i, all) => all.indexOf(name) === i).join(", ")
+                    Accessible.name: "Microphone in use · " + hint + (off ? " · muted" : "")
+                    onClicked: root.requested("controlcentre")
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: Mixer.toggleMute(micButton.source)
+                    }
+                }
                 ControlButton {
                     id: audioButton
                     compact: true; joined: true
-                    implicitWidth: 30
                     accent: Theme.palette.toneAudio
                     readonly property var sink: Mixer.defaultSink
                     symbol: Mixer.outputIcon
                     ink: Mixer.muted(sink) ? Theme.palette.muted : Theme.palette.toneAudio
+                    selected: cluster.open
                     // Where the sound plays and the microphone listens, with their levels (grey while muted).
                     hint: Mixer.available(sink) ? "" : "Audio unavailable"
                     hintRows: !Mixer.available(sink) ? [] : [sink, Mixer.defaultSource].filter(n => Mixer.available(n))
@@ -136,60 +134,87 @@ Item {
                         onWheel: event => { Mixer.step(audioButton.sink, event.angleDelta.y > 0 ? 5 : event.angleDelta.y < 0 ? -5 : 0); event.accepted = true; }
                     }
                 }
+                // Wi-Fi's arcs light one after another while it connects; a warning dot marks a
+                // network without internet or behind a sign-in page.
                 ControlButton {
-                    id: connectivityButton
+                    id: networkButton
                     compact: true; joined: true
-                    implicitWidth: 30
                     accent: Theme.palette.toneConnectivity
-                    symbol: Connectivity.icon
-                    ink: Connectivity.connected ? Theme.palette.toneConnectivity : Theme.palette.muted
-                    hint: [Connectivity.name].concat(Connectivity.bluetoothDevices.filter(d => d.connected).map(d => d.name)).join("\n")
-                    Accessible.name: "Connections · " + Connectivity.name
+                    readonly property bool connecting: !Connectivity.wired && Connectivity.wifiBusy
+                    readonly property bool blocked: Connectivity.portal || Connectivity.limited
+                    property int phase: 0
+                    Timer {
+                        running: networkButton.connecting
+                        interval: 420; repeat: true
+                        onTriggered: networkButton.phase = (networkButton.phase + 1) % 3
+                        onRunningChanged: networkButton.phase = 0
+                    }
+                    symbol: connecting ? ["local/wifi-low", "local/wifi-medium", "local/wifi-high"][phase] : Connectivity.icon
+                    ink: Connectivity.connected || connecting ? Theme.palette.toneConnectivity : Theme.palette.muted
+                    selected: cluster.open
+                    hint: connecting ? "Connecting…" : Connectivity.portal ? Connectivity.name + " · Sign in to the network"
+                        : Connectivity.limited ? Connectivity.name + " · No internet" : Connectivity.name
+                    Accessible.name: "Network · " + hint
                     onClicked: root.requested("controlcentre")
-                    Rectangle { width: 3; height: 3; radius: 1.5; x: parent.width - 7; y: 5; visible: Connectivity.bluetoothConnected > 0; color: Theme.palette.success }
+                    Rectangle {
+                        visible: networkButton.blocked
+                        width: 6; height: 6; radius: 3
+                        x: parent.width - 9; y: 5
+                        color: Theme.palette.warning
+                        border.width: 1; border.color: Theme.palette.bar
+                    }
                 }
                 ControlButton {
                     id: batteryButton
                     // A desktop with no battery has only the glyph's absence to show.
                     visible: Battery.available
                     compact: true; joined: true
-                    // A full battery on the charger needs no number; the icon says it.
-                    readonly property bool settled: Battery.state === UPowerDeviceState.FullyCharged || Battery.state === UPowerDeviceState.PendingCharge
+                    implicitWidth: Theme.barControlHeight
                     ink: Battery.tone
-                    leftPadding: 6; rightPadding: settled ? 6 : 8
-                    implicitWidth: batteryContent.implicitWidth + leftPadding + rightPadding
-                    // While it charges or drains, the time left; settled, the charge the bar leaves out.
-                    hint: settled ? Battery.value + " · " + Battery.status : Battery.estimate
-                    Accessible.name: "Battery · " + Battery.status + " · " + Battery.value
+                    hint: Battery.value + " · " + Battery.estimate
+                    Accessible.name: "Battery · " + hint
                     onClicked: root.requested("controlcentre")
                     contentItem: Item {
-                        implicitWidth: batteryContent.implicitWidth
-                        Row {
-                            id: batteryContent
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
-                            BatteryGlyph {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 16; height: 16
-                                charging: Battery.state === UPowerDeviceState.Charging
-                                ink: batteryButton.ink
-                            }
-                            RollingNumber {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: !batteryButton.settled
-                                text: Battery.value
-                                numeric: true
-                                color: batteryButton.ink
-                            }
+                        BatteryGlyph {
+                            anchors.centerIn: parent
+                            width: 22; height: 12
+                            ink: batteryButton.ink
                         }
                     }
                 }
             }
         }
+        // The bell keeps its tone with nothing to read; the dot says something is unread. Grey only
+        // with do not disturb, which a right click switches.
+        ControlButton {
+            id: bellButton
+            compact: true; islandHighlight: true
+            accent: Theme.palette.toneNotifications
+            symbol: Notifications.dnd ? "status/notifications-disabled" : "legacy/preferences-system-notifications"
+            selected: root.activeView === "notifications"
+            ink: Notifications.dnd ? Theme.palette.muted : Theme.palette.toneNotifications
+            // The count: the badge only says some exist.
+            hint: Notifications.count === 0 ? "" : Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications"
+            Accessible.name: "Notifications · " + Notifications.count + (Notifications.dnd ? " · Do not disturb" : "")
+            onClicked: root.requested("notifications")
+            Rectangle {
+                width: 6; height: 6; radius: 3
+                x: parent.width - 12; y: 6
+                color: Theme.palette.highlight
+                border.width: 1; border.color: Theme.palette.bar
+                scale: Notifications.count > 0 && !Notifications.dnd ? 1 : 0
+                visible: scale > 0
+                Behavior on scale { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutQuint } }
+            }
+            MouseArea {
+                anchors.fill: parent; acceptedButtons: Qt.RightButton
+                onClicked: Notifications.setDnd(!Notifications.dnd)
+            }
+        }
         ControlButton {
             id: powerButton
+            compact: true; islandHighlight: true
             accent: Theme.palette.tonePower
-            compact: true
             symbol: "system-shutdown"; category: "actions"
             ink: Theme.palette.tonePower
             selected: root.activeView === "power"

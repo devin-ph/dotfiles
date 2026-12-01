@@ -16,8 +16,8 @@ Column {
     readonly property var choices: Mixer.choicesFor(false)
     readonly property var apps: Mixer.playback.filter(n => Mixer.available(n))
     spacing: Theme.sectionGap
-    Component.onCompleted: { Mixer.watchDevices = true; Mixer.readPorts(); }
-    Component.onDestruction: Mixer.watchDevices = false
+    Component.onCompleted: { Mixer.deviceWatchers++; Mixer.readPorts(); }
+    Component.onDestruction: Mixer.deviceWatchers--
     function levelIcon(value: real, muted: bool): string {
         return muted ? "local/speaker-slash" : value <= 0 ? "local/speaker-none" : value < 50 ? "local/speaker-low" : "local/speaker-high";
     }

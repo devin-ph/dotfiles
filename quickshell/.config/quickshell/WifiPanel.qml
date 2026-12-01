@@ -8,7 +8,7 @@ import Quickshell.Networking
 // The control centre's Wi-Fi panel: the networks nearby (scanned while it shows), a password for
 // a new secured one. A click on the network in use disconnects it; behind a captive portal its
 // row offers Sign in. Its switch is in the panel's header, Wi-Fi settings… under it
-// (ControlCentre).
+// (RightSheet).
 Column {
     id: root
     property Item keyScope: null

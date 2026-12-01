@@ -114,8 +114,14 @@ Singleton {
     function step(node: var, delta: real): bool { return delta !== 0 && setVolume(node, volume(node) + delta); }
     // The level as words: "40%", "Muted" or "n/a".
     function reading(node: var): string { return !available(node) ? "n/a" : muted(node) ? "Muted" : volume(node) + "%"; }
-    readonly property string outputIcon: !available(defaultSink) || muted(defaultSink) ? "audio-volume-muted"
-        : volume(defaultSink) < 34 ? "audio-volume-low" : volume(defaultSink) < 67 ? "audio-volume-medium" : "audio-volume-high"
+    // The bar's volume icon: muted, the speaker struck through; headphones or a headset as
+    // themselves; speakers (the laptop's, a screen's) by their level.
+    readonly property string outputIcon: {
+        if (!available(defaultSink) || muted(defaultSink)) return "local/speaker-slash";
+        const device = deviceIcon(defaultSink), v = volume(defaultSink);
+        if (device === "local/headphones" || device === "local/headset") return device;
+        return v <= 0 ? "local/speaker-none" : v < 50 ? "local/speaker-low" : "local/speaker-high";
+    }
     // Where a device plays or listens: its active port ("Headphones", "Internal Microphone"),
     // which Quickshell's nodes do not carry, else its name.
     property var ports: ({})
@@ -141,7 +147,9 @@ Singleton {
     function deviceIcon(node: var): string {
         const props = node && node.properties || {};
         const kind = [props["device.form-factor"], portTypes[node ? node.name : ""], props["device.api"]].join(" ").toLowerCase();
-        if (sources.includes(node)) return /headset|bluez/.test(kind) ? "local/headset" : "local/microphone";
+        // A microphone by where it is: the laptop's own, a headset's, or a separate one.
+        if (sources.includes(node)) return /headset|bluez/.test(kind) ? "local/headset"
+            : /internal|built-?in/i.test(kind + " " + (ports[node ? node.name : ""] || "")) ? "local/laptop" : "local/microphone";
         return /headset/.test(kind) ? "local/headset" : /headphone|bluez/.test(kind) ? "local/headphones"
             : /hdmi|displayport/.test(kind) ? "local/monitor" : /speaker/.test(kind) ? "local/laptop" : "local/speaker-hifi";
     }
@@ -187,15 +195,14 @@ Singleton {
             bus: props["device.bus"] || "", api: props["device.api"] || "", formFactor: props["device.form_factor"] || "",
             active: card.active_profile, profiles: profiles};
     }
-    readonly property var usefulCards: cards.filter(c => c.active !== "off" || c.profiles.some(p => p.name !== "off"))
     function cardIcon(card: var): string {
         const kind = [card.bus, card.api, card.formFactor, card.description].join(" ").toLowerCase();
         return /headset/.test(kind) ? "local/headset" : /bluez|headphone/.test(kind) ? "local/headphones"
             : /hdmi|nvidia|radeon high definition|ad10/.test(kind) ? "local/monitor" : "local/laptop";
     }
-    function portIcon(type: string, input: bool): string {
-        return /headset/i.test(type) ? "local/headset" : input ? "local/microphone" : /headphone/i.test(type) ? "local/headphones"
-            : /hdmi|displayport/i.test(type) ? "local/monitor" : "local/laptop";
+    function portIcon(type: string, input: bool, name: string): string {
+        return /headset/i.test(type) ? "local/headset" : input ? (/internal/i.test(name) ? "local/laptop" : "local/microphone")
+            : /headphone/i.test(type) ? "local/headphones" : /hdmi|displayport/i.test(type) ? "local/monitor" : "local/laptop";
     }
     function setProfile(card: var, profile: string): void {
         if (!card || card.active === profile) return;
@@ -216,12 +223,13 @@ Singleton {
     // choosing it switches the headset to its call profile, and choosing another input switches it
     // back.
     function choicesFor(input: bool): var {
-        const nodes = (input ? sources : sinks).filter(n => available(n) && !isVirtual(n));
+        // A filter's own devices (EasyEffects' sink and source) are not places for sound to go.
+        const nodes = (input ? sources : sinks).filter(n => available(n) && !isVirtual(n) && String((n.properties || {})["node.virtual"]) !== "true");
         const chosen = input ? defaultSource : defaultSink, out = [];
         for (const n of nodes) {
             const c = portChoices[n.name];
             if (c && c.ports.length > 1)
-                for (const p of c.ports) out.push({key: n.id + "|" + p.name, node: n, port: p.name, label: p.description, icon: portIcon(p.type, input), current: n === chosen && c.active === p.name});
+                for (const p of c.ports) out.push({key: n.id + "|" + p.name, node: n, port: p.name, label: p.description, icon: portIcon(p.type, input, p.name), current: n === chosen && c.active === p.name});
             else out.push({key: String(n.id), node: n, port: "", label: deviceName(n), icon: deviceIcon(n), current: n === chosen});
         }
         if (input) for (const card of cards.filter(c => c.api === "bluez5")) {
@@ -259,28 +267,13 @@ Singleton {
     // EasyEffects' filter chain and other monitors are left out.
     readonly property var listening: recording.filter(n => available(n) && !/cava|easyeffects|quickshell|pipewire|wireplumber/i.test(label(n) + " " + ((n.properties || {})["application.process.binary"] || "")))
 
-    // While the Output or Input panel shows, every card, sink or source change is read again.
-    property bool watchDevices: false
+    // While the Output or Input panel shows, every card, sink or source change is read again. A
+    // count, since one panel can be built before the one it replaces is gone.
+    property int deviceWatchers: 0
     Process {
-        running: root.watchDevices
+        running: root.deviceWatchers > 0
         command: ["pactl", "subscribe"]
         stdout: SplitParser { onRead: line => { if (/on (card|sink|source) #/.test(line) && !/source-output|sink-input/.test(line)) portsLater.restart(); } }
-    }
-    // Balance between the left and right channels, -1 (left) to 1 (right), from the channel volumes.
-    function channelIndex(node: var, channel: int): int { return available(node) && !isVirtual(node) ? node.audio.channels.indexOf(channel) : -1; }
-    function hasBalance(node: var): bool { return channelIndex(node, PwAudioChannel.FrontLeft) >= 0 && channelIndex(node, PwAudioChannel.FrontRight) >= 0; }
-    function balance(node: var): real {
-        if (!hasBalance(node)) return 0;
-        const v = node.audio.volumes, l = v[channelIndex(node, PwAudioChannel.FrontLeft)], r = v[channelIndex(node, PwAudioChannel.FrontRight)];
-        if (Math.max(l, r) <= 0) return 0;
-        return l < r ? 1 - l / r : r < l ? -(1 - r / l) : 0;
-    }
-    function setBalance(node: var, value: real): void {
-        if (!hasBalance(node)) return;
-        const b = Math.max(-1, Math.min(1, value)), v = node.audio.volumes.slice(), top = Math.max(...v);
-        v[channelIndex(node, PwAudioChannel.FrontLeft)] = top * (b > 0 ? 1 - b : 1);
-        v[channelIndex(node, PwAudioChannel.FrontRight)] = top * (b < 0 ? 1 + b : 1);
-        node.audio.volumes = v;
     }
     function setDefault(node: var): bool {
         // Quickshell does not write an Untracked node as the preferred default; wpctl writes the
@@ -302,6 +295,7 @@ Singleton {
             preferredSink: ready ? name(Pipewire.preferredDefaultAudioSink) : null,
             preferredSource: ready ? name(Pipewire.preferredDefaultAudioSource) : null,
             sinks: sinks.map(entry), sources: sources.map(entry),
+            outputs: choicesFor(false).map(c => c.label), inputs: choicesFor(true).map(c => c.label),
             streams: streams.map(node => ({id: node.id, name: node.name, application: label(node), media: detail(node),
                 direction: playback.includes(node) ? "playback" : "recording",
                 volume: volume(node), muted: muted(node), available: available(node)}))};

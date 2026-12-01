@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 
-// One choice among a few (the output in use, a card's profile, a port): a row each, by its
+// One choice among a few (where the sound goes or comes from): a row each, by its
 // icon and name; the chosen one on the selection fill, its icon in the tone, with a dot.
 // items: [{key, label, icon}] · current: the chosen key.
 Column {

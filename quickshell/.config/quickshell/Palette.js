@@ -180,6 +180,8 @@ function backdropsOf(c) {
 // Modules that carry a tone of their own, in the order they sit on the bar.
 var METRIC_TONES = ["toneCpu", "toneGpu", "toneMemory", "toneDisk"];
 var CONTROL_TONES = ["toneNotifications", "toneMedia", "toneAudio", "toneConnectivity", "toneBattery", "tonePower"];
+// Tones placed by their own rule rather than dealt in order.
+var PLACED_TONES = ["toneCalendar", "toneDiskWrite", "toneInput"];
 var TONE_CANDIDATES = ["accent_bright"].concat(EXTRACTED, ["accent_alt_bright", "border_active_bright", "selection"]);
 
 // Which role each module's tone comes from. Distinct colours are ordered by farthest-point
@@ -189,29 +191,38 @@ var TONE_CANDIDATES = ["accent_bright"].concat(EXTRACTED, ["accent_alt_bright", 
 function tonePlan(c) {
     const r = {}, backdrops = backdropsOf(c);
     for (const name of TONE_CANDIDATES) r[name] = readableAccent(c.roles[name], c.roles.foreground, backdrops);
+    const chroma = name => { const lab = oklab(r[name]); return Math.hypot(lab[1], lab[2]); };
+    // The extracted colours as they are (no chroma added, so the bar matches every other consumer),
+    // less the grey ones, which would read as switched off, and near-repeats.
     const pool = [];
     for (const name of TONE_CANDIDATES)
-        if (pool.every(other => distance(r[name], r[other]) >= .04)) pool.push(name);
-    const ordered = [pool.shift()];
-    while (pool.length) {
-        let best = 0, bestScore = -1;
-        pool.forEach((name, i) => {
-            const score = Math.min(...ordered.map(other => distance(r[name], r[other])));
-            if (score > bestScore) { best = i; bestScore = score; }
-        });
-        ordered.push(pool.splice(best, 1)[0]);
+        if (chroma(name) >= .02 && pool.every(other => distance(r[name], r[other]) >= .04)) pool.push(name);
+    if (!pool.length) pool.push("accent_bright");
+    const plan = {order: pool.slice()};
+    // Dealt along the bar: each control takes the tone farthest from the one beside it, the tones
+    // used least first, so no two neighbours share a colour while the pool lasts.
+    function deal(run, beside) {
+        const used = {};
+        let prev = beside;
+        for (const slot of run) {
+            let best = pool[0], score = -1e9;
+            for (const name of pool) {
+                const s = (prev ? distance(r[name], prev) : 1) - .06 * (used[name] || 0);
+                if (s > score) { best = name; score = s; }
+            }
+            used[best] = (used[best] || 0) + 1;
+            plan[slot] = best;
+            prev = r[best];
+        }
     }
-    const n = ordered.length, plan = {order: ordered};
-    // The metrics take the most distinct tones after the primary accent. With too few for four,
-    // they count back from the disk, which sits next to the workspace indicator (primary) and so
-    // never takes it; the processor, farthest from it, may.
-    METRIC_TONES.forEach((name, k) => {
-        plan[name] = n > 4 ? ordered[1 + k] : ordered[((n - 1 - (METRIC_TONES.length - 1 - k)) % n + n) % n];
-    });
-    CONTROL_TONES.forEach((name, k) => { plan[name] = ordered[(k + 1) % n]; });
-    plan.toneCalendar = ordered[Math.min(n - 1, 2)];
+    // The left island from the workspace capsule (the primary accent) outwards; the right one from
+    // now playing inwards, in the order its controls sit.
+    deal(METRIC_TONES.slice().reverse(), readableAccent(c.roles.accent, c.roles.foreground, backdrops));
+    deal(["toneMedia", "toneInput", "toneAudio", "toneConnectivity", "toneBattery", "toneNotifications", "tonePower"], null);
+    // The clock's colon stands alone: the most colourful tone.
+    plan.toneCalendar = pool.reduce((best, name) => chroma(name) > chroma(best) ? name : best, pool[0]);
     // The disk's write series: the tone farthest from the disk's own.
-    plan.toneDiskWrite = ordered.reduce((best, name) => distance(r[name], r[plan.toneDisk]) > distance(r[best], r[plan.toneDisk]) ? name : best, ordered[0]);
+    plan.toneDiskWrite = pool.reduce((best, name) => distance(r[name], r[plan.toneDisk]) > distance(r[best], r[plan.toneDisk]) ? name : best, pool[0]);
     return plan;
 }
 
@@ -240,8 +251,8 @@ function presentation(c, plan) {
     const backdrops = backdropsOf(c);
     // Module tones (Palette.tonePlan): each module's own colour from the extracted palette.
     const tones = plan || tonePlan(c);
-    for (const name of METRIC_TONES.concat(CONTROL_TONES, ["toneCalendar", "toneDiskWrite"])) result[name] = r[tones[name]];
-    for (const name of ["primary", "highlight", "focus"].concat(METRIC_TONES, CONTROL_TONES, ["toneCalendar", "toneDiskWrite"]))
+    for (const name of METRIC_TONES.concat(CONTROL_TONES, PLACED_TONES)) result[name] = r[tones[name]];
+    for (const name of ["primary", "highlight", "focus"].concat(METRIC_TONES, CONTROL_TONES, PLACED_TONES))
         result[name] = readableAccent(result[name], result.text, backdrops);
     return result;
 }
@@ -250,4 +261,4 @@ function presentation(c, plan) {
 var PRESENTATION = ["text", "muted", "bright", "primary", "highlight", "focus",
     "selectionFill", "onSelection", "onAccent", "edge", "bar", "popup", "card", "cardRaised", "shadow",
     "success", "warning", "critical", "successBright", "warningBright", "criticalBright",
-    "info", "infoBright", "onCritical"].concat(METRIC_TONES, CONTROL_TONES, ["toneCalendar", "toneDiskWrite"]);
+    "info", "infoBright", "onCritical"].concat(METRIC_TONES, CONTROL_TONES, PLACED_TONES);

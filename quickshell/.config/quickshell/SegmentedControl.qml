@@ -30,11 +30,11 @@ FocusScope {
         id: pill
         readonly property real slot: (root.width - 6) / Math.max(1, root.model.length)
         visible: root.index >= 0
-        x: 3 + slot * Math.max(0, root.index); y: 3
+        x: slide.value; y: 3
         width: slot; height: root.height - 6
         radius: Theme.controlRadius
         color: Theme.fade(Theme.toneFor(root), Theme.selectedAlpha)
-        Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutQuint } }
+        Follow { id: slide; goal: 3 + pill.slot * Math.max(0, root.index) }
     }
     Row {
         x: 3; y: 3

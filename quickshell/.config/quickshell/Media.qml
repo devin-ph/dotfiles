@@ -6,6 +6,9 @@ import Quickshell.Services.Mpris
 
 Singleton {
     id: root
+    // Now playing's colour, from the bar player's artwork (ArtTone).
+    readonly property color tone: barArt.tone
+    ArtTone { id: barArt; source: root.barPlayer ? root.barPlayer.trackArtUrl || "" : "" }
     // Only Spotify is followed on the bar; browsers and other MPRIS players reach only the
     // media sheet (allPlayers).
     function followed(player: var): bool { return /spotify/i.test(player.dbusName + " " + (player.identity || "")); }

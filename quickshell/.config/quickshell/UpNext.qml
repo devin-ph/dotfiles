@@ -18,6 +18,9 @@ Singleton {
         }
     }
     Timer { id: again; interval: 400; onTriggered: root.ask() }
+    // The next cover's colours, worked out ahead (ArtTone), so the media tone turns with the track.
+    Process { id: warm }
+    onNextChanged: if (next.art && !warm.running) { warm.command = ["/usr/bin/python3", "-I", Quickshell.shellPath("scripts/art-tone.py"), next.art]; warm.running = true; }
     // The queue moves with each track; Spotify needs a moment to update it.
     readonly property string track: Media.barPlayer ? Media.trackOf(Media.barPlayer) : ""
     onTrackChanged: later.restart()

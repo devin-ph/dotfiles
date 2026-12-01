@@ -15,11 +15,11 @@ Singleton {
     // Local presentation contract. Palette interpretation happens in theme-update.
     // Primary = on/selected; highlight = noteworthy; focus = keyboard focus; status colors = status only.
     readonly property var typeScale: ({overline: 10, caption: 10, supporting: 11, body: 12, label: 13,
-        title: 15, clock: 15, value: 22, hero: 30})
+        title: 15, clock: 14, value: 22, hero: 30})
     readonly property int tightGap: 4
     readonly property int gap: 8
-    readonly property int barGap: 6
-    readonly property int barInset: 10
+    // Inside an island, around its row of 32 px controls.
+    readonly property int islandPad: 3
     readonly property int headerGap: 12
     readonly property int inset: 16
     readonly property int sectionGap: 14
@@ -37,25 +37,31 @@ Singleton {
     readonly property int sheetWidth: 392
     readonly property int motionFast: 110
     readonly property int motionPopup: 180
-    readonly property int motionWorkspace: 320
-    readonly property int motionResize: 180
     readonly property int motionIsland: 220
     readonly property int hintDelay: 420
-    // Springs for what moves or grows (Spring.qml): stiffness k and damping c on a unit mass.
+    // Springs (Spring.qml): stiffness k and damping c on a unit mass. One, `move`, for everything
+    // that travels or resizes (pages, the glass's height, islands, highlights, pills, switches,
+    // levels settling); the others on purpose: a sheet's entrance, presses, a tile's reveal, an
+    // icon's bounce and the play/pause morph.
     readonly property var springs: ({
-        sheet: {k: 320, c: 27}, panel: {k: 300, c: 30}, height: {k: 320, c: 30}, reveal: {k: 180, c: 27},
-        press: {k: 700, c: 40}, bounce: {k: 520, c: 13}, slider: {k: 400, c: 32}, pill: {k: 360, c: 30}, bar: {k: 380, c: 31},
-        swell: {k: 40, c: 13}, morph: {k: 420, c: 30}})
-    // Plain eases: fades, the rows arriving in sequence, the sheet closing and rolling figures.
+        move: {k: 300, c: 30}, sheet: {k: 320, c: 27}, reveal: {k: 180, c: 27},
+        press: {k: 700, c: 40}, bounce: {k: 520, c: 13}, morph: {k: 420, c: 30}})
+    // Plain eases: fades, the rows arriving in sequence and the sheet closing.
     readonly property int motionGlassFade: 140
     readonly property int motionClose: 150
     readonly property int motionRow: 220
     readonly property int motionRowDelay: 30
     readonly property int motionStagger: 25
-    readonly property int motionRoll: 320
     readonly property var curveGlass: [.2, .6, .3, 1, 1, 1]
     readonly property var curveRow: [.2, .7, .2, 1, 1, 1]
-    readonly property var curveRoll: [.3, 1.3, .5, 1, 1, 1]
+    // The panel push: the leaving page fades out (ease-in) as the arriving one fades in (ease-out)
+    // a moment later, each sliding pushDistance on springs.move.
+    readonly property int pushDistance: 44
+    readonly property int motionPushOut: 110
+    readonly property int motionPushIn: 150
+    readonly property int motionPushDelay: 40
+    readonly property var curveEaseIn: [.42, 0, 1, 1, 1, 1]
+    readonly property var curveEaseOut: [0, 0, .58, 1, 1, 1]
     // Presentation only: hints never compete with an interactive sheet.
     property int visibleSheets: 0
     readonly property real disabledOpacity: .42
@@ -163,6 +169,7 @@ Singleton {
         readonly property color tonePower: root.presented.tonePower
         readonly property color toneCalendar: root.presented.toneCalendar
         readonly property color toneDiskWrite: root.presented.toneDiskWrite
+        readonly property color toneInput: root.presented.toneInput
     }
     function metricTone(key: string): color {
         return ({CPU: palette.toneCpu, GPU: palette.toneGpu, MEM: palette.toneMemory, DSK: palette.toneDisk})[key] || palette.primary;

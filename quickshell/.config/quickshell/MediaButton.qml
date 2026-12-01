@@ -4,7 +4,7 @@ import QtQuick.Effects
 
 // Now playing in the right island: the live spectrum and the track title, which scrolls when
 // it overflows and fades out at the clipped edges. The button grows in when a player starts
-// and folds away when playback stops.
+// and folds away when playback stops, on the islands' resize spring.
 ControlButton {
     id: root
     property string title: Media.barTitle
@@ -13,22 +13,28 @@ ControlButton {
     property string playerKey: Media.barPlayer ? Media.barPlayer.dbusName : ""
     property bool playing: Media.playing
     property real offset: 0
-    property real reveal: playing ? 1 : 0
-    readonly property real fullWidth: Math.ceil(Math.max(76, Math.min(210, label.implicitWidth + equalizer.width + Theme.gap + padding * 2)))
+    leftPadding: 9; rightPadding: 10
+    // The title takes at most 150 px; a longer one scrolls.
+    readonly property real titleWidth: Math.min(150, label.implicitWidth)
+    readonly property real fullWidth: Math.ceil(Math.max(76, titleWidth + equalizer.width + 6 + leftPadding + rightPadding))
+    readonly property real wanted: playing ? fullWidth : 0
+    Spring { id: size; epsilon: .3 }
+    property bool seeded: false
+    Component.onCompleted: { size.jump(wanted); seeded = true; if (title.length) shownTitle = title; }
+    onWantedChanged: if (seeded) size.to(wanted, Theme.springs.move); else size.jump(wanted)
     readonly property real overflow: Math.max(0, label.implicitWidth - viewport.width)
     readonly property bool scrolling: playing && overflow > 1
-    Behavior on reveal { NumberAnimation { duration: Theme.motionIsland; easing.type: Easing.OutCubic } }
     // The media sheet's tone.
-    accent: Theme.palette.toneMedia
+    accent: Media.tone
     compact: true
-    visible: reveal > 0
-    opacity: reveal
-    implicitWidth: Math.round(fullWidth * reveal)
+    islandHighlight: true
+    visible: size.value > .5
+    opacity: Math.max(0, Math.min(1, size.value / 60))
+    implicitWidth: Math.round(size.value)
     Layout.preferredWidth: implicitWidth
     hint: shownTitle + (Media.barPlayer && Media.barPlayer.trackArtist ? "\n" + Media.clean(Media.barPlayer.trackArtist) : "")
     ink: Theme.palette.text
     Accessible.name: "Media · " + shownTitle
-    Component.onCompleted: if (title.length) shownTitle = title
     onTitleChanged: { if (title.length) shownTitle = title; restartScroll(); }
     onPlayerKeyChanged: restartScroll()
     onOverflowChanged: restartScroll()
@@ -48,7 +54,7 @@ ControlButton {
         Row {
             anchors.verticalCenter: parent.verticalCenter
             x: Math.max(0, (parent.width - width) / 2)
-            spacing: Theme.gap
+            spacing: 6
             // The live spectrum when cava is there, else the plain equalizer.
             Loader {
                 id: equalizer
@@ -58,7 +64,7 @@ ControlButton {
             Item {
                 id: viewport
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, Math.min(label.implicitWidth, root.fullWidth - root.padding * 2 - equalizer.width - Theme.gap))
+                width: root.titleWidth
                 height: 20; clip: true
                 // Soft edges where the title is clipped.
                 layer.enabled: root.overflow > 1
@@ -68,7 +74,7 @@ ControlButton {
                     maskThresholdMin: .5
                     maskSpreadAtMin: 1
                 }
-                UiText { id: label; x: -root.offset; anchors.verticalCenter: parent.verticalCenter; text: root.shownTitle; strong: true; color: root.ink }
+                UiText { id: label; x: -root.offset; anchors.verticalCenter: parent.verticalCenter; text: root.shownTitle; color: root.ink }
             }
         }
         Component { id: spectrum; SpectrumBars { color: root.accent } }

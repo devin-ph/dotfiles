@@ -121,10 +121,8 @@ PopupSheet {
                     if (selectedCell < 0) return;
                     const x = (selectedCell % 7) * cellWidth + (cellWidth - tint.width) / 2;
                     const y = 22 + Math.floor(selectedCell / 7) * 36 + (36 - tint.height) / 2;
-                    tintX.stop(); tintY.stop();
-                    if (!animate) { tint.x = x; tint.y = y; return; }
-                    tintX.to = x; tintY.to = y;
-                    tintX.start(); tintY.start();
+                    if (!animate) { tintX.jump(x); tintY.jump(y); return; }
+                    tintX.to(x, Theme.springs.move); tintY.to(y, Theme.springs.move);
                 }
                 onSelectedCellChanged: placeTint()
                 onCellWidthChanged: { tintMonth = ""; placeTint(); }
@@ -136,8 +134,9 @@ PopupSheet {
                     color: Theme.fade(root.tone, Theme.selectedAlpha)
                     opacity: calendarArea.selectedCell >= 0 && !root.pickingYear && !Dates.same(root.selected, root.now) ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutQuint } }
-                    NumberAnimation { id: tintX; target: tint; property: "x"; duration: 280; easing.type: Easing.OutQuint }
-                    NumberAnimation { id: tintY; target: tint; property: "y"; duration: 280; easing.type: Easing.OutQuint }
+                    x: tintX.value; y: tintY.value
+                    Spring { id: tintX; epsilon: .05 }
+                    Spring { id: tintY; epsilon: .05 }
                 }
                 Column {
                     anchors.fill: parent

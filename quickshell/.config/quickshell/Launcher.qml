@@ -131,7 +131,7 @@ Singleton {
             symbol: "local/moon", keywords: "night light warm blue screen hyprsunset"});
         if (limitShown) list.push({id: "charge-limit", name: limitOn ? "Turn off the charge limit" : "Turn on the charge limit",
             detail: limitOn ? "Charge to 100%" : "Stop charging at " + Battery.chargeLimit + "%",
-            symbol: limitOn ? "local/battery-full" : "local/battery-high", keywords: "battery charge limit full 80 100"});
+            symbol: "local/heart", keywords: "battery charge limit full 80 100 care"});
         list.push({id: "record", name: recording ? "Stop recording" : "Record the screen",
             symbol: recording ? "local/stop" : "local/video-camera", keywords: "recording video screencast capture"});
         list.push({id: "wallpaper", name: "Random wallpaper", symbol: "local/shuffle", keywords: "background theme"});

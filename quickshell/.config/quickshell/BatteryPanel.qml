@@ -46,7 +46,7 @@ Column {
         visible: Battery.available
         Repeater {
             model: [
-                {label: "Power", value: Battery.available ? Math.abs(Battery.device.changeRate).toFixed(1) + " W" : ""},
+                {label: "Power", value: Battery.available ? Battery.power.toFixed(1) + " W" : ""},
                 {label: "Energy", value: Battery.available ? Battery.device.energy.toFixed(1) + " Wh" : ""},
                 {label: "Health", value: Battery.health >= 0 ? Math.round(Battery.health) + "%" : ""}
             ].filter(stat => stat.value.length > 0)
@@ -109,7 +109,8 @@ Column {
         width: parent.width
         padding: 10
         visible: Battery.limitAvailable
-        symbol: "local/battery-high"
+        // The heart the bar's battery wears while held at the limit.
+        symbol: "local/heart"
         title: "Charge limit"
         subtitle: "Stops at " + Battery.chargeLimit + "%"
         tone: Battery.limitOn ? root.tone : Theme.palette.text; filled: Battery.limitOn

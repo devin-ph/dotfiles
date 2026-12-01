@@ -11,11 +11,15 @@ The strip across the top of each screen, made of three islands.
 _Avoid_: Topbar, panel, waybar
 
 **Island**:
-One of the bar's three glass surfaces: left (metrics and workspaces), centre (clock) and right (control cluster).
+One of the bar's three glass surfaces: left (metrics and workspaces), centre (clock) and right (the controls). The left island reads, an icon and a figure per metric; the right one controls, its icons showing their state without figures. Each island has one highlight that marks the control whose sheet is open, in that control's tone.
 _Avoid_: Module group, section, pill
 
+**Input method**:
+The way fcitx5 types, shown in the right island as a two-letter code: VI in the tone while Unikey types Vietnamese, EN in grey on the plain keyboard. A click switches, a right click opens fcitx5's settings. Every window shares one state.
+_Avoid_: Keyboard layout, IME indicator
+
 **Control cluster**:
-The audio, network and battery icons in the right island, read as one control that opens the control centre; each keeps its own hint, and audio its scroll and right click. Beside it sit the bell, now playing and power, led by the recording's red dot while a recording runs.
+The audio, network and battery icons in the right island, read as one control that opens the control centre; each keeps its own hint, and audio its scroll and right click. While an app captures the microphone, a microphone icon leads it (its hint names the apps; a right click mutes). The right island reads, in order: the recording's red dot while a recording runs, now playing, the input method, the control cluster, the bell and power, every icon at one even pitch.
 _Avoid_: Tray, status area
 
 **Workspace indicator**:
@@ -39,11 +43,11 @@ An option, off by default, that stops charging at 80% instead of 100%; the choic
 _Avoid_: Battery threshold, conservation mode
 
 **Night light**:
-The screen's colours warmed to about 4500 K, on or off, with no warmth to set and no schedule. The choice is remembered across logins.
+The screen's colours warmed to about 4500 K, with no warmth to set: on by hand, or from sunset to sunrise, worked out from the time zone's place. A change by hand lasts until the next sunset or sunrise. Both choices are remembered across logins.
 _Avoid_: Blue light filter, night shift, redshift
 
 **Badge**:
-The small dot on the notifications control that says unread notifications exist, without counting them.
+A small mark at a bar icon's corner that adds a state without a figure: the dot on the notifications control (unread notifications exist, uncounted), the warning dot on the network (no internet, or a sign-in page), and the battery's bolt (charging), heart (held at the charge limit) or plug (full on the charger).
 _Avoid_: Counter, indicator
 
 ### Surfaces
@@ -65,11 +69,11 @@ The control centre's panel for the battery, opened from its battery card: the ch
 _Avoid_: Power sheet, battery popup
 
 **Card**:
-A grouped block inside a sheet, a soft layer above its glass (do not disturb, a notification, a sound card's profile, the battery's power, energy and health, the charge limit).
+A grouped block inside a sheet, a soft layer above its glass (do not disturb, a notification, the battery's power, energy and health, the charge limit).
 _Avoid_: Panel, box, section
 
 **Tile**:
-A large switch you act on directly: the connection tiles (Wi-Fi, Bluetooth) and the power overlay's switches.
+A large control you act on directly: the control centre's Wi-Fi and Bluetooth tiles (the icon's disc switches the radio, the rest opens its panel) and the power overlay's switches.
 _Avoid_: Button, toggle card
 
 **Ambient cover**:
@@ -93,11 +97,11 @@ A passive glass label shown after hovering a control. It never takes input. Whil
 _Avoid_: Tooltip, hover over
 
 **Control centre**:
-The sheet for quick controls, opened from the control cluster (audio, network and battery on the bar): the Wi-Fi and Bluetooth tiles, volume and brightness, the battery and the performance profile, each leading to its panel.
+The sheet for quick controls, opened from the control cluster (audio, network and battery on the bar): the Wi-Fi and Bluetooth tiles; volume, microphone and brightness as bars of one length, each with a square beside it that opens its panel (Output, Input, Display); the battery, which opens its panel, and the performance profile.
 _Avoid_: Quick settings, control panel
 
 **Panel**:
-An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its full tool where one exists (Wi-Fi settings…, Device settings…). Its ← (or Escape) leads back to the main page. A Settings window has pages, not panels.
+An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its full tool where one exists (Wi-Fi settings…, Device settings…). Its ← (or Escape) leads back to the main page. A Settings window has pages, not panels.
 _Avoid_: Page, subpage, submenu
 
 **Notification centre**:
@@ -187,7 +191,7 @@ A colour the shell derives from palette roles for one purpose: primary for the w
 _Avoid_: Theme colour, custom colour, accent2
 
 **Tone**:
-The colour a module carries everywhere it appears: a metric's icon and chart, a control's icon in the right island, and the sheet it opens (its sliders, switches, tabs and selected tint). Tones are dealt from the most distinct palette colours so that neighbours on the bar never share one; a wallpaper with few colours repeats them further apart. Status colours override a tone while a warning or critical state lasts.
+The colour a module carries everywhere it appears: a metric's icon and chart, a control's icon in the right island, and the sheet it opens (its sliders, switches, tabs and selected tint). Tones are wallust's extracted colours as they are (readable, never made more vivid, and never a grey one, which would read as off), dealt along the bar so that each control takes the one farthest from its neighbour and none goes unused: neighbours never share a colour, and a calm wallpaper gives a calm bar, in step with every other consumer. Status colours override a tone while a warning or critical state lasts. Media's tone comes from the playing track's artwork instead (its most colourful part at the palette tone's lightness), in now playing and the media sheet; a grey cover keeps the palette's.
 _Avoid_: Module colour, category colour, hue
 
 ### States

@@ -16,20 +16,22 @@ PanelWindow {
     focusable: false
     // A Hyprland grab admits both the popup and its anchor surface. Route any
     // keyboard input delivered to the bar to the sheet's remembered control.
-    readonly property var currentSheet: [systemPopup, calendar, controlCentre, notificationSheet, mediaSheet].find(sheet => sheet.shown) || null
-    // The sheets of the right island: one shows at a time.
-    function dismissRight(except: var): void {
-        for (const sheet of [controlCentre, notificationSheet, mediaSheet]) if (sheet !== except) sheet.dismiss();
-    }
+    readonly property var currentSheet: [systemPopup, calendar, rightSheet].find(sheet => sheet.shown) || null
     // A sheet grows from the control that opened it: `x` in the bar's coordinates.
     function aim(sheet: var, x: real): void { sheet.originX = x - sheet.anchor.rect.x; }
     function clusterCenter(view: string): real { return rightIsland.x + controls.x + controls.centerFor(view); }
-    // Opens the control centre on a panel (IPC and `mixer toggle`): network, bluetooth, sound, battery.
+    // Opens the control centre on a panel (IPC and `mixer toggle`): network, bluetooth, output, input, display, battery.
     function openPanel(name: string): void {
         calendar.dismiss(); systemPopup.dismiss();
-        dismissRight(controlCentre);
-        if (!controlCentre.shown) aim(controlCentre, clusterCenter("controlcentre"));
-        controlCentre.openPanel(name);
+        if (!rightSheet.shown) aim(rightSheet, clusterCenter("controlcentre"));
+        rightSheet.show(name);
+    }
+    // A right-island control: a second click on the sheet it shows closes it; with another of the
+    // three showing, its sheet slides in on the same glass; with none, the glass grows from it.
+    function toggleRight(view: string, page: string): void {
+        if (rightSheet.shown && rightSheet.page === page) { rightSheet.dismiss(); return; }
+        if (!rightSheet.shown) aim(rightSheet, clusterCenter(view));
+        rightSheet.show(page);
     }
     onCurrentSheetChanged: if (currentSheet && contentItem.Window.window && contentItem.Window.window.active) contentItem.forceActiveFocus()
     contentItem {
@@ -56,16 +58,17 @@ PanelWindow {
     GlassSurface {
         id: leftIsland
         anchors.left: parent.left
-        width: telemetry.width + workspaces.width + Theme.barInset * 2 + Theme.headerGap
+        // The workspace dots sit 6 px further in than the controls, as their slots carry half a gap each.
+        width: Theme.islandPad * 2 + telemetry.width + workspaces.width + 12
         height: Theme.barHeight
         // No Behavior: the workspace indicator animates its own width every frame, so the island
         // follows it exactly instead of lagging behind it.
         Telemetry {
-            id: telemetry; x: Theme.barInset
+            id: telemetry; x: Theme.islandPad
             activeTab: systemPopup.shown ? systemPopup.tab : ""
-            onRequested: key => { calendar.dismiss(); root.dismissRight(null); root.aim(systemPopup, leftIsland.x + telemetry.x + telemetry.centerFor(key)); systemPopup.open(key); }
+            onRequested: key => { calendar.dismiss(); rightSheet.dismiss(); root.aim(systemPopup, leftIsland.x + telemetry.x + telemetry.centerFor(key)); systemPopup.open(key); }
         }
-        WorkspaceIndicator { id: workspaces; x: Theme.barInset + telemetry.width + Theme.headerGap; screen: root.screen }
+        WorkspaceIndicator { id: workspaces; x: Theme.islandPad + telemetry.width + 6; screen: root.screen }
     }
     GlassSurface {
         id: centerIsland
@@ -76,39 +79,25 @@ PanelWindow {
             anchors.centerIn: parent
             now: root.now
             expanded: calendar.shown
-            onClicked: { systemPopup.dismiss(); root.dismissRight(null); calendar.toggle(); }
+            onClicked: { systemPopup.dismiss(); rightSheet.dismiss(); calendar.toggle(); }
         }
     }
     GlassSurface {
         id: rightIsland
         anchors.right: parent.right
         // Width follows the controls, which animate their own changes (MediaButton.reveal).
-        width: controls.implicitWidth + Theme.barInset * 2; height: Theme.barHeight
+        width: controls.implicitWidth + Theme.islandPad * 2; height: Theme.barHeight
         ControlCluster {
             id: controls
             anchors.centerIn: parent
-            // What a panel's sheet belongs to lights up with the control centre.
             activeView: Power.visible && Power.screen === root.screen ? "power"
-                : notificationSheet.shown ? "notifications" : mediaSheet.shown ? "media"
-                : controlCentre.shown ? "controlcentre" : ""
+                : rightSheet.shown ? rightSheet.sheet : ""
             onRequested: view => {
                 calendar.dismiss(); systemPopup.dismiss();
-                if (view === "power") { root.dismissRight(null); Power.toggle(root.screen); }
+                if (view === "power") { rightSheet.dismiss(); Power.toggle(root.screen); }
                 // The cluster always leads to the main page: from a panel it goes back first.
-                else if (view === "controlcentre") {
-                    root.dismissRight(controlCentre);
-                    if (controlCentre.shown && controlCentre.page) controlCentre.back();
-                    else if (controlCentre.shown) controlCentre.dismiss();
-                    else { root.aim(controlCentre, root.clusterCenter("controlcentre")); controlCentre.present(); }
-                } else if (view === "media") {
-                    root.dismissRight(mediaSheet);
-                    root.aim(mediaSheet, root.clusterCenter(view));
-                    mediaSheet.open();
-                } else if (view === "notifications") {
-                    root.dismissRight(notificationSheet);
-                    root.aim(notificationSheet, root.clusterCenter(view));
-                    notificationSheet.toggle();
-                }
+                else if (view === "controlcentre") root.toggleRight(view, "");
+                else if (view === "media" || view === "notifications") root.toggleRight(view, view);
             }
         }
     }
@@ -124,18 +113,8 @@ PanelWindow {
         panel: root
         anchor.rect.x: (root.width - width) / 2
     }
-    ControlCentre {
-        id: controlCentre
-        panel: root
-        anchor.rect.x: rightIsland.x + rightIsland.width - width
-    }
-    NotificationSheet {
-        id: notificationSheet
-        panel: root
-        anchor.rect.x: rightIsland.x + rightIsland.width - width
-    }
-    MediaSheet {
-        id: mediaSheet
+    RightSheet {
+        id: rightSheet
         panel: root
         anchor.rect.x: rightIsland.x + rightIsland.width - width
     }
@@ -145,7 +124,7 @@ PanelWindow {
         function onToggleRequested(): void {
             const focused = Hyprland.focusedMonitor;
             if (focused && focused.name !== root.screen.name) return;
-            if (controlCentre.shown && controlCentre.page === "output") controlCentre.dismiss();
+            if (rightSheet.shown && rightSheet.page === "output") rightSheet.dismiss();
             else root.openPanel("output");
         }
     }
@@ -163,15 +142,15 @@ PanelWindow {
         target: "q0-" + root.screen.name
         function closeCalendar(): void { calendar.dismiss(); systemPopup.dismiss(); }
         // Opens a sheet as its bar control would: calendar, a metric (CPU, GPU, MEM, DSK), controlcentre, media, notifications;
-        // or a control centre panel: network, bluetooth, output, input, battery (connectivity, sound, audio and devices map onto them).
+        // or a control centre panel: network, bluetooth, output, input, display, battery (connectivity, sound, audio and devices map onto them).
         function open(name: string): void {
-            const panel = ({network: "network", connectivity: "network", bluetooth: "bluetooth", sound: "output", audio: "output", devices: "output", output: "output", input: "input", microphone: "input", battery: "battery"})[name];
+            const panel = ({network: "network", connectivity: "network", bluetooth: "bluetooth", sound: "output", audio: "output", devices: "output", output: "output", input: "input", microphone: "input", display: "display", battery: "battery"})[name];
             if (panel) root.openPanel(panel);
             else if (name === "calendar") clockDisplay.clicked();
             else if (["CPU", "GPU", "MEM", "DSK"].includes(name)) telemetry.requested(name);
             else controls.requested(name);
         }
-        function closeControls(): void { root.dismissRight(null); }
+        function closeControls(): void { rightSheet.dismiss(); }
         function inspect(): string {
             return JSON.stringify({screen: root.screen.name, renderer: ({[GraphicsInfo.Software]: "software", [GraphicsInfo.OpenGL]: "opengl", [GraphicsInfo.Vulkan]: "vulkan"})[leftIsland.GraphicsInfo.api] || String(leftIsland.GraphicsInfo.api), lua: Hyprland.usingLua,
                 width: root.width, height: root.height, centers: ["notifications","media","audio","connectivity","battery","controlcentre","power"].reduce((result, v) => { result[v] = root.margins.left + rightIsland.x + controls.x + controls.centerFor(v); return result; }, {}), clockCenter: centerIsland.x + centerIsland.width / 2 + root.margins.left,
@@ -184,8 +163,8 @@ PanelWindow {
                 readings: {cpu: Metrics.cpu, gpu: Metrics.gpu, memory: Metrics.memory, disk: Metrics.disk,
                     cpuHint: Metrics.cpuHint, gpuHint: Metrics.gpuHint, memoryHint: Metrics.memoryHint, diskHint: Metrics.diskHint, cpuSeverity: Metrics.cpuSeverity,
                     volume: Mixer.reading(Mixer.defaultSink), brightness: Brightness.value, battery: Battery.value},
-                controlCentre: {visible: controlCentre.shown, grabActive: controlCentre.grabActive, keyboardFocus: controlCentre.hasKeyboardFocus,
-                    height: controlCentre.height, originX: controlCentre.originX, lit: controls.lit, panel: controlCentre.page,
+                controlCentre: {visible: rightSheet.shown && rightSheet.sheet === "controlcentre", grabActive: rightSheet.grabActive, keyboardFocus: rightSheet.hasKeyboardFocus,
+                    height: rightSheet.height, originX: rightSheet.originX, lit: controls.lit, panel: rightSheet.page,
                     wifi: {on: Connectivity.wifiEnabled, busy: Connectivity.wifiBusy, detail: Connectivity.wifiDetail},
                     bluetooth: {on: Connectivity.bluetoothOn, busy: Connectivity.bluetoothBusy, detail: Connectivity.bluetoothDetail},
                     battery: {available: Battery.available, value: Battery.value, estimate: Battery.estimate},
@@ -196,15 +175,17 @@ PanelWindow {
                     brightness: {available: Brightness.available, raw: Brightness.actual, maximum: Brightness.maximum, busy: Brightness.busy, error: Brightness.error},
                     battery: {available: Battery.available, percent: Battery.percent, status: Battery.status, severity: Battery.severity, icon: Battery.icon,
                         limit: Battery.limit, limitPath: Battery.limitPath, limitOn: Battery.limitOn, limitWanted: Battery.limitWanted}},
-                media: {barVisible: Media.playing, barWidth: controls.mediaWidth, offset: controls.mediaOffset, visible: mediaSheet.shown, grabActive: mediaSheet.grabActive, keyboardFocus: mediaSheet.hasKeyboardFocus, height: mediaSheet.height,
-                    lyrics: mediaSheet.lyricsShown, lyricsResult: (Lyrics.resultFor(mediaSheet.player) || {kind: ""}).kind, title: Media.title, artist: Media.artist,
+                media: {barVisible: Media.playing, tone: String(Media.tone), barWidth: controls.mediaWidth, offset: controls.mediaOffset, visible: rightSheet.shown && rightSheet.page === "media", grabActive: rightSheet.grabActive, keyboardFocus: rightSheet.hasKeyboardFocus, height: rightSheet.height,
+                    lyrics: rightSheet.lyricsShown, lyricsResult: (Lyrics.resultFor(rightSheet.player) || {kind: ""}).kind, title: Media.title, artist: Media.artist,
                     status: Media.status, selected: Media.player ? Media.player.dbusName : "",
                     players: Media.players.map(p => ({name: p.dbusName, identity: p.identity, playing: p.isPlaying,
                         previous: p.canGoPrevious, next: p.canGoNext, toggle: p.canTogglePlaying}))},
                 power: { visible: Power.visible, screen: Power.screen ? Power.screen.name : null, busy: Power.busy },
-                batteryPanel: {visible: controlCentre.shown && controlCentre.page === "battery", health: Battery.health, supported: ["power-saver","balanced","performance"].filter(k => Performance.supported(k))},
-                connectivity: {visible: controlCentre.shown && ["network", "bluetooth"].includes(controlCentre.page), section: controlCentre.page, available: Connectivity.available, connected: Connectivity.connected, wifiEnabled: Connectivity.wifiEnabled, strength: Connectivity.strength, networks: Connectivity.networks.length, bluetoothAvailable: !!Connectivity.adapter, bluetoothConnected: Connectivity.bluetoothConnected, bluetoothListed: Connectivity.bluetoothListed.map(d => d.name + (d.paired ? " (paired)" : "")), bluetoothAll: Connectivity.bluetoothDevices.length, scanning: Connectivity.scanning, discovering: Connectivity.discovering},
-                notifications: {count: Notifications.count, dnd: Notifications.dnd, visible: notificationSheet.shown, grabActive: notificationSheet.grabActive, keyboardFocus: notificationSheet.hasKeyboardFocus, height: notificationSheet.height, popups: Notifications.popupsShown},
+                nightLight: {available: NightLight.available, on: NightLight.on, schedule: NightLight.schedule, place: NightLight.place,
+                    night: NightLight.night, detail: NightLight.detail, hours: NightLight.hours},
+                batteryPanel: {visible: rightSheet.shown && rightSheet.page === "battery", health: Battery.health, supported: ["power-saver","balanced","performance"].filter(k => Performance.supported(k))},
+                connectivity: {visible: rightSheet.shown && ["network", "bluetooth"].includes(rightSheet.page), section: rightSheet.page, available: Connectivity.available, connected: Connectivity.connected, wifiEnabled: Connectivity.wifiEnabled, strength: Connectivity.strength, networks: Connectivity.networks.length, bluetoothAvailable: !!Connectivity.adapter, bluetoothConnected: Connectivity.bluetoothConnected, bluetoothListed: Connectivity.bluetoothListed.map(d => d.name + (d.paired ? " (paired)" : "")), bluetoothAll: Connectivity.bluetoothDevices.length, scanning: Connectivity.scanning, discovering: Connectivity.discovering},
+                notifications: {count: Notifications.count, dnd: Notifications.dnd, visible: rightSheet.shown && rightSheet.page === "notifications", grabActive: rightSheet.grabActive, keyboardFocus: rightSheet.hasKeyboardFocus, height: rightSheet.height, popups: Notifications.popupsShown},
                 time: Qt.formatDateTime(root.now, "yyyy-MM-dd HH:mm:ss")});
         }
     }

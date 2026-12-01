@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 
 // A quick switch in the control centre (Wi-Fi, Bluetooth). Its icon sits on a disc that is the
-// switch; the rest of the tile, its name and what it is doing, opens its panel. Switching on
+// switch, its name and what it is doing beside it; the rest of the tile opens its panel. Switching on
 // spreads the tone as a circle from the disc until it fills the tile, and the icon bounces;
 // switching off draws the circle back. While busy (connecting, pairing) the tone pulses.
 // Keyboard: Space switches, Enter opens the panel.
@@ -37,7 +37,7 @@ FocusScope {
     }
     // The disc: where the switch is, and where the tone spreads from.
     readonly property real discSize: 30
-    readonly property point origin: Qt.point(9 + discSize / 2, 9 + discSize / 2)
+    readonly property point origin: Qt.point(9 + discSize / 2, height / 2)
     readonly property real far: Math.hypot(Math.max(origin.x, width - origin.x), Math.max(origin.y, height - origin.y)) + 2
     property bool seeded: false
     Component.onCompleted: { reveal.jump(on ? 4096 : 0); seeded = true; }
@@ -57,6 +57,7 @@ FocusScope {
     Spring { id: press; value: 1; target: 1; epsilon: .0005 }
     Spring { id: discPress; value: 1; target: 1; epsilon: .0005 }
     Spring { id: bounce; value: 1; target: 1; epsilon: .0005 }
+    implicitHeight: 64
     scale: press.value
     opacity: available ? 1 : Theme.disabledOpacity
     component Face: Item {
@@ -81,8 +82,8 @@ FocusScope {
             }
         }
         Column {
-            x: 12; y: parent.height - 10 - height
-            width: parent.width - 24
+            x: 9 + root.discSize + 10; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - 12
             spacing: 1
             UiText { width: parent.width; text: root.title; role: "label"; strong: true; color: face.ink; elide: Text.ElideRight }
             UiText { width: parent.width; text: root.detail; role: "supporting"; color: face.soft; elide: Text.ElideRight }

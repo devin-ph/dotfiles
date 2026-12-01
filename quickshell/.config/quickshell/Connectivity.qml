@@ -45,7 +45,7 @@ Singleton {
     // Always Wi-Fi's own state; a wired connection in use shows instead of the network.
     readonly property string wifiDetail: connected && wired ? "Ethernet · " + name
         : wifiBusy ? "Connecting…"
-        : connected ? name + " · " + Math.round(strength * 100) + "%"
+        : connected ? name
         : !available ? "Unavailable" : !wifiHardwareEnabled ? "Hardware blocked" : wifiEnabled ? "Not connected" : "Off"
     // Busy while a network connects, and from switching the radio on until it joins one.
     property bool joining: false

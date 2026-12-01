@@ -11,6 +11,7 @@ FocusScope {
     Keys.forwardTo: keyScope ? [keyScope] : []
     readonly property int index: Performance.profiles.findIndex(p => p.key === Performance.selected)
     readonly property var current: index >= 0 ? Performance.profiles[index] : null
+    implicitHeight: 72
     activeFocusOnTab: true
     Accessible.role: Accessible.RadioButton
     Accessible.name: "Performance profile · " + (current ? current.label : "")
@@ -33,7 +34,7 @@ FocusScope {
     }
     UiText {
         id: name
-        x: 12; y: 12
+        x: 12; y: 11
         width: parent.width - 24 - (limited.visible ? limited.width + Theme.gap : 0)
         text: root.current ? root.current.label : ""
         role: "label"; strong: true; color: Theme.palette.bright; elide: Text.ElideRight
@@ -51,7 +52,7 @@ FocusScope {
     SymbolIcon {
         id: limited
         visible: Performance.degraded.length > 0
-        x: parent.width - 12 - width; y: 12
+        x: parent.width - 10 - width; y: 11
         width: 16; height: 16
         name: "dialog-warning"; ink: Theme.palette.warning
         Accessible.name: Performance.degraded
@@ -60,26 +61,26 @@ FocusScope {
     }
     Item {
         id: segments
-        x: 12; y: parent.height - 10 - height
-        width: parent.width - 22; height: 32
-        readonly property real slot: (width - 6) / Math.max(1, Performance.profiles.length)
+        x: 8; y: parent.height - 8 - height
+        width: parent.width - 16; height: 30
+        readonly property real slot: (width - 4) / Math.max(1, Performance.profiles.length)
         Rectangle { anchors.fill: parent; radius: Theme.cardRadius; color: Theme.fade(Theme.palette.text, .06) }
         Spring { id: pill; epsilon: .002 }
         property bool seeded: false
         Connections {
             target: root
-            function onIndexChanged(): void { if (segments.seeded) pill.to(Math.max(0, root.index), Theme.springs.pill); else pill.jump(Math.max(0, root.index)); }
+            function onIndexChanged(): void { if (segments.seeded) pill.to(Math.max(0, root.index), Theme.springs.move); else pill.jump(Math.max(0, root.index)); }
         }
         Component.onCompleted: { pill.jump(Math.max(0, root.index)); seeded = true; }
         Rectangle {
             visible: root.index >= 0
-            x: 3 + pill.value * segments.slot; y: 3
-            width: segments.slot; height: segments.height - 6
+            x: 2 + pill.value * segments.slot; y: 2
+            width: segments.slot; height: segments.height - 4
             radius: Theme.controlRadius
             color: Theme.fade(root.tone, Theme.selectedAlpha)
         }
         Row {
-            x: 3; y: 3
+            x: 2; y: 2
             Repeater {
                 model: Performance.profiles
                 delegate: Item {
@@ -88,7 +89,7 @@ FocusScope {
                     required property int index
                     readonly property bool selected: index === root.index
                     readonly property bool usable: Performance.supported(modelData.key)
-                    width: segments.slot; height: segments.height - 6
+                    width: segments.slot; height: segments.height - 4
                     opacity: usable ? 1 : Theme.disabledOpacity
                     Rectangle {
                         anchors.fill: parent; radius: Theme.controlRadius

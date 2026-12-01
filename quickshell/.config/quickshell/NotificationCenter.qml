@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-// The notification centre's body (NotificationSheet): do not disturb, then one notification
+// The notification centre's body (RightSheet's notifications page): do not disturb, then one notification
 // stack per app (newest first). A collapsed stack is its newest card with up to two edges behind
 // it; a click expands it into a frame with a header (clear), and a click anywhere but its cards
 // collapses it. Only one stack is expanded at a time. Clear all lives in the sheet's heading.
@@ -75,9 +75,9 @@ Column {
                     readonly property int edges: Math.min(2, items.length - 1)
                     width: groups.width
                     // Expanding and collapsing resize the stack while one state fades into the other.
-                    height: open ? frame.height : collapsed.height
+                    height: Math.max(0, size.value)
                     clip: true
-                    Behavior on height { NumberAnimation { duration: Theme.motionResize; easing.type: Easing.OutCubic } }
+                    Follow { id: size; goal: group.open ? frame.height : collapsed.height }
                     // Expanded: one frame holds the app's header and its cards. A click on a card
                     // acts on it as usual; anywhere else in the frame collapses the stack.
                     Rectangle {
@@ -85,7 +85,7 @@ Column {
                         opacity: group.open ? 1 : 0
                         visible: opacity > 0
                         enabled: group.open
-                        Behavior on opacity { NumberAnimation { duration: Theme.motionResize; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionRow; easing.type: Easing.OutCubic } }
                         width: parent.width
                         height: frameBody.implicitHeight + 12
                         // Concentric with the cards inside it, 6 px in.
@@ -149,7 +149,7 @@ Column {
                         opacity: group.open ? 0 : 1
                         visible: opacity > 0
                         enabled: !group.open
-                        Behavior on opacity { NumberAnimation { duration: Theme.motionResize; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionRow; easing.type: Easing.OutCubic } }
                         width: parent.width
                         height: top.height + group.edges * 6
                         Repeater {

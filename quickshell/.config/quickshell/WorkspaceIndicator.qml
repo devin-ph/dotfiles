@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Hyprland
 
 // The workspace indicator: one dot per workspace on this monitor (solid when it has windows,
-// faint when empty). The current workspace's dot blooms into a capsule and pushes its
-// neighbours aside while the previous one shrinks back to a dot. A new workspace grows in from
+// faint when empty). The current workspace's dot blooms into a capsule on a spring and pushes
+// its neighbours aside while the previous one shrinks back to a dot. A new workspace grows in from
 // nothing and a closed one shrinks away; the indicator's width follows every frame, so the
 // island grows and shrinks exactly with it.
 Item {
@@ -19,8 +19,8 @@ Item {
     readonly property bool urgent: active ? active.urgent : false
     property bool ready: false
     readonly property int dot: 8
-    readonly property int capsule: 26
-    readonly property int gap: 9
+    readonly property int capsule: 24
+    readonly property int gap: 7
     width: row.width
     height: Theme.barHeight
     Component.onCompleted: { sync(); Qt.callLater(() => { ready = true; }); }
@@ -82,15 +82,19 @@ Item {
                 readonly property bool current: !!live && live.active
                 readonly property bool occupied: !!workspace && workspace.toplevels.values.length > 0
                 readonly property bool urgent: !!workspace && workspace.urgent
-                property real born: fresh ? 0 : 1
-                property real markerWidth: current ? root.capsule : root.dot
+                // 0 → 1 as the slot grows in, back to 0 as it goes.
+                Spring { id: birth; value: slot.fresh ? 0 : 1; target: value; epsilon: .002 }
+                readonly property real born: Math.max(0, birth.value)
+                onLeavingChanged: birth.to(leaving ? 0 : 1, Theme.springs.move)
+                Spring { id: marker; epsilon: .05 }
+                readonly property real markerWidth: marker.value
+                onCurrentChanged: if (root.ready) marker.to(current ? root.capsule : root.dot, Theme.springs.move); else marker.jump(current ? root.capsule : root.dot)
                 readonly property real markerX: (width - markerWidth * born) / 2
                 Component.onCompleted: {
                     if (live) workspace = live;
-                    born = Qt.binding(() => slot.leaving ? 0 : 1);
+                    marker.jump(current ? root.capsule : root.dot);
+                    birth.to(leaving ? 0 : 1, Theme.springs.move);
                 }
-                Behavior on born { NumberAnimation { duration: Theme.motionWorkspace; easing.type: Easing.OutQuint } }
-                Behavior on markerWidth { enabled: root.ready; NumberAnimation { duration: Theme.motionWorkspace; easing.type: Easing.OutQuint } }
                 onBornChanged: if (leaving && born <= 0) Qt.callLater(() => root.forget(slot.wsId))
                 width: (markerWidth + root.gap) * born
                 height: root.height
@@ -102,7 +106,7 @@ Item {
                     opacity: slot.born
                     color: slot.urgent ? Theme.palette.critical : slot.current ? Theme.palette.primary
                         : Theme.fade(Theme.palette.text, slot.occupied ? .62 : .22)
-                    Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionWorkspace; easing.type: Easing.OutQuint } }
+                    Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionIsland; easing.type: Easing.OutQuint } }
                 }
                 MouseArea {
                     anchors.fill: parent

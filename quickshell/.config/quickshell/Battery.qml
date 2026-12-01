@@ -15,7 +15,12 @@ Singleton {
         && device.isLaptopBattery && isFinite(device.percentage) && device.percentage >= 0 && device.percentage <= 1
     readonly property real percent: available ? device.percentage * 100 : 0
     readonly property int state: available ? device.state : UPowerDeviceState.Unknown
-    readonly property string severity: !available ? "unavailable" : Math.round(percent) <= 10 ? "critical" : Math.round(percent) <= 25 ? "warning" : "normal"
+    // Low only while it runs on the battery: on the charger a low charge is on its way up.
+    readonly property bool plugged: available && state !== UPowerDeviceState.Discharging && state !== UPowerDeviceState.Empty
+    readonly property string severity: !available ? "unavailable" : plugged ? "normal"
+        : Math.round(percent) <= 10 ? "critical" : Math.round(percent) <= 20 ? "warning" : "normal"
+    // What it draws or takes now, in watts.
+    readonly property real power: available ? Math.abs(device.changeRate) : 0
     readonly property bool low: severity === "critical" || severity === "warning"
     readonly property color ink: severity === "critical" ? Theme.palette.critical : severity === "warning" ? Theme.palette.warning : Theme.palette.text
     // The battery's colour on the bar and in the control centre: its tone, or its severity.
@@ -41,7 +46,7 @@ Singleton {
         if (!(seconds > 0) || !isFinite(seconds)) return status;
         const minutes = Math.max(1, Math.round(seconds / 60));
         return (minutes >= 60 ? Math.floor(minutes / 60) + " h " : "") + minutes % 60 + " min "
-            + (state === UPowerDeviceState.Charging ? "until full" : "left");
+            + (state === UPowerDeviceState.Charging ? (limitOn ? "until " + limit + "%" : "until full") : "left");
     }
 
     // Charge limit: off by default, so the battery charges to 100%; on, it stops at
@@ -82,6 +87,12 @@ Singleton {
     // On the charger but stopped at the charge limit, as it should: not a fault.
     readonly property bool held: available && state === UPowerDeviceState.PendingCharge && limitAvailable && limit > 0 && limit < 100
         && Math.round(percent) >= limit - 2
+    // Where charging stops: the charge limit while it is on, else full.
+    readonly property int target: limitOn ? limit : 100
+    // The badge on the battery's glyph: a bolt while charging, a heart while held at the charge
+    // limit, a plug when full on the charger; none on battery.
+    readonly property string mark: !available ? "" : state === UPowerDeviceState.Charging ? "charging" : held ? "held"
+        : state === UPowerDeviceState.FullyCharged || state === UPowerDeviceState.PendingCharge && Math.round(percent) >= 99 ? "full" : ""
 
     // The charge over the last day, from UPower's own record (the Battery panel's chart): one
     // slot per 15 minutes, oldest first, NaN while the machine was off or asleep; and whether

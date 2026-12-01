@@ -26,9 +26,9 @@ AbstractButton {
         Rectangle {
             width: root.height - 6; height: width; radius: width / 2
             y: 3
-            x: root.checked ? root.width - width - 3 : 3
+            x: knob.value
             color: root.checked ? Theme.palette.onAccent : Theme.palette.bright
-            Behavior on x { NumberAnimation { duration: Theme.motionIsland; easing.type: Easing.OutQuint } }
+            Follow { id: knob; goal: root.checked ? root.width - root.height + 3 : 3 }
             Behavior on color { ColorAnimation { duration: Theme.motionPopup } }
         }
     }

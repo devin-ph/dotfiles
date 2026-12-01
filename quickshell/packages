@@ -28,6 +28,9 @@ networkmanager      # the Wi-Fi panel, the sign-in check behind a captive portal
 bluez
 bluez-utils
 python
+python-pillow       # the media tone from the artwork (scripts/art-tone.py)
+fcitx5              # the input method on the bar (fcitx5-remote)
+fcitx5-configtool   # its settings, from a right click on it
 inter-font
 ttf-jetbrains-mono
 noto-fonts-emoji    # the launcher's emoji

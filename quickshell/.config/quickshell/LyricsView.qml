@@ -1,12 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Effects
 
 // The media sheet's lyrics for the deck's player (Lyrics). Synced lyrics follow the song: the
 // line being sung is bright, the others dimmed (those already sung more so), and the view glides
 // on a spring to keep it in reading position; a click on a line seeks there. A pause long enough
 // to notice (an intro, a solo) shows as three breathing dots. Scrolling by hand stops the
-// following for a few seconds. Plain lyrics (no timestamps) just scroll. With neither, nothing
+// following: the line being sung, once out of view, waits at the edge it went past and leads back
+// on a click; the view also returns by itself a few seconds after the pointer leaves. Plain lyrics (no timestamps) just scroll. With neither, nothing
 // shows and the sheet keeps only the deck.
 Item {
     id: root
@@ -22,7 +24,8 @@ Item {
     property bool following: true
     // Lines turn a moment early: the eye expects the words with the voice, not after it.
     readonly property real lead: .2
-    implicitHeight: shown ? 200 : 0
+    // About four lines: the one being sung with a little of what comes before and after.
+    implicitHeight: shown ? 132 : 0
 
     // Asked for once the track's metadata settles, whichever player the deck shows.
     readonly property string trackKey: Lyrics.keyOf(Lyrics.trackOf(player))
@@ -52,7 +55,7 @@ Item {
     }
     function follow(instant: bool): void {
         if (!following) return;
-        if (instant) scroll.jump(restingY()); else scroll.to(restingY(), Theme.springs.panel);
+        if (instant) scroll.jump(restingY()); else scroll.to(restingY(), Theme.springs.move);
     }
     function seek(seconds: real): void {
         if (!canSeek) return;
@@ -73,12 +76,28 @@ Item {
     }
     Spring { id: scroll; epsilon: .3 }
     Binding { target: view; property: "contentY"; value: scroll.value; when: root.following; restoreMode: Binding.RestoreNone }
+    // Back to the line being sung: from its pinned copy, or a moment after a hand scroll once the
+    // pointer has left the lyrics (while it rests on them, they are being read).
+    function resumeNow(): void {
+        resume.stop();
+        scroll.jump(view.contentY);
+        following = true;
+        follow(false);
+    }
     Timer {
         id: resume
         interval: 3500
-        onTriggered: { scroll.jump(view.contentY); root.following = true; root.follow(false); }
+        onTriggered: if (reading.hovered) restart(); else root.resumeNow()
+    }
+    // Where the line being sung lies from what shows: -1 above, 1 below, 0 in view.
+    readonly property int away: {
+        const line = current >= 0 ? repeater.itemAt(current) : null;
+        if (!line) return 0;
+        const middle = line.y + line.height / 2;
+        return middle < view.contentY ? -1 : middle > view.contentY + view.height ? 1 : 0;
     }
 
+    HoverHandler { id: reading }
     Item {
         id: frame
         anchors.fill: parent
@@ -173,6 +192,41 @@ Item {
                     }
                 }
             }
+        }
+    }
+    // Once the lyrics are scrolled so the line being sung is out of view, that line waits at the
+    // edge it went past, in the sheet's tone, still turning with the song; a click on it leads back.
+    AbstractButton {
+        id: pinned
+        readonly property bool wanted: root.shown && root.synced && !root.following && root.away !== 0
+        readonly property var line: root.current >= 0 ? root.lines[root.current] : null
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.away < 0 ? 4 : parent.height - height - 4
+        width: Math.min(parent.width - 24, words.implicitWidth + 24); height: 26
+        enabled: wanted
+        opacity: wanted ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+        Spring { id: lift; value: 1; target: 1; epsilon: .0005 }
+        scale: lift.value
+        onPressedChanged: lift.to(pressed ? .96 : 1, Theme.springs.press)
+        hoverEnabled: true
+        focusPolicy: Qt.TabFocus
+        Accessible.name: words.text
+        onClicked: root.resumeNow()
+        background: Rectangle {
+            radius: height / 2
+            color: Theme.mix(Theme.palette.card, Theme.toneFor(pinned), pinned.hovered ? .30 : .20)
+            border.width: pinned.visualFocus ? Theme.focusWidth : 0; border.color: Theme.palette.focus
+            Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+        }
+        contentItem: UiText {
+            id: words
+            text: pinned.line && pinned.line.text.length ? pinned.line.text : "• • •"
+            role: "supporting"; strong: true
+            color: Theme.toneFor(pinned)
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            leftPadding: 12; rightPadding: 12
         }
     }
     Rectangle {

@@ -10,5 +10,7 @@
     // No chat beside the editor: VSCodium has no assistant of its own.
     "workbench.secondarySideBar.defaultVisibility": "hidden",
     // The AUR helper updates VSCodium; its own updater cannot replace a system package.
-    "update.mode": "none"
+    "update.mode": "none",
+    "claudeCode.preferredLocation": "panel",
+    "claudeCode.useTerminal": true
 }

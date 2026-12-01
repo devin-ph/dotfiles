@@ -41,12 +41,17 @@
     --global-nav-margin-top: 50px; /* set to '0px' if you disabled window controls */
 }
 
-/* font */
-*:not([style*="lyric" i] *, [class*="lyric" i], .main-entityHeader-title) {
-    font-family: var(--font-family) !important;
-    font-size: var(--font-size) !important;
-    font-weight: var(--font-weight) !important;
-    line-height: var(--line-height) !important;
+/* font. Everything but the lyrics: the children of the element whose inline style carries the
+   --lyrics-color-* variables keep Spotify's lyric sizes. An `@scope ... to` limit is resolved once,
+   top down; the old `:not([style*="lyric" i] *)` walked every element's ancestors and was the
+   theme's most expensive selector (~20% of all selector matching). Same computed result. */
+@scope (:root) to ([style*="lyric" i] > *) {
+    :not([class*="lyric" i], .main-entityHeader-title) {
+        font-family: var(--font-family) !important;
+        font-size: var(--font-size) !important;
+        font-weight: var(--font-weight) !important;
+        line-height: var(--line-height) !important;
+    }
 }
 .lyrics-lyrics-container *,
 .main-nowPlayingView-lyricsContent * {
@@ -514,9 +519,8 @@ select:focus {
     -webkit-margin-start: 0;
     margin-inline-start: 0;
 }
-.main-globalNav-historyButtonsContainer
-    > div:not([class*="custom"])
-    > div:nth-child(1),
+/* (removed `.main-globalNav-historyButtonsContainer > div:not([class*="custom"]) > div:nth-child(1)`:
+   matched nothing in Spotify 1.3.8 yet made every full style recalc cost ~70 ms) */
 .Root__globalNav > div:nth-child(3) > div:nth-child(2),
 .main-topBar-topbarContentRight + div {
     height: 0;

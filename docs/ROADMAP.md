@@ -6,7 +6,7 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## Not in this plan
 
-- Night light (Q24), window switching and `Alt+Tab` (Q39), Plymouth, btrfs.
+- Window switching and `Alt+Tab` (Q39), Plymouth, btrfs.
 - A Display page in Settings: output modes stay in `local.lua` (Q89).
 - The hardware stability workarounds: kernel arguments and the core-offlining services (Q1, `docs/adr/0002`).
 
@@ -115,18 +115,43 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S10b · Control centre: main page
 
-- [ ] The bar's audio, network and battery icons as one cluster that opens the control centre; each icon keeps its hint and gestures (Q116)
-- [ ] The control centre's main page as the prototype's module grid: Wi-Fi and Bluetooth tiles, tall volume and brightness sliders, the battery and the performance profile (Q118, Q119, Q125)
-- [ ] Spring motion, a sheet that grows from its control with its rows in sequence, for every sheet; tiles filling from the touch point; numbers that roll (Q121, Q122, Q124, Q127)
-- [ ] An ADR: one control centre instead of the audio, connections and battery sheets
+- [x] The bar's audio, network and battery icons as one cluster that opens the control centre; each icon keeps its hint and gestures (Q116)
+- [x] The control centre's main page as the prototype's module grid: Wi-Fi and Bluetooth tiles, tall volume and brightness sliders, the battery and the performance profile (Q118, Q119, Q125)
+- [x] Spring motion, a sheet that grows from its control with its rows in sequence, for every sheet; tiles filling from the touch point; numbers that roll (Q121, Q122, Q124, Q127)
+- [x] An ADR: one control centre instead of the audio, connections and battery sheets
 - [ ] Reviewed and checked on screen
 
 ## S10c · Control centre: panels
 
-- [ ] Wi-Fi, Bluetooth, Sound and Battery panels, pushed in sideways, with back and Escape; Media opened from now playing, with no back (Q117, Q120, Q123)
-- [ ] The notification centre: the notifications sheet renamed, do not disturb only there (Q114, Q115)
-- [ ] The media & audio, connections and battery sheets removed; GLOSSARY, README and theme docs updated
+- [x] Wi-Fi, Bluetooth and Battery panels on the control centre's glass, pushed in sideways, with back and Escape; the old connections and battery sheets removed (Q120, Q123, Q135, Q136; pulled into S10b)
+- [x] Devices panel, from the device in the volume's corner: output level and balance, outputs and ports, microphone level, inputs and ports, each card's profile, every app's level; the media sheet without levels; the bar's live spectrum (Q137, Q139–Q143; pulled into S10b)
+- [x] Media opened from now playing, as its own sheet with no back (Q117, Q142)
+- [x] Media: the compact deck with synced lyrics below (LRCLIB, cached; a click on a line seeks), the cover across the glass, no title; without lyrics it folds to the deck (Q157, Q163–Q165)
+- [x] One anatomy for every panel: ← name, content, then "… settings" where a tool exists; Wi-Fi's disconnect on its row, "Sign in" for a captive portal (Q153, Q159)
+- [x] Bluetooth devices' battery; the Battery panel's 24-hour charge chart and "Held at 80%" (Q154, Q155, Q169)
+- [x] The notification centre: the notifications sheet renamed, do not disturb only there, an empty state without filler (Q114, Q115, Q156)
+- [x] The media & audio sheet removed; README and theme docs updated
+- [x] The media sheet's thin seek bar, the player's own volume, and the next track beside its name (Q170–Q172, Q179)
+- [x] Sound as two panels, Output and Input: ports as entries, the live input meter, the apps listening, a headset's call profile chosen with its microphone (Q175)
+- [x] Charge limit as an option, full charge by default and the choice remembered; ↻ in the Wi-Fi and Bluetooth panels (Q173, Q174)
+- [x] EasyEffects running at every login, and a notification when it fails (Q175): fixed by Qt 6.12.1
 - [ ] Reviewed and checked on screen
+
+## S10e · Control centre: Stack main page
+
+- [ ] The prototype's Stack page approved by the user (Q176, Q182)
+- [ ] Wi-Fi and Bluetooth tiles in a row, three level bars of equal length each with its square beside it (Output, Input, Display), then the battery in full and the profile by name as two tall cards (Q176, Q182, Q184)
+- [ ] Night light and the Display panel: hyprsunset, remembered, a launcher command; the brightness, night light's switch, sunset to sunrise as its one schedule, worked out from the time zone (Q181, Q183, Q186, Q190)
+- [ ] GLOSSARY and README updated; reviewed and checked on screen
+
+## S10d · Bar: one design language
+
+- [ ] The bar in the prototype: all three islands, the right island's order, spacing and type, every icon state, approved by the user (Q144–Q149, Q177)
+- [ ] The right island as approved: recording, now playing, the cluster, the bell, power; the cluster icons only, every control at one even 32 px pitch; only the clock bold; grey only for off states (Q144–Q148, Q188)
+- [ ] Icons that show their state: the volume by output device, Wi-Fi connecting and without internet, no Bluetooth dot, the battery's bolt, heart and plug as a badge at its corner, with a sweep that returns to the charge (Q158–Q161, Q167, Q168, Q185)
+- [ ] The microphone indicator while an app captures the microphone (Q151, Q162)
+- [ ] One design language across the islands: one control anatomy, a sliding highlight per island, one rhythm, rolling figures, one resize spring, one rounded shape (Q177)
+- [ ] GLOSSARY updated; reviewed and checked on screen
 
 ## S11 · Power overlay, OSD and wallpaper picker
 

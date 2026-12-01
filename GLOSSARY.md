@@ -18,6 +18,6 @@ _Avoid_: root config, etc config, system files
 
 ## Relationships
 
-- A **Config** lists the **Packages** it needs; several configs may list the same package (NetworkManager is needed by quickshell's connectivity sheet, not by `nmtui`).
+- A **Config** lists the **Packages** it needs; several configs may list the same package (NetworkManager is needed by quickshell's Wi-Fi panel, not by `nmtui`).
 - The **System config** is the only **Config** a plain install leaves out.
 - A **Config** may be a theme **consumer** (it has an entry in `wallust/consumers.toml`); most are not.

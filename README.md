@@ -15,7 +15,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | Config | What it is |
 | --- | --- |
 | `hypr` | Hyprland, written in Lua; hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
-| `quickshell` | The UI host: bar, notifications, launcher (apps, commands, emoji, clipboard history, a calculator), Key guide, wallpaper picker, OSD, mixer, connectivity and battery sheets, screen capture with annotation, screen recording |
+| `quickshell` | The UI host: bar, notifications, launcher (apps, commands, emoji, clipboard history, a calculator), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, battery), a media sheet with synced lyrics, screen capture with annotation, screen recording |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |
@@ -30,9 +30,11 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `fcitx5` | Vietnamese input (Unikey); its candidate panel is the theme's glass |
 | `pipewire` | A low-latency quantum override |
 | `easyeffects` | The microphone's effects (a high-pass filter, noise removal, EQ, compressor, limiter), a preset loaded at every login |
-| `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, an 80% charge limit, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU, a boot-time re-probe that lets the NVIDIA GPU sleep |
+| `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, a charge limit the shell may set, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU, a boot-time re-probe that lets the NVIDIA GPU sleep |
 
 `GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does. `docs/adr/` records the decisions about the repo as a whole (numbered separately from the theme's), and `docs/ROADMAP.md` tracks the work in progress.
+
+The media sheet's lyrics come from [LRCLIB](https://lrclib.net): for each new track the UI host sends it the title, artist, album and length, and keeps the answer in `~/.cache/quickshell/lyrics`.
 
 ## Install
 
@@ -74,7 +76,7 @@ An edit in the repo reaches `/` only when `./install system` runs again. It sets
 - **`/dev/dri/igpu`**, a udev name for the integrated GPU's card that stays the same across boots, for Hyprland's `AQ_DRM_DEVICES` (`docs/adr/0003`).
 - **A re-probe of the NVIDIA GPU** at boot, before the login screen: since Linux 7.3 the driver otherwise keeps it awake (`docs/adr/0003`). It does nothing once the driver enables runtime D3 by itself.
 - **No service watchdogs.** This machine's suspend keeps the clock running, so on wake systemd would kill logind, udevd and journald for missing their pings (`docs/adr/0007`).
-- **A charge limit of 80%**, set at every boot by a udev rule. Members of `wheel` may change it, and may set the keyboard's colour. The battery sheet's *Full charge* switch lifts it to 100% until the charger is unplugged.
+- **An optional charge limit.** A udev rule lets members of `wheel` change the battery's charge limit, and set the keyboard's colour. The Battery panel's *Charge limit* switch stops charging at 80%; it is off by default (charge to 100%), and the shell applies the choice at every login, since the firmware forgets it at boot.
 - **Maintenance**: `fstrim.timer`, and `paccache.timer` keeping two versions of each package.
 - **Restore points** (`docs/adr/0004`): a Timeshift snapshot of `/` before every pacman upgrade (the newest 5 are kept) and every week (3 kept), without `/home` and the package cache. A systemd timer takes the weekly one, because Timeshift's own schedule needs cron, which stays disabled. Snapshots taken by hand are never pruned.
 
@@ -128,7 +130,7 @@ Everything adapts to the machine it runs on, or does nothing where its hardware 
 | `Super + /` | Key guide: every bind, filtered as you type |
 | `Print` / `Shift + Print` | Capture / record a region, window or screen; `Shift + Print` again stops the recording |
 
-The bar's sheets have no keys: the launcher reaches what they do by name (`docs/adr/0006`). In the launcher, `>` first lists commands (lock, sleep, log out, reboot, power off, performance profiles, do not disturb, full charge, recording, a random wallpaper, clearing the clipboard history) and `:` first lists emoji; Backspace in the empty box goes back to apps. A maths expression or a unit conversion (`5 km to mi`) is answered in the first row, and when no app matches, the last row searches the web with Zen. In the clipboard history, Enter copies an entry again and `Shift + Delete` removes it.
+The bar's sheets have no keys: the launcher reaches what they do by name (`docs/adr/0006`). In the launcher, `>` first lists commands (lock, sleep, log out, reboot, power off, performance profiles, do not disturb, night light, the charge limit, recording, a random wallpaper, clearing the clipboard history) and `:` first lists emoji; Backspace in the empty box goes back to apps. A maths expression or a unit conversion (`5 km to mi`) is answered in the first row, and when no app matches, the last row searches the web with Zen. In the clipboard history, Enter copies an entry again and `Shift + Delete` removes it.
 
 The capture overlay's toolbar switches between capturing and recording. A recording has no sound unless the switches that slide out beside the toolbar turn on the system audio, the microphone or both, and is saved to `~/Videos/Recordings/` when it stops: from the red dot on the bar, `Shift + Print` or the launcher. The keyboard backlight and performance profile keys (`Fn`) are handled by the firmware; the OSD shows what they changed.
 

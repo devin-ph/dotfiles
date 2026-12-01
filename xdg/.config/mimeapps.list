@@ -1,6 +1,5 @@
 [Default Applications]
 application/x-zerosize=nvim.desktop
-# Text, configuration, markdown and CSV in Neovim; code in VSCodium (docs/adr/0005).
 text/plain=nvim.desktop
 text/markdown=nvim.desktop
 text/x-markdown=nvim.desktop
@@ -22,7 +21,6 @@ text/x-java=codium.desktop
 text/javascript=codium.desktop
 application/javascript=codium.desktop
 application/typescript=codium.desktop
-# .ts and .tsx files are TypeScript here, never Qt Linguist translations or Tiled tilesets.
 text/vnd.trolltech.linguist=codium.desktop
 application/x-tiled-tsx=codium.desktop
 text/x-csrc=codium.desktop
@@ -176,6 +174,7 @@ audio/m3u=mpv.desktop
 audio/vnd.wave=mpv.desktop
 video/vnd.avi=mpv.desktop
 application/pdf=org.pwmt.zathura.desktop
+x-scheme-handler/betterdiscord=discord.desktop
 
 [Added Associations]
 application/x-zerosize=nvim.desktop;

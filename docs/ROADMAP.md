@@ -164,9 +164,9 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S12 · Capture, annotator, pins and toasts
 
-- [ ] Toast and annotator text without repeats (Q52)
-- [ ] Hints on icon-only annotator buttons; pins sized to their own screen; the window capture's real size in its toast (Q51)
-- [ ] Reviewed and checked on screen
+- [x] Toast and annotator text without repeats (Q52)
+- [x] Hints on icon-only annotator buttons; pins sized to their own screen; the window capture's real size in its toast (Q51)
+- [x] Reviewed and checked on screen
 
 ## S13 · Theme pipeline, scripts and hygiene
 

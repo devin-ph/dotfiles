@@ -36,7 +36,7 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S3 · Phase 1a: launcher and keys
 
-- [x] Launcher calculator: a maths expression answered in the first row (Q8, Q21, Q41)
+- [x] Launcher calculator: a maths expression answered in the first row (Q8, Q21, Q41); removed in S14b
 - [x] Launcher `>` commands: session (log out, reboot and power off open the power overlay), performance profile, do not disturb, random wallpaper, clear the clipboard; the recording command needs recording, so it moved to S4 (Q8, Q21, Q41)
 - [x] ~~Launcher colour picker command~~ (dropped: not needed, the user's call; `hyprpicker` left quickshell's `packages`)
 - [x] Launcher `:` emoji mode (Q8, Q21, Q41)
@@ -174,21 +174,35 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 - [x] Unused icons, the `hyprland-run` rule and stale or padded comments gone (Q46, Q51)
 - [x] Reviewed
 
-## S14 · Launcher: one search
+## S14a · Launcher and wallpaper picker: prototype
 
-- [ ] One search in the default mode: apps and commands ranked together, `>` for commands only, no `:` prefix (Q94, Q95)
-- [ ] Ranking remembers use, with recency, for apps and commands (Q96)
-- [ ] Placeholders, footer and row details without repeats; clipboard images named by their size (Q52, Q56)
-- [ ] `>` commands for Wi-Fi, Bluetooth, clearing notifications, audio devices and capture (Q64, Q69, Q93)
-- [ ] Theme ADR-0010 amended; README's launcher paragraph and GLOSSARY's Mode and Command updated (Q101)
+- [x] An interactive HTML prototype of three launcher and three picker layouts, built from the live system and cut back until the user approved it: the launcher as a grid with a mode chip in the search box, the picker as a filmstrip
+
+## S14b · Launcher: grid, clipboard pins, emoji tones
+
+- [x] ~~One search in the default mode: apps and commands ranked together, `>` for commands only (Q95)~~ (dropped: the launcher has no commands any more; each mode opens with its own key)
+- [x] ~~Ranking remembers use, with recency (Q96)~~ (dropped: plain launch counts stay)
+- [x] ~~`>` commands for Wi-Fi, Bluetooth, clearing notifications, audio devices and capture (Q64, Q69, Q93)~~ (dropped: no commands; the bar, its sheets, the keys and the power overlay do these)
+- [x] Three modes, apps, the clipboard history and emoji, with no prefixes, no commands and no calculator (Q94)
+- [x] Apps as a grid, the mode named by a chip in the search box, no footer and no row details; clipboard images named by their size (Q52, Q56)
+- [x] Smooth motion on all three pages: the pages slide between modes, the selection glows up and dies away slowly, the glass grows and scrolling follows a spring
+- [x] Pinned clipboard entries, with a pin button on each row (Q99, moved from S15)
+- [x] Enter on an emoji types it into the window that had the keyboard; one with skin tones offers them first, also when the pointer is on it
+- [x] The look of prototype v2, without its dock and with a glow for the selection: tiles coming in on opening, the clipboard as cards in three columns, emoji under Recent and their groups
+- [x] Theme ADR-0010 and repo ADR-0006 amended; README's launcher paragraph and GLOSSARY's Mode, Command, Pinned entry and Skin tone updated (Q101)
+- [x] Reviewed and checked on screen
+
+## S14c · Wallpaper picker: filmstrip
+
+- [ ] The picker as the prototype's filmstrip, newest first, with no favourites, no sort switch and no colour filter
+- [ ] Thumbnails and anything else computed per wallpaper made incrementally, keyed by path, size and modification time; removed files dropped, no full rescan when the picker opens
 - [ ] Reviewed and checked on screen
 
-## S15 · Launcher: files, app actions, clipboard pins, currency
+## S15 · Launcher: files and app actions
 
 - [ ] `/` searches files in the home folder: Enter opens one in its default app, Shift+Enter shows it in yazi (Q98)
 - [ ] App actions found by name (Q97)
-- [ ] Pinned clipboard entries (Q99)
-- [ ] Currency conversion in the calculator (Q100)
+- [x] ~~Currency conversion in the calculator (Q100)~~ (dropped: the calculator was removed in S14b)
 - [ ] Reviewed and checked on screen
 
 ## S16 · Settings: the window and the Sound page

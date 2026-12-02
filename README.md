@@ -15,7 +15,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | Config | What it is |
 | --- | --- |
 | `hypr` | Hyprland, written in Lua; hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
-| `quickshell` | The UI host: bar, notifications, launcher (apps, commands, emoji, clipboard history, a calculator), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), a media sheet with synced lyrics, screen capture with annotation, screen recording |
+| `quickshell` | The UI host: bar, notifications, launcher (apps, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), a media sheet with synced lyrics, screen capture with annotation, screen recording |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |
@@ -130,9 +130,9 @@ Everything adapts to the machine it runs on, or does nothing where its hardware 
 | `Super + /` | Key guide: every bind, filtered as you type |
 | `Print` / `Shift + Print` | Capture / record a region, window or screen; `Shift + Print` again stops the recording |
 
-The bar's sheets have no keys: the launcher reaches what they do by name (`docs/adr/0006`). In the launcher, `>` first lists commands (lock, sleep, log out, reboot, power off, performance profiles, do not disturb, night light, the charge limit, recording, a random wallpaper, clearing the clipboard history) and `:` first lists emoji; Backspace in the empty box goes back to apps. A maths expression or a unit conversion (`5 km to mi`) is answered in the first row, and when no app matches, the last row searches the web with Zen. In the clipboard history, Enter copies an entry again and `Shift + Delete` removes it.
+The bar's sheets have no keys: they open from the bar (`docs/adr/0006`). In the launcher, when no app matches, the last row searches the web with Zen, and Backspace in the empty box goes back to apps. In the clipboard history, Enter copies an entry again, its pin keeps it at the top and past the 200-entry limit, and `Shift + Delete` removes it. In emoji, Enter types the emoji into the window you were in (with `wtype`; without it, the emoji is copied); one that comes in skin tones spreads them out when the pointer is on it or on Enter, chosen with the pointer or Left and Right.
 
-The capture overlay's toolbar switches between capturing and recording. A recording has no sound unless the switches that slide out beside the toolbar turn on the system audio, the microphone or both, and is saved to `~/Videos/Recordings/` when it stops: from the red dot on the bar, `Shift + Print` or the launcher. The keyboard backlight and performance profile keys (`Fn`) are handled by the firmware; the OSD shows what they changed.
+The capture overlay's toolbar switches between capturing and recording. A recording has no sound unless the switches that slide out beside the toolbar turn on the system audio, the microphone or both, and is saved to `~/Videos/Recordings/` when it stops: from the red dot on the bar or `Shift + Print`. The keyboard backlight and performance profile keys (`Fn`) are handled by the firmware; the OSD shows what they changed.
 
 ## Credits
 

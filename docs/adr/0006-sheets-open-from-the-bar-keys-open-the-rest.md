@@ -8,3 +8,4 @@ Each surface has one obvious way in, and the key set stays small enough to remem
 
 - A new key needs a surface that is not on the bar, or a change to this ADR. Anything a sheet can do from the keyboard (a performance profile, do not disturb) becomes a launcher `>` command instead.
 - The launcher's log out, reboot and power off commands open the power overlay at that switch. They do not act directly, so hold to confirm still applies.
+- _Amended 2026-12-02:_ the launcher has no commands any more (theme ADR-0010): its modes are apps, the clipboard history and emoji. What a sheet does is reached from its bar control only, and the power overlay's switches from the overlay itself (`Super+Escape`). The rule on keys is unchanged.

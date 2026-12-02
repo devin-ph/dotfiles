@@ -51,3 +51,46 @@ zen-workspace {
 #urlbar-input::placeholder {
   color: ${foreground_muted} !important;
 }
+
+/* The open URL bar. Zen paints it a fixed near-black, and the Transparent Zen mod lays it at 60%
+ * over the page it blurs, so the page's own colours showed through: the palette surface is drawn
+ * instead. The first selector outranks the mod's rule should both sheets share an origin. */
+#urlbar[open][breakout-extend][zen-floating-urlbar="true"] .urlbar-background,
+#urlbar[breakout-extend] .urlbar-background {
+  background-color: rgba(${surface_rgb}, 0.92) !important;
+  box-shadow: 0 30px 140px -15px rgba(${shadow_rgb}, 0.6) !important;
+}
+
+/* Results: Zen writes them in white at 70% and hovers them with white at 5%. */
+.urlbarView-row {
+  color: rgba(${foreground_rgb}, 0.75) !important;
+}
+
+.urlbarView-row:not([selected]):hover {
+  background-color: rgba(${foreground_rgb}, 0.06) !important;
+}
+
+/* The selected result: Zen forces white text, unreadable on a light selection colour. */
+.urlbarView-row[selected],
+.urlbarView-row[selected] *,
+.urlbarView-row[selected] .urlbarView-title-separator::before {
+  color: ${on_selection} !important;
+}
+
+.urlbarView-prettyName,
+.urlbarView-tabGroup {
+  background-color: rgba(${accent_rgb}, 0.18) !important;
+  color: ${foreground} !important;
+}
+
+.urlbarView-row[selected] :is(.urlbarView-prettyName, .urlbarView-tabGroup) {
+  background-color: rgba(${on_selection_rgb}, 0.12) !important;
+  color: ${on_selection} !important;
+}
+
+/* The search-mode and engine badge before the input. */
+#urlbar-label-box,
+#urlbar-search-mode-indicator {
+  background-color: ${accent} !important;
+  color: ${on_accent} !important;
+}

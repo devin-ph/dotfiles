@@ -47,13 +47,16 @@ Singleton {
     function save(): void { savedAt = Date.now(); saved.setText(JSON.stringify({on: on, schedule: schedule, at: savedAt}) + "\n"); }
     function nightAt(date: var): bool { const sun = sunTimes(date); return !!sun && (date < sun.rise || date >= sun.set); }
     // At login, night light is where the schedule has it now, unless it was set within this same
-    // stretch of night or day; afterwards only sunset and sunrise move it.
+    // stretch of night or day; afterwards only sunset and sunrise move it. It works the night out
+    // itself: run from onPlaceChanged, today and night have not caught up with the place yet.
     function follow(): void {
         now = new Date();
-        wasNight = night;
-        if (!schedule || !today) return;
-        const at = new Date(savedAt), sameStretch = savedAt > 0 && now - at < 12 * 3600 * 1000 && nightAt(at) === night;
-        if (!sameStretch) on = night;
+        if (!place) return;
+        const isNight = nightAt(now);
+        wasNight = isNight;
+        if (!schedule || !sunTimes(now)) return;
+        const at = new Date(savedAt), sameStretch = savedAt > 0 && now - at < 12 * 3600 * 1000 && nightAt(at) === isNight;
+        if (!sameStretch) on = isNight;
     }
     property bool wasNight: false
     onPlaceChanged: if (schedule) follow()

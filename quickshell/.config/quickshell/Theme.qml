@@ -31,6 +31,8 @@ Singleton {
     readonly property int controlRadius: 7
     // Cards, tiles and the segmented control.
     readonly property int cardRadius: controlRadius + 3
+    // Hyprland's window rounding (hypr/appearance.lua).
+    readonly property int windowRadius: 10
     readonly property int controlHeight: 34
     readonly property int iconSize: 16
     readonly property int valueWidth: 40

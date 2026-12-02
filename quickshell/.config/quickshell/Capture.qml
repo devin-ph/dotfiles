@@ -31,7 +31,7 @@ Singleton {
     property int frameRevision: 0
     // Windows on the screen's visible workspaces, topmost first, in screen-local logical pixels.
     property var windows: []
-    // Where each capture came from on screen ({x, y, w, h, screen, full}), so a pin can sit there.
+    // Where each capture came from on screen ({x, y, w, h, screen, full}).
     property var origins: ({})
     property string error: ""
     readonly property string runDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/q0-capture"
@@ -180,18 +180,22 @@ Singleton {
         else if (ms > 0) openAfter(ms, "record");
         else open("record");
     }
-    // Copy at once, then the toast; old captures go after two hours (never the annotator's).
+    // Copy at once, then the toast with the file's own size (a window's buffer can differ from
+    // its rectangle); old captures go after two hours (never the annotator's).
     function finish(path: string, rect: var): void {
         const next = Object.assign({}, origins);
         next[path] = Object.assign({screen: screen ? screen.name : ""}, rect);
         origins = next;
         sh('wl-copy --type image/png < "$1" >/dev/null 2>&1; rm -f "$2"; ' +
-           'find "$3" -maxdepth 1 -name "capture-*.png" -mmin +120 ! -path "$4" -delete 2>/dev/null; true',
-           [path, frame, runDir, Annotator.source || "-"], () => {
+           'find "$3" -maxdepth 1 -name "capture-*.png" -mmin +120 ! -path "$4" -delete 2>/dev/null; ' +
+           'magick identify -ping -format "%w %h" "$1" 2>/dev/null; true',
+           [path, frame, runDir, Annotator.source || "-"], (code, out) => {
             frame = "";
             phase = "";
             Notifications.uninhibit(inhibitor);
-            const size = Math.round(rect.w * scale) + " × " + Math.round(rect.h * scale);
+            const px = out.trim().split(" ").map(Number);
+            const size = px.length === 2 && px.every(n => n > 0) ? px[0] + " × " + px[1]
+                : Math.round(rect.w * scale) + " × " + Math.round(rect.h * scale);
             notify(["-t", "5000", "--transient", "-h", "string:image-path:" + path, "-h", "boolean:x-q0-preview:true",
                 "-h", "string:capture_path:" + path, "-h", "string:x-q0-detail:" + size, "Screenshot copied"]);
         });

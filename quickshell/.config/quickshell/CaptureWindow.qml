@@ -77,7 +77,7 @@ PanelWindow {
             color: Capture.mode === "window" ? Theme.fade(root.accent, .08) : "transparent"
             border.width: 2
             border.color: root.accent
-            radius: Capture.mode === "window" ? 4 : 0
+            radius: Capture.mode === "window" ? Theme.windowRadius + 1 : 0
         }
         // Region size, or the hovered window's app and title.
         FrostPatch {

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Focus the window a clicked notification came from (Notifications.activate).
 
-Ported from SwayNC's focus-window script. Finds the
-Hyprland client by the sender's process ancestry, then by desktop entry, app name and
-StartupWMClass, switches to its workspace and focuses it. With no match it launches the
+Finds the Hyprland client by the sender's process ancestry, then by desktop entry, app name
+and StartupWMClass, switches to its workspace and focuses it. With no match it launches the
 desktop entry. Does nothing outside a Hyprland session.
 """
 import argparse

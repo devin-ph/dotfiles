@@ -104,7 +104,6 @@ FocusScope {
                     required property var modelData
                     required property int index
                     label: modelData.label; symbol: modelData.symbol; hold: modelData.hold
-                    tone: modelData.kind === "reboot" || modelData.kind === "poweroff" ? Theme.palette.critical : Theme.palette.tonePower
                     showFocus: root.showFocus
                     enabled: !Power.busy || Power.running === modelData.kind
                     onTriggered: Power.run(modelData.kind)

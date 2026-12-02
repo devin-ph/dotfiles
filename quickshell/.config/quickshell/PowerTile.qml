@@ -10,6 +10,7 @@ FocusScope {
     property string label: ""
     property bool hold: true
     property bool showFocus: false
+    // The bar's power control tone, which follows the palette (the error role is a fixed status hue).
     property color tone: Theme.palette.tonePower
     property int holdDuration: 800
     property real progress: 0

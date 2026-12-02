@@ -170,9 +170,9 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S13 · Theme pipeline, scripts and hygiene
 
-- [ ] `theme-update` without the Rofi validator, pruning wallust's cache; `theme-snapshot` removed (Q51, Q77)
-- [ ] Unused icons, the `hyprland-run` rule and stale or padded comments gone (Q46, Q51)
-- [ ] Reviewed
+- [x] `theme-update` without the Rofi validator or wallust's cache (changed from pruning it in S13); `theme-snapshot` and the wallpaper library's cache bookkeeping removed (Q51, Q77)
+- [x] Unused icons, the `hyprland-run` rule and stale or padded comments gone (Q46, Q51)
+- [x] Reviewed
 
 ## S14 · Launcher: one search
 

@@ -5,7 +5,8 @@ import Quickshell.Hyprland
 
 // Pins (GLOSSARY: Pin): captures floating above every window, each in its own floating window
 // titled "Pin <id>" (PinWindow; hypr/rules.lua floats it in the bottom-right corner and shows it on
-// every workspace). A pin is small: its capture fitted, shape kept, into a fifth of the screen.
+// every workspace). A pin is small: its capture fitted, shape kept, into 22% of the screen it
+// opens on (the focused one).
 // Pinning closes the annotator; a double-click on the pin reopens that session (its strokes,
 // crop and undo history) and closes the pin. Scrolling on a pin zooms it about the pointer, its
 // shape kept: Hyprland resizes and moves the window. Items: {id, path, w, h, session}.
@@ -13,13 +14,13 @@ Singleton {
     id: root
     property var items: []
     property int serial: 0
-    // `pixels` is the image size; `scale` the screen's (device pixels per logical pixel).
-    function add(path: string, pixels: size, scale: real, session: var): void {
-        const screen = Quickshell.screens[0];
+    function screenNamed(name: string): var { return Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0] || null; }
+    // `pixels` is the image size.
+    function add(path: string, pixels: size, session: var): void {
+        const screen = screenNamed(Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
         const sw = screen ? screen.width : 1920, sh = screen ? screen.height : 1080;
-        const w = pixels.width / (scale || 1), h = pixels.height / (scale || 1);
-        const k = Math.min(sw * .22 / w, sh * .22 / h);
-        items = items.concat([{id: ++serial, path: path, w: Math.round(w * k), h: Math.round(h * k), session: session || null}]);
+        const k = Math.min(sw * .22 / pixels.width, sh * .22 / pixels.height);
+        items = items.concat([{id: ++serial, path: path, w: Math.round(pixels.width * k), h: Math.round(pixels.height * k), session: session || null}]);
     }
     function remove(id: int): void { items = items.filter(p => p.id !== id); }
 
@@ -47,8 +48,9 @@ Singleton {
             'hyprctl -j clients | jq -r --arg t "$1" \'.[] | select(.title == $t) | "\\(.at[0]) \\(.at[1]) \\(.size[0]) \\(.size[1]) \\(.monitor)"\' | head -1', "sh", title],
             done: (code, out) => {
                 const g = out.trim().split(" ").map(Number);
-                if (g.length >= 4 && g.every(isFinite)) {
-                    const screen = Quickshell.screens[0];
+                if (g.length === 5 && g.every(isFinite)) {
+                    const monitor = Hyprland.monitors.values.find(m => m.id === g[4]);
+                    const screen = screenNamed(monitor ? monitor.name : "");
                     const sw = screen ? screen.width : 1920, sh = screen ? screen.height : 1080;
                     const aspect = z.pin.w / z.pin.h;
                     let w = Math.max(120, Math.min(sw * .95, g[2] * z.factor));

@@ -144,7 +144,7 @@ Singleton {
             busy = false;
             if (code !== 0) { notify(["Capture failed", "Could not copy to the clipboard."]); return; }
             kept = at;
-            notify(["-h", "string:image-path:" + path, "-h", "boolean:x-q0-preview:true", "Annotation copied", "Ready to paste anywhere"]);
+            notify(["-h", "string:image-path:" + path, "-h", "boolean:x-q0-preview:true", "Copied"]);
         }));
     }
     function save(): void {
@@ -165,7 +165,7 @@ Singleton {
             savedPath = out;
             kept = at;
             notify(["-h", "string:image-path:" + out, "-h", "boolean:x-q0-preview:true", "-h", "string:capture_folder:" + Capture.saveDir,
-                overwrite ? "Screenshot updated" : "Saved to Screenshots", out.split("/").pop() + " · Click to open the folder"]);
+                overwrite ? "Screenshot updated" : "Saved to Screenshots", out.split("/").pop()]);
         }));
     }
     // Reads the text inside the crop (Vietnamese and English when Tesseract has both).
@@ -196,7 +196,7 @@ Singleton {
         render(path => {
             busy = false;
             kept = at;
-            Pins.add(path, Qt.size(c.w, c.h), Capture.scale, session);
+            Pins.add(path, Qt.size(c.w, c.h), session);
             // The pin takes over: the annotator closes and a double-click on the pin reopens it.
             hide();
         });

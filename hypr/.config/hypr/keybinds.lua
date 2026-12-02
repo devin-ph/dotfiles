@@ -7,9 +7,8 @@
 -- Capture & recording or System. Binds of one group with the same modifiers and description
 -- make one row of the guide (H J K L, 1…0), so related keys share a description.
 --
--- A key opens only what the bar does not (docs/adr/0006): sheets open from their bar control,
--- and the launcher reaches what they do by name. Keys that change a level or drive media are
--- outside that rule.
+-- A key opens only what the bar does not (docs/adr/0006): sheets open from their bar control.
+-- Keys that change a level or drive media are outside that rule.
 
 local home = os.getenv("HOME")
 local bin = home .. "/.local/bin/"

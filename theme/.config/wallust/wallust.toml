@@ -2,9 +2,3 @@ backend = "fastresize"
 color_space = "labmixed"
 palette = "dark"
 check_contrast = true
-
-[templates]
-semantic.template = "semantic.env"
-# Standalone Wallust extraction must not overwrite the interpreted semantic palette.
-# theme-update redirects this raw output into its own private build directory.
-semantic.target = "~/.cache/wallust/raw.env"

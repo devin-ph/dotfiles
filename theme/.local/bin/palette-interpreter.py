@@ -218,9 +218,9 @@ def interpret(palette16, raw_background, raw_foreground):
     _, accent_c, accent_h = lch_of(accent_raw)
     chromatic = accent_c >= CHROMATIC_C
 
-    # Grounds. The hue of a near-black or near-grey raw background is noise (Wallust's cached
-    # and uncached runs differ by one in a channel there), so it takes the accent's hue at a
-    # whisper of chroma instead; drift cannot swing the hue of every surface.
+    # Grounds. The hue of a near-black or near-grey raw background is noise (one in a channel
+    # swings it), so it takes the accent's hue at a whisper of chroma instead; drift cannot
+    # swing the hue of every surface.
     L, C, h = lch_of(raw_background)
     if C < ACHROMATIC_C or L < RELIABLE_HUE_L:
         C, h = (min(0.016, accent_c / 3), accent_h) if chromatic else (0.0, accent_h)

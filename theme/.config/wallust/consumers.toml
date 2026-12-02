@@ -23,7 +23,7 @@
 #   required   true: an invalid build fails the theme request. false: the consumer is dropped with a
 #              warning and keeps its previous theme; a reload of it that raises is only a warning
 #              (a required one's rolls the activation back).
-#   validator  lua | toml | ini | css | rasi | kvantum | json | none (none: non-empty, no unexpanded
+#   validator  lua | toml | ini | css | kvantum | json | none (none: non-empty, no unexpanded
 #              ${...}/{{...}} tokens; every kind also runs those checks)
 #   phase      when it changes along the transition clock (ADR-0003). Nothing is
 #              committed before the wallpaper transition starts (the clock start); then

@@ -7,16 +7,18 @@ import QtQuick.Shapes
 // (brush, crop, pick a colour, in one group; undo and redo in another) and the actions on the
 // right (read text, pin, save, copy as the main one, close). The capture sits fitted in the space
 // below on the window's glass. A floating pill at the bottom holds what the tool needs: the
-// brush's colours (fixed ones, the previous one, the current one), size and opacity, or the crop's size and reset. A chip in the corner tells the
-// image size and the zoom. Scrolling zooms about the pointer (never below the fit), a middle drag
-// pans. The crop tool shows the whole capture with the crop on it; the others show only the crop.
+// brush's colours (fixed ones, the previous one, the current one), size and opacity, or the crop's
+// size and reset. A chip in the corner tells the image size and the zoom. Scrolling zooms about
+// the pointer (never below the fit), a middle drag pans. The crop tool shows the whole capture
+// with the crop on it; the others show only the crop.
 FocusScope {
     id: root
     property bool paletteOpen: false
-    // Narrow windows (tiled beside others): header buttons show only their icons, and the
-    // pill drops the opacity, then the fixed swatches (the previous and current colours stay).
+    // Narrow windows (tiled beside others): header buttons show only their icons, their labels
+    // shown as hints, and the pill drops the opacity, then the fixed swatches (the previous and
+    // current colours stay).
     readonly property bool narrow: width < 980
-    readonly property int pillLevel: width >= 940 ? 2 : width >= 660 ? 1 : 0
+    readonly property bool pillRoomy: width >= 660
     function enter(): void {
         paletteOpen = false;
         area.reset();
@@ -62,29 +64,29 @@ FocusScope {
             spacing: 10
             ToolGroup {
                 LabelButton {
-                    symbol: "local/paint-brush"; text: root.narrow ? "" : "Brush"
+                    symbol: "local/paint-brush"; label: "Brush"; compact: root.narrow
                     selected: Annotator.tool === "brush"
                     onClicked: Annotator.tool = "brush"
                 }
                 LabelButton {
-                    symbol: "local/crop"; text: root.narrow ? "" : "Crop"
+                    symbol: "local/crop"; label: "Crop"; compact: root.narrow
                     selected: Annotator.tool === "crop"
                     onClicked: Annotator.tool = Annotator.tool === "crop" ? "brush" : "crop"
                 }
                 LabelButton {
-                    symbol: "local/eyedropper"; text: root.narrow ? "" : "Pick"
+                    symbol: "local/eyedropper"; label: "Pick"; compact: root.narrow
                     selected: Annotator.tool === "pick"
                     onClicked: Annotator.tool = Annotator.tool === "pick" ? "brush" : "pick"
                 }
             }
             ToolGroup {
                 ControlButton {
-                    symbol: "local/arrow-counter-clockwise"
+                    symbol: "local/arrow-counter-clockwise"; hint: "Undo"
                     enabled: Annotator.canUndo && !Annotator.busy
                     onClicked: Annotator.undo()
                 }
                 ControlButton {
-                    symbol: "local/arrow-clockwise"
+                    symbol: "local/arrow-clockwise"; hint: "Redo"
                     enabled: Annotator.canRedo && !Annotator.busy
                     onClicked: Annotator.redo()
                 }
@@ -94,12 +96,12 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right; anchors.rightMargin: 12
             spacing: 6
-            LabelButton { symbol: "local/text-t"; text: root.narrow ? "" : "Read text"; enabled: !Annotator.busy; onClicked: Annotator.readText() }
-            LabelButton { symbol: "local/push-pin"; text: root.narrow ? "" : "Pin"; enabled: !Annotator.busy; onClicked: Annotator.pin() }
-            LabelButton { symbol: "local/floppy-disk"; text: root.narrow ? "" : "Save"; enabled: !Annotator.busy; onClicked: Annotator.save() }
+            LabelButton { symbol: "local/text-t"; label: "Read text"; compact: root.narrow; enabled: !Annotator.busy; onClicked: Annotator.readText() }
+            LabelButton { symbol: "local/push-pin"; label: "Pin"; compact: root.narrow; enabled: !Annotator.busy; onClicked: Annotator.pin() }
+            LabelButton { symbol: "local/floppy-disk"; label: "Save"; compact: root.narrow; enabled: !Annotator.busy; onClicked: Annotator.save() }
             PrimaryButton { symbol: "local/copy"; text: "Copy"; enabled: !Annotator.busy; onClicked: Annotator.copy() }
             RowDivider {}
-            ControlButton { symbol: "window-close"; onClicked: Annotator.close() }
+            ControlButton { symbol: "window-close"; hint: "Close"; onClicked: Annotator.close() }
         }
     }
 
@@ -447,7 +449,7 @@ FocusScope {
                 }
                 ControlSlider {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: root.pillLevel >= 1 ? 120 : 80
+                    width: root.pillRoomy ? 120 : 80
                     from: 1; to: 48
                     level: Annotator.brushWidth
                     onCommitted: value => Annotator.setBrush({width: Math.round(value)})
@@ -456,17 +458,17 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 36; text: Math.round(Annotator.brushWidth) + " px"; role: "caption"; numeric: true
                 }
-                RowDivider { visible: root.pillLevel >= 1 }
+                RowDivider { visible: root.pillRoomy }
                 SymbolIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.pillLevel >= 1
+                    visible: root.pillRoomy
                     width: 16; height: 16
                     name: "local/drop-half"
                     ink: Theme.palette.muted
                 }
                 ControlSlider {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.pillLevel >= 1
+                    visible: root.pillRoomy
                     width: 100
                     from: 10; to: 100
                     level: Math.round(Annotator.brushOpacity * 100)
@@ -474,7 +476,7 @@ FocusScope {
                 }
                 UiText {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.pillLevel >= 1
+                    visible: root.pillRoomy
                     width: 32; text: Math.round(Annotator.brushOpacity * 100) + "%"; role: "caption"; numeric: true
                 }
             }
@@ -484,12 +486,6 @@ FocusScope {
                 anchors.centerIn: parent
                 spacing: 12
                 SymbolIcon { anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: "local/crop"; ink: Theme.palette.muted }
-                UiText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: root.pillLevel >= 2
-                    text: "Drag the handles, or drag a new area"
-                    role: "body"; color: Theme.palette.muted
-                }
                 RowDivider {}
                 UiText {
                     anchors.verticalCenter: parent.verticalCenter
@@ -499,13 +495,13 @@ FocusScope {
                 RowDivider {}
                 LabelButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    symbol: "local/arrows-out-simple"; text: "Reset"
+                    symbol: "local/arrows-out-simple"; label: "Reset"
                     enabled: !!Annotator.crop
                     onClicked: { Annotator.setCrop(null); Annotator.commit(); }
                 }
                 LabelButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    symbol: "local/paint-brush"; text: "Done"
+                    symbol: "local/paint-brush"; label: "Done"
                     onClicked: Annotator.tool = "brush"
                 }
             }
@@ -560,11 +556,11 @@ FocusScope {
                     role: "title"
                 }
                 UiText {
+                    visible: !dialog.discard
                     width: parent.width
-                    wrapMode: Text.Wrap
+                    elide: Text.ElideMiddle
                     role: "body"; color: Theme.palette.muted
-                    text: dialog.discard ? "What you drew or cropped has not been copied, saved or pinned."
-                        : "Save as a new file, or overwrite " + Annotator.savedPath.split("/").pop() + "?"
+                    text: Annotator.savedPath.split("/").pop()
                 }
                 Item { width: 1; height: 12 }
                 Row {

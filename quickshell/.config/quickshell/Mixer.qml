@@ -55,11 +55,19 @@ Singleton {
             }
         }
     }
-    // Any source change (volume, mute, a new node) re-reads the virtual levels.
+    // PulseAudio's change events. Any card, sink or source change re-reads the ports: plugging
+    // headphones into the jack switches the active port of the same sink, which Quickshell's
+    // nodes do not show, and the bar's icon follows that port. Any source change (volume,
+    // mute, a new node) also re-reads the virtual levels.
     Process {
-        running: root.ready && root.virtualSources.length > 0
+        running: root.ready
         command: ["pactl", "subscribe"]
-        stdout: SplitParser { onRead: line => { if (line.indexOf("on source #") >= 0) virtualRefresh.restart(); } }
+        stdout: SplitParser {
+            onRead: line => {
+                if (/on (card|sink|source) #/.test(line)) portsLater.restart();
+                if (line.indexOf("on source #") >= 0 && root.virtualSources.length > 0) virtualRefresh.restart();
+            }
+        }
     }
     function setVirtual(node: var, level: var): void {
         const next = Object.assign({}, virtualLevels);
@@ -267,14 +275,6 @@ Singleton {
     // EasyEffects' filter chain and other monitors are left out.
     readonly property var listening: recording.filter(n => available(n) && !/cava|easyeffects|quickshell|pipewire|wireplumber/i.test(label(n) + " " + ((n.properties || {})["application.process.binary"] || "")))
 
-    // While the Output or Input panel shows, every card, sink or source change is read again. A
-    // count, since one panel can be built before the one it replaces is gone.
-    property int deviceWatchers: 0
-    Process {
-        running: root.deviceWatchers > 0
-        command: ["pactl", "subscribe"]
-        stdout: SplitParser { onRead: line => { if (/on (card|sink|source) #/.test(line) && !/source-output|sink-input/.test(line)) portsLater.restart(); } }
-    }
     function setDefault(node: var): bool {
         // Quickshell does not write an Untracked node as the preferred default; wpctl writes the
         // same configured default.

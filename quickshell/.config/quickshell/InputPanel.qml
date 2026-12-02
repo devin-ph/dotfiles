@@ -15,8 +15,7 @@ Column {
     readonly property var source: Mixer.defaultSource
     readonly property var choices: Mixer.choicesFor(true)
     spacing: Theme.sectionGap
-    Component.onCompleted: { Mixer.deviceWatchers++; Mixer.readPorts(); }
-    Component.onDestruction: Mixer.deviceWatchers--
+    Component.onCompleted: Mixer.readPorts()
     Column {
         width: parent.width; spacing: 8
         LevelSlider {

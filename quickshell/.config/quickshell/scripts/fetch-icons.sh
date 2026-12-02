@@ -11,10 +11,10 @@ NAMES=(
   bluetooth bluetooth-slash bluetooth-connected battery-full battery-high battery-medium battery-low battery-empty
   battery-charging battery-plus battery-warning heart power arrow-clockwise sign-out lock
   magnifying-glass sun sun-dim sun-horizon arrow-left arrows-left-right laptop speaker-hifi play pause skip-back skip-forward music-note x caret-left caret-right caret-up
-  caret-down warning headphones headset keyboard mouse device-mobile desktop pencil-simple
+  caret-down warning headphones headset keyboard mouse device-mobile desktop
   moon cpu monitor memory hard-drives leaf scales gauge shuffle repeat repeat-once
   selection app-window paint-brush crop eyedropper arrow-counter-clockwise copy floppy-disk text-t push-pin palette camera drop-half circle arrows-out-simple
-  trash calculator globe smiley clipboard-text image video-camera stop
+  trash calculator globe clipboard-text image video-camera stop
 )
 for weight in regular bold fill; do
   mkdir -p "$DEST/$weight"

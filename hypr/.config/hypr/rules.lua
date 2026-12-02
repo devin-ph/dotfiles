@@ -16,14 +16,6 @@ hl.window_rule({
     no_focus = true,
 })
 
-hl.window_rule({
-    name  = "move-hyprland-run",
-    match = { class = "hyprland-run" },
-
-    move  = "20 monitor_h-120",
-    float = true,
-})
-
 -- Kitty: native background_opacity handles glass; full buffer opacity is 1.0 for crisp text
 hl.window_rule({
     name = "kitty-appearance",

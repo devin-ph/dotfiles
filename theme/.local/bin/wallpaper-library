@@ -1,23 +1,16 @@
 #!/usr/bin/env python3
-"""Safe wallpaper discovery and non-destructive, one-shot cache reconciliation.
-
-For the UI host's wallpaper picker: `list --json` gives every wallpaper with its
-thumbnail, `thumbnails` makes the missing ones in the background, `preview PATH` prints the
-palette applying PATH would produce (theme-update's preview mode) and `apply PATH` runs a
-normal theme request for it."""
+"""Safe wallpaper discovery for the UI host's wallpaper picker: `list --json` gives every
+wallpaper with its thumbnail, `thumbnails` makes the missing ones in the background,
+`preview PATH` prints the palette applying PATH would produce (theme-update's preview mode)
+and `apply PATH` runs a normal theme request for it."""
 import argparse
-from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
-import ctypes
-import fcntl
 import hashlib
 import json
 import multiprocessing
 import os
 from pathlib import Path
 import random
-import re
-import signal
 import stat
 import subprocess
 import sys
@@ -29,12 +22,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}  # Preserve the managed collection.
 FORMATS = {'JPEG', 'MPO', 'PNG', 'WEBP', 'GIF', 'BMP', 'TIFF', 'ICO', 'PPM',
            'TGA', 'AVIF', 'DDS', 'QOI', 'EXR'}
-KEY = re.compile(r'[0-9a-z]+_1\.7\Z')
-SHA = re.compile(r'[0-9a-f]{64}\Z')
 # Thumbnails for the picker grid: 16:9, cropped to cover, as awww shows the wallpaper.
 THUMB_SIZE = (320, 180)
 THUMB_WORKERS = 4
-COMPONENT = re.compile(r'(?:Full|Resized|Wal|Thumb|FastResize|Kmeans)(?:_[A-Za-z]+_(?:auto|[0-9]+)(?:_[A-Za-z0-9]+)?)?\Z')
 
 
 class Incomplete(RuntimeError):
@@ -90,13 +80,13 @@ def eligible(path, full=False):
     return before
 
 
-def discover(root, known=None):
+def discover(root):
+    """Every valid wallpaper under ROOT (relative name -> witness) and the skipped candidates."""
     no_links(root)
-    files, observed, errors = {}, {}, []
+    files, errors = {}, []
 
     def visit(folder):
         try:
-            observed[str(folder)] = witness(folder)
             with os.scandir(folder) as scan:
                 entries = sorted(scan, key=lambda e: os.fsencode(e.name))
             for entry in entries:
@@ -107,10 +97,7 @@ def discover(root, known=None):
                     visit(p)
                 elif entry.is_file(follow_symlinks=False) and p.suffix.lower() in EXTENSIONS:
                     try:
-                        name = str(p.relative_to(root))
-                        meta = witness(p)
-                        # A prior complete scan already validated these unchanged bytes.
-                        files[name] = meta if known and name in known and known[name]['stat'] == meta else eligible(p)
+                        files[str(p.relative_to(root))] = eligible(p)
                     except (OSError, ValueError, SyntaxError, Incomplete, UnidentifiedImageError, Image.DecompressionBombError) as error:
                         errors.append(f'{str(p)!r}: {error}')
         except OSError as error:
@@ -119,338 +106,12 @@ def discover(root, known=None):
     visit(root)
     if not root.is_dir():
         errors.append('Managed root unavailable')
-    return files, observed, errors
-
-
-def check_observation(root, files, directories):
-    for name, expected in directories.items():
-        if witness(Path(name)) != expected:
-            raise Incomplete(f'Directory changed during scan: {name!r}')
-    for name, expected in files.items():
-        if witness(root / name) != expected:
-            raise Incomplete(f'Image changed during scan: {name!r}')
-
-
-def hash_adapter():
-    library = ctypes.CDLL(str(Path(__file__).resolve().parent.parent / 'lib/wallpaper-library/fnv.so'))
-    function = library.fnv32
-    function.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_size_t]
-    function.restype = ctypes.c_uint32
-    if function(2166136261, b'hello', 5) != 0x4f9f2cab:
-        raise Incomplete('FNV adapter self-test failed')
-    return function
-
-
-def base36(number):
-    result = ''
-    while number:
-        number, digit = divmod(number, 36)
-        result = '0123456789abcdefghijklmnopqrstuvwxyz'[digit] + result
-    return result or '0'
-
-
-def identity(path, fnv):
-    before = witness(path)
-    digest, native = hashlib.sha256(), 2166136261
-    with open_file(path) as f:
-        while block := f.read(1024 * 1024):
-            digest.update(block)
-            native = fnv(native, block, len(block))
-        s = os.fstat(f.fileno())
-        if [s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns] != before:
-            raise Incomplete('File changed while hashing')
-    if witness(path) != before:
-        raise Incomplete('Path replaced while hashing')
-    return digest.hexdigest(), base36(native) + '_1.7', before[2]
-
-
-def load_state(path, root, cache):
-    if not path.exists():
-        return None, None
-    no_links(path)
-    try:
-        if path.stat().st_size > 16 * 1024 * 1024:
-            raise Incomplete('Manifest exceeds the supported size')
-        data = json.loads(path.read_text())
-        if data['schema'] != 1 or not isinstance(data['files'], dict) or not isinstance(data['groups'], dict):
-            raise ValueError('schema')
-        for name, record in data['files'].items():
-            if (Path(name).is_absolute() or '..' in Path(name).parts
-                    or not isinstance(record['stat'], list) or len(record['stat']) != 5
-                    or not all(isinstance(v, int) for v in record['stat'])
-                    or not SHA.fullmatch(record['sha256']) or record['sha256'] not in data['contents']):
-                raise ValueError('file record')
-        for digest, record in data['contents'].items():
-            if (not SHA.fullmatch(digest) or not KEY.fullmatch(record['native_key'])
-                    or not isinstance(record['first_seen'], (int, float))
-                    or record['missing_since'] is not None and not isinstance(record['missing_since'], (int, float))
-                    or not isinstance(record['absence_verified'], list)
-                    or len(record['absence_verified']) > 2
-                    or not all(isinstance(v, (int, float)) for v in record['absence_verified'])):
-                raise ValueError('content record')
-        for name, record in data['groups'].items():
-            if '/' in name or record['origin'] not in {'legacy', 'observed_new'} or not isinstance(record['fingerprint'], list):
-                raise ValueError('group record')
-        if (len(data['root_identity']) != 2 or not isinstance(data['protected']['keys'], list)
-                or not isinstance(data['protected']['source'], str)
-                or not isinstance(data['protected']['unresolved'], bool)
-                or not all(KEY.fullmatch(k) for k in data['protected']['keys'])
-                or not isinstance(data['updated_at'], (int, float))
-                or not isinstance(data['summary'], dict)):
-            raise ValueError('root/protection')
-    except (ValueError, KeyError, TypeError, AttributeError) as error:
-        return None, f'Manifest invalid; rebuilding conservatively ({error})'
-    if data['root'] != str(root) or data['cache_root'] != str(cache):
-        raise Incomplete('Manifest belongs to different managed roots')
-    if data['root_identity'] != witness(root)[:2]:
-        raise Incomplete('Managed root replaced or remounted; history preserved')
-    return data, None
-
-
-def cache_inventory(root):
-    no_links(root)
-    groups, observations, extras = {}, {}, 0
-    if not root.exists():
-        return groups, observations, extras
-    observations[str(root)] = witness(root)
-    for group in sorted(root.iterdir()):
-        s = group.lstat()
-        observations[str(group)] = witness(group)
-        if not stat.S_ISDIR(s.st_mode):
-            if stat.S_ISREG(s.st_mode):
-                extras += s.st_size
-            continue
-        parts, corrupt, unsafe, uninspected = [], [], [], 0
-        for file in sorted(group.iterdir()):
-            s = file.lstat()
-            observations[str(file)] = witness(file)
-            parts.append([file.name, *witness(file)])
-            if not stat.S_ISREG(s.st_mode):
-                unsafe.append(file.name)
-                continue
-            if not KEY.fullmatch(group.name) or not COMPONENT.fullmatch(file.name):
-                unsafe.append(file.name + ': unrecognized format; retained')
-                uninspected += 1
-                continue
-            if s.st_size == 0:
-                corrupt.append(file.name + ': empty')
-            elif s.st_size <= 65536:
-                try:
-                    with open_file(file) as f:
-                        value = json.load(f)
-                    if '_' not in file.name:
-                        valid = isinstance(value, list) and bool(value)
-                    elif file.name.count('_') == 2:
-                        valid = isinstance(value, list) and len(value) == 3 and isinstance(value[0], list) and isinstance(value[1], list) and isinstance(value[2], bool)
-                    else:
-                        keys = ['background', 'foreground', 'cursor', *['color' + str(i) for i in range(16)]]
-                        valid = isinstance(value, dict) and all(re.fullmatch(r'#[0-9a-fA-F]{6}', str(value.get(k, ''))) for k in keys)
-                    if not valid:
-                        corrupt.append(file.name + ': unexpected JSON schema')
-                except (ValueError, UnicodeError) as error:
-                    corrupt.append(file.name + ': invalid JSON')
-            else:
-                uninspected += 1
-        groups[group.name] = {'bytes': sum(p[3] for p in parts if not (group / p[0]).is_symlink() and (group / p[0]).is_file()),
-                              'files': len(parts), 'fingerprint': parts, 'corrupt': corrupt,
-                              'unsafe': unsafe, 'uninspected_components': uninspected}
-    return groups, observations, extras
-
-
-def protection(args, files, contents, prior):
-    path = args.theme_state / 'current-wallpaper'
-    source = path.read_text().removesuffix('\n') if path.exists() else ''
-    keys, unresolved = set(), False
-    if prior and prior['protected']['source'] == source:
-        keys.update(prior['protected']['keys'])
-    if source:
-        try:
-            name = str(Path(source).relative_to(args.root))
-        except ValueError:
-            name = None
-        if name in files:
-            keys.add(contents[files[name]['sha256']]['native_key'])
-        elif prior and name in prior['files']:
-            keys.add(prior['contents'][prior['files'][name]['sha256']]['native_key'])
-        elif Path(source).is_file():
-            keys.add(identity(Path(source), hash_adapter())[1])
-        if not keys:
-            unresolved = True
-    return {'source': source, 'keys': sorted(keys), 'unresolved': unresolved}
-
-
-def atomic_state(path, value):
-    fd, name = tempfile.mkstemp(prefix='.state-', dir=path.parent)
-    try:
-        with os.fdopen(fd, 'w') as f:
-            json.dump(value, f, sort_keys=True, separators=(',', ':'))
-            f.write('\n')
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(name, path)
-        fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-    finally:
-        if os.path.exists(name):
-            os.unlink(name)  # Only this component's unpublished temporary metadata.
-
-
-def reconcile(args):
-    started = time.monotonic()
-    directory(args.state_dir)
-    with os.fdopen(os.open(args.state_dir / 'reconcile.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600), 'a') as lock:
-        if args.lock_fd is not None:
-            inherited, expected = os.fstat(args.lock_fd), os.fstat(lock.fileno())
-            if (inherited.st_dev, inherited.st_ino) != (expected.st_dev, expected.st_ino):
-                raise Incomplete('Inherited lock does not match')
-            fcntl.flock(args.lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        else:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        version = subprocess.check_output(['wallust', '--version'], text=True, timeout=5).strip()
-        if not version.startswith('wallust 3.5.2 '):
-            raise Incomplete(f'Cache adapter requires review for {version}')
-        path = args.state_dir / 'state.json'
-        prior, warning = load_state(path, args.root, args.cache_root)
-        candidates, directories, errors = discover(args.root, prior['files'] if prior and not args.verify else None)
-        if errors:
-            raise Incomplete(f'Incomplete discovery ({len(errors)}): {errors[0]}')
-        files, contents = {}, json.loads(json.dumps(prior['contents'])) if prior else {}
-        fnv, hashed, hashed_bytes, now = hash_adapter(), 0, 0, time.time()
-        for name, meta in candidates.items():
-            old = prior['files'].get(name) if prior else None
-            if not args.verify and old and old['stat'] == meta:
-                digest = old['sha256']
-            else:
-                digest, key, size = identity(args.root / name, fnv)
-                hashed += 1
-                hashed_bytes += size
-                contents.setdefault(digest, {'native_key': key, 'first_seen': now, 'missing_since': None, 'absence_verified': []})
-            files[name] = {'stat': meta, 'sha256': digest}
-        present = {f['sha256'] for f in files.values()}
-        for digest, record in contents.items():
-            if digest in present:
-                record['missing_since'], record['absence_verified'] = None, []
-            else:
-                record['missing_since'] = record['missing_since'] or now
-                if args.verify and files:
-                    record['absence_verified'] = [*record['absence_verified'], now][-2:]
-        check_observation(args.root, candidates, directories)
-        directory(args.theme_state)
-        # Reuse the coordinator's lock only for cache observation and publication.
-        with os.fdopen(os.open(args.theme_state / 'update.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600), 'a') as theme_lock:
-            fcntl.flock(theme_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            protected = protection(args, files, contents, prior)
-            inventory, cache_observed, extras = cache_inventory(args.cache_root)
-            current, history = defaultdict(list), defaultdict(set)
-            for name, f in files.items():
-                current[contents[f['sha256']]['native_key']].append(name)
-            for digest, c in contents.items():
-                history[c['native_key']].add(digest)
-            # Preserve provenance when a cache group temporarily disappears too.
-            groups, summary = {}, {}
-            records = dict(prior['groups']) if prior else {}
-            for key, info in inventory.items():
-                previous = prior['groups'].get(key) if prior else None
-                origin = previous['origin'] if previous else ('observed_new' if prior else 'legacy')
-                records[key] = {'origin': origin, 'fingerprint': info['fingerprint']}
-                active = protected['unresolved'] or key in protected['keys']
-                ambiguous = len(history[key]) > 1
-                if ambiguous:
-                    category = 'AMBIGUOUS_OR_COLLIDING'
-                elif active:
-                    category = 'ACTIVE_OR_PROTECTED'
-                elif info['corrupt']:
-                    category = 'CORRUPT'
-                elif info['unsafe'] or not KEY.fullmatch(key):
-                    category = 'HISTORICAL_UNKNOWN'
-                elif current[key]:
-                    category = 'SHARED_REFERENCE' if len(current[key]) > 1 else 'CURRENTLY_REFERENCED'
-                elif history[key]:
-                    verified_absent = all(len(contents[d]['absence_verified']) >= 2 for d in history[key])
-                    category = 'FUTURE_CLEANUP_CANDIDATE' if origin == 'observed_new' and verified_absent and files else 'POSSIBLY_UNUSED'
-                else:
-                    category = 'HISTORICAL_UNKNOWN'
-                entry = summary.setdefault(category, {'groups': 0, 'files': 0, 'bytes': 0})
-                for field in ('files', 'bytes'):
-                    entry[field] += info[field]
-                entry['groups'] += 1
-                groups[key] = {**info, 'category': category, 'origin': origin,
-                               'paths': current[key], 'strong_identities': sorted(history[key]),
-                               'active': active, 'ambiguous': ambiguous,
-                               'association_evidence': ('observed source SHA-256; native-key association only; cache provenance unproved'
-                                                        if history[key] else 'source provenance unknown'),
-                               'deletion_allowed': False}
-            old_files = prior['files'] if prior else {}
-            added, removed = sorted(files.keys() - old_files.keys()), sorted(old_files.keys() - files.keys())
-            moves = [[a, b] for a in removed for b in added if old_files[a]['sha256'] == files[b]['sha256']]
-            changes = {'added': added, 'removed': removed, 'moved_or_renamed': moves,
-                       'modified': sorted(n for n in files.keys() & old_files.keys() if files[n]['sha256'] != old_files[n]['sha256']),
-                       'new_contents': sorted(present - set(prior['contents'] if prior else {})),
-                       'restored_contents': sorted(d for d in present if prior and d in prior['contents'] and prior['contents'][d]['missing_since'])}
-            new = {'schema': 1, 'root': str(args.root), 'cache_root': str(args.cache_root),
-                   'root_identity': witness(args.root)[:2], 'adapter': 'wallust-3.5.2/fnv1a32/cache-1.7',
-                   'files': files, 'contents': contents, 'groups': records, 'protected': protected,
-                   'summary': summary}
-            check_observation(args.root, candidates, directories)
-            for name, expected in cache_observed.items():
-                if witness(Path(name)) != expected:
-                    raise Incomplete('Native cache changed during observation')
-            unchanged = prior and all(prior.get(k) == v for k, v in new.items())
-            if not unchanged:
-                atomic_state(path, {**new, 'updated_at': now})
-        return {'complete': True, 'files': len(files), 'distinct_contents': len(present),
-                'cache_groups': len(groups), 'group_bytes': sum(g['bytes'] for g in groups.values()),
-                'extra_cache_bytes': extras, 'hashed_files': hashed, 'hashed_bytes': hashed_bytes,
-                'metadata_written': not bool(unchanged), 'warning': warning, 'changes': changes,
-                'summary': summary, 'groups': groups, 'strongly_verified_cache_associations': 0,
-                'bytes_deleted': 0, 'elapsed_ms': (time.monotonic() - started) * 1000}
-
-
-def launch_reconciliation(args):
-    if args.no_auto or os.environ.get('WALLPAPER_LIBRARY_AUTO') == '0':
-        return
-    fd = None
-    try:
-        directory(args.state_dir)
-        fd = os.open(args.state_dir / 'reconcile.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        command = [sys.executable, str(Path(__file__).resolve()), 'reconcile', '--root', str(args.root),
-                   '--cache-root', str(args.cache_root), '--state-dir', str(args.state_dir),
-                   '--theme-state', str(args.theme_state), '--lock-fd', str(fd)]
-        log = os.open(args.state_dir / 'reconcile.log', os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
-        try:
-            subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                             pass_fds=(fd,), start_new_session=True)
-        finally:
-            os.close(log)
-    except BlockingIOError:
-        pass  # A single existing one-shot worker already owns this pass.
-    except (OSError, Incomplete) as error:
-        print(f'Wallpaper reconciliation not started: {error}', file=sys.stderr)
-    finally:
-        if fd is not None:
-            os.close(fd)
+    return files, errors
 
 
 def theme_update():
     # Next to this script, so a sandboxed copy runs the sandbox's updater.
     return Path(__file__).resolve().parent / 'theme-update'
-
-
-def library(args):
-    """Every valid wallpaper (relative name -> witness) and the skipped candidates, reusing the
-    last reconciliation's validation of unchanged files."""
-    known = None
-    try:
-        previous, _ = load_state(args.state_dir / 'state.json', args.root, args.cache_root)
-        known = previous['files'] if previous else None
-    except (OSError, Incomplete) as error:
-        print(f'Using fresh wallpaper discovery: {error}', file=sys.stderr)
-    files, _, errors = discover(args.root, known)
-    return files, errors
 
 
 def thumbnail_dir(args):
@@ -473,7 +134,7 @@ def current_wallpaper(args):
 
 
 def listing(args):
-    files, errors = library(args)
+    files, errors = discover(args.root)
     items = []
     for name, meta in files.items():
         path = args.root / name
@@ -511,7 +172,7 @@ def thumbnails(args):
     """Make every missing thumbnail, in listing order, a few at a time at low priority. With
     --progress, print one JSON line per thumbnail as it lands. Thumbnails of files no longer in
     the library are removed after a complete pass."""
-    files, errors = library(args)
+    files, errors = discover(args.root)
     directory(thumbnail_dir(args))
     wanted = {name: thumbnail(args, args.root / name, meta) for name, meta in files.items()}
     missing = [(name, target) for name, target in wanted.items() if not target.is_file()]
@@ -561,101 +222,65 @@ def preview(args):
         return {'path': str(path), 'palette': json.loads((output / 'palette.json').read_text())}
 
 
-def apply(args):
+def request(path):
     """A normal theme request for PATH (what picking it does)."""
-    try:
-        path = Path(os.path.abspath(args.path))
-        eligible(path, full=True)
-        return subprocess.run([str(theme_update()), str(path)], stdin=subprocess.DEVNULL).returncode
-    finally:
-        launch_reconciliation(args)
+    eligible(path, full=True)
+    return subprocess.run([str(theme_update()), str(path)], stdin=subprocess.DEVNULL).returncode
 
 
 def select(args):
-    try:
-        files, errors = library(args)
-        if errors:
-            print(f'Skipped {len(errors)} invalid/unavailable candidates: {errors[0]}', file=sys.stderr)
-        paths = [args.root / n for n in files]
-        if not paths:
-            raise Incomplete('No valid wallpapers found')
-        state = args.theme_state / 'current-wallpaper'
-        active = state.read_text().removesuffix('\n') if state.exists() else ''
-        path = random.choice([p for p in paths if str(p) != active] or paths)
-        eligible(path, full=True)
-        return subprocess.run([str(theme_update()), str(path)], stdin=subprocess.DEVNULL).returncode
-    finally:
-        launch_reconciliation(args)
+    files, errors = discover(args.root)
+    if errors:
+        print(f'Skipped {len(errors)} invalid/unavailable candidates: {errors[0]}', file=sys.stderr)
+    paths = [args.root / n for n in files]
+    if not paths:
+        raise Incomplete('No valid wallpapers found')
+    active = current_wallpaper(args)
+    return request(random.choice([p for p in paths if str(p) != active] or paths))
 
 
 def main():
     home = Path.home()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('random', 'reconcile', 'status', 'list',
-                                           'thumbnails', 'preview', 'apply'))
+    parser.add_argument('action', choices=('random', 'list', 'thumbnails', 'preview', 'apply'))
     parser.add_argument('path', nargs='?', help='the wallpaper (preview, apply)')
     parser.add_argument('--root', type=Path, default=home / 'Pictures/Wallpapers')
-    parser.add_argument('--cache-root', type=Path, default=Path(os.environ.get('XDG_CACHE_HOME', home / '.cache')) / 'wallust')
-    parser.add_argument('--state-dir', type=Path, default=Path(os.environ.get('XDG_STATE_HOME', home / '.local/state')) / 'wallpaper-library')
     parser.add_argument('--theme-state', type=Path, default=Path(os.environ.get('XDG_STATE_HOME', home / '.local/state')) / 'theme')
     parser.add_argument('--thumbnails', type=Path, default=Path(os.environ.get('XDG_CACHE_HOME', home / '.cache')) / 'wallpaper-thumbs')
     parser.add_argument('--progress', action='store_true', help='thumbnails: one JSON line per thumbnail made')
-    parser.add_argument('--verify', action='store_true', help='rehash every source; record a verified absence observation')
     parser.add_argument('--json', action='store_true')
-    parser.add_argument('--no-auto', action='store_true')
-    parser.add_argument('--lock-fd', type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if (args.action in ('preview', 'apply')) != (args.path is not None):
         parser.error('preview and apply take one wallpaper path; other actions take none')
-    for name in ('root', 'cache_root', 'state_dir', 'theme_state', 'thumbnails'):
+    for name in ('root', 'theme_state', 'thumbnails'):
         setattr(args, name, Path(os.path.abspath(getattr(args, name))))
     try:
-        for writable in (args.state_dir, args.theme_state):
-            if writable.is_relative_to(args.root) or writable.is_relative_to(args.cache_root):
-                raise Incomplete('Metadata and lock directories must be outside the library and native cache')
         if args.thumbnails.is_relative_to(args.root):
             raise Incomplete('The thumbnail cache must be outside the library')
         if args.action == 'random':
             return select(args)
         if args.action == 'apply':
-            return apply(args)
+            return request(Path(os.path.abspath(args.path)))
         if args.action == 'list':
             result = listing(args)
         elif args.action == 'thumbnails':
             result = thumbnails(args)
-        elif args.action == 'preview':
-            result = preview(args)
-        elif args.action == 'status':
-            data, warning = load_state(args.state_dir / 'state.json', args.root, args.cache_root)
-            result = {'summary': data['summary'] if data else {}, 'last_state_change': data['updated_at'] if data else None, 'warning': warning}
         else:
-            signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(Incomplete('Reconciliation exceeded 120 seconds')))
-            signal.alarm(120)
-            result = reconcile(args)
+            result = preview(args)
         if args.json or args.action == 'preview':
             print(json.dumps(result, sort_keys=True))
         elif args.action == 'thumbnails':
             if result['failed']:
                 print(f'Skipped {len(result["failed"])} wallpapers: {result["failed"][0]}', file=sys.stderr)
             print(f'Thumbnails: {result["made"]} made, {result["removed"]} removed, {result["wallpapers"]} wallpapers.')
-        elif args.action == 'reconcile':
-            print(f'{time.strftime("%Y-%m-%d %H:%M:%S")} Reconciliation complete: {result["files"]} files, '
-                  f'{result["distinct_contents"]} contents, {result["cache_groups"]} cache groups; '
-                  f'hashed {result["hashed_files"]} files; {result["elapsed_ms"]:.1f} ms; deleted 0 bytes.')
-            if result['warning']:
-                print(result['warning'], file=sys.stderr)
-            for category, counts in sorted(result['summary'].items()):
-                print(f'  {category}: {counts["groups"]} groups, {counts["bytes"]} bytes')
         else:
             print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except (OSError, ValueError, Incomplete, subprocess.SubprocessError) as error:
-        deferred = isinstance(error, BlockingIOError)
-        message = 'Reconciliation deferred: operation already active' if deferred else str(error)
-        print(message, file=sys.stderr)
+        print(error, file=sys.stderr)
         if args.json:
-            print(json.dumps({'complete': False, 'metadata_written': False, 'status': 'deferred' if deferred else 'incomplete', 'error': message}))
-        return 75 if deferred else 1
+            print(json.dumps({'complete': False, 'error': str(error)}))
+        return 1
 
 
 if __name__ == '__main__':

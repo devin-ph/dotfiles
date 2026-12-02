@@ -8,15 +8,17 @@ FocusScope {
     property alias text: input.text
     property string placeholder: "Search"
     property string chip: ""
+    // Left and Right always go to `navigated` (a grid moves sideways), not only at the text's ends.
+    property bool sideways: false
     signal navigated(var event)
-    implicitHeight: Theme.controlHeight + 6
+    implicitHeight: Theme.controlHeight + 10
     function focusInput(): void { input.forceActiveFocus(); }
     Rectangle {
         anchors.fill: parent
-        radius: Theme.controlRadius
-        color: Theme.palette.cardRaised
+        radius: Theme.cardRadius
+        color: Theme.palette.card
         border.width: 1
-        border.color: input.activeFocus ? Theme.palette.focus : Theme.palette.edge
+        border.color: input.activeFocus ? Theme.fade(Theme.palette.focus, .55) : "transparent"
     }
     SymbolIcon {
         id: glyph
@@ -30,10 +32,10 @@ FocusScope {
         anchors.left: glyph.right; anchors.leftMargin: Theme.gap
         anchors.verticalCenter: parent.verticalCenter
         width: visible ? chipLabel.implicitWidth + Theme.gap * 2 : 0
-        height: chipLabel.implicitHeight + 6
-        radius: height / 2
+        height: 24
+        radius: Theme.markRadius
         color: Theme.fade(Theme.palette.primary, Theme.selectedAlpha)
-        UiText { id: chipLabel; anchors.centerIn: parent; text: root.chip; role: "label"; color: Theme.palette.text }
+        UiText { id: chipLabel; anchors.centerIn: parent; text: root.chip; role: "body"; strong: true; color: Theme.palette.highlight }
     }
     TextInput {
         id: input
@@ -50,8 +52,8 @@ FocusScope {
         Keys.onPressed: event => {
             const keys = [Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown, Qt.Key_Return, Qt.Key_Enter,
                           Qt.Key_Escape, Qt.Key_Tab, Qt.Key_Backtab];
-            const sideways = (event.key === Qt.Key_Left && input.cursorPosition === 0)
-                || (event.key === Qt.Key_Right && input.cursorPosition === input.length);
+            const sideways = (event.key === Qt.Key_Left && (root.sideways || input.cursorPosition === 0))
+                || (event.key === Qt.Key_Right && (root.sideways || input.cursorPosition === input.length));
             const leaving = event.key === Qt.Key_Backspace && input.length === 0;
             const removing = event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier);
             if (keys.includes(event.key) || sideways || leaving || removing) { root.navigated(event); event.accepted = true; }

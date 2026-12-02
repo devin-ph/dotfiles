@@ -14,7 +14,7 @@ NAMES=(
   caret-down warning headphones headset keyboard mouse device-mobile desktop
   moon cpu monitor memory hard-drives leaf scales gauge shuffle repeat repeat-once
   selection app-window paint-brush crop eyedropper arrow-counter-clockwise copy floppy-disk text-t push-pin palette camera drop-half circle arrows-out-simple
-  trash calculator globe clipboard-text image video-camera stop
+  trash globe clipboard-text image video-camera stop
 )
 for weight in regular bold fill; do
   mkdir -p "$DEST/$weight"

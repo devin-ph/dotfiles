@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ui-host-toggle launcher [MODE] | picker | keyguide | power - open or close one of the UI host's
-# keyboard surfaces (the key binds in hypr/keybinds.lua): the launcher (in MODE: apps, commands,
-# emoji or clipboard; apps by default), the wallpaper picker, the Key guide or the power overlay.
+# keyboard surfaces (the key binds in hypr/keybinds.lua): the launcher (in MODE: apps,
+# clipboard or emoji; apps by default), the wallpaper picker, the Key guide or the power overlay.
 # Exits 0 once the UI host has toggled it.
 #
 # If the target does not answer, ui-host-call starts the UI host and retries for up to 3 s, at
@@ -9,11 +9,11 @@
 # key press. If it still does not answer, it says so in a notification.
 set -uo pipefail
 
-usage() { echo "usage: ui-host-toggle launcher [apps|commands|emoji|clipboard] | picker | keyguide | power" >&2; exit 2; }
+usage() { echo "usage: ui-host-toggle launcher [apps|clipboard|emoji] | picker | keyguide | power" >&2; exit 2; }
 case "${1:-}" in
     launcher)
         (($# <= 2)) || usage
-        case "${2:-apps}" in apps|commands|emoji|clipboard) ;; *) usage ;; esac
+        case "${2:-apps}" in apps|clipboard|emoji) ;; *) usage ;; esac
         call=(launcher toggleMode "${2:-apps}") ;;
     picker|keyguide|power) (($# == 1)) || usage; call=("$1" toggle) ;;
     *) usage ;;

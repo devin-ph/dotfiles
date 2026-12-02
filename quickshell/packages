@@ -11,8 +11,8 @@ grim                # capture
 wf-recorder         # recordings (scripts/record.py)
 ffmpeg              # a recording's length and the still in its toast
 wl-clipboard
+wtype               # the launcher types a picked emoji into the window that had the keyboard
 cliphist            # the launcher's clipboard history (watchers in hypr/autostart.lua)
-libqalculate        # qalc: the launcher's calculator
 unicode-emoji       # the launcher's emoji (emoji-test.txt)
 imagemagick
 tesseract           # the annotator's text recognition

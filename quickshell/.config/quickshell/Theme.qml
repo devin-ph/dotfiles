@@ -31,6 +31,8 @@ Singleton {
     readonly property int controlRadius: 7
     // Cards, tiles and the segmented control.
     readonly property int cardRadius: controlRadius + 3
+    // Small marks inside a row: key caps, thumbnails.
+    readonly property int markRadius: controlRadius - 2
     // Hyprland's window rounding (hypr/appearance.lua).
     readonly property int windowRadius: 10
     readonly property int controlHeight: 34
@@ -40,6 +42,8 @@ Singleton {
     readonly property int motionFast: 110
     readonly property int motionPopup: 180
     readonly property int motionIsland: 220
+    // A selection's glow (the launcher), coming up and dying away slowly on purpose.
+    readonly property int motionGlow: 420
     readonly property int hintDelay: 420
     // Springs (Spring.qml): stiffness k and damping c on a unit mass. One, `move`, for everything
     // that travels or resizes (pages, the glass's height, islands, highlights, pills, switches,

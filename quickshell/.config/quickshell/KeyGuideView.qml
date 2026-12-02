@@ -122,7 +122,7 @@ Item {
         id: cap
         required property string modelData
         width: Math.max(height, label.implicitWidth + 12); height: 22
-        radius: 5
+        radius: Theme.markRadius
         color: Theme.palette.cardRaised
         border.width: 1
         border.color: Theme.palette.edge

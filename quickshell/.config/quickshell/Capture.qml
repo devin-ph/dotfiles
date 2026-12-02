@@ -174,10 +174,9 @@ Singleton {
         property string audio: "none"
         onTriggered: Recorder.start(area, output, audio)
     }
-    // Shift+Print and the launcher's command: stop the recording that runs, or choose one.
-    function toggleRecording(ms: int): void {
+    // Shift+Print: stop the recording that runs, or choose one.
+    function toggleRecording(): void {
         if (Recorder.recording) Recorder.stop();
-        else if (ms > 0) openAfter(ms, "record");
         else open("record");
     }
     // Copy at once, then the toast with the file's own size (a window's buffer can differ from
@@ -209,7 +208,7 @@ Singleton {
         target: "capture"
         function open(): void { root.open("capture"); }
         function openAfter(ms: int): void { root.openAfter(ms, "capture"); }
-        function record(): void { root.toggleRecording(0); }
+        function record(): void { root.toggleRecording(); }
         function cancel(): void { root.cancel(); }
         // While the overlay is open: take a region (screen-local logical pixels) or the screen.
         function region(x: real, y: real, w: real, h: real): void { root.takeRegion(x, y, w, h); }

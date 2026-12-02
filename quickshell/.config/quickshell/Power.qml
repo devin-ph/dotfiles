@@ -7,9 +7,9 @@ import Quickshell.Hyprland
 // The power overlay's model: which screen shows it and the session actions it runs.
 // PowerView draws it in PowerWindow (layer q0-power). Lock and sleep run on a click; log out, reboot
 // and power off run once their tile has been held (PowerTile). The overlay opens from the bar's
-// power control and with Super+Escape (`ui-host-toggle power`); the launcher's log out, reboot and
-// power off commands open it at that switch (`at`). Super+Tab locks through `ui-host-lock`. The
-// `power` IPC target: toggle, openAt(kind), lock, close, inspect.
+// power control and with Super+Escape (`ui-host-toggle power`); `openAt(kind)` opens it at that
+// switch (`at`). Super+Tab locks through `ui-host-lock`. The `power` IPC target: toggle,
+// openAt(kind), lock, close, inspect.
 Singleton {
     id: root
     property bool visible: false
@@ -34,8 +34,8 @@ Singleton {
         if (next !== at) at = next; else if (visible) atChanged();
         visible = true;
     }
-    // Lock or sleep from anywhere (the overlay, the launcher, Super+Tab): the overlay's layer, or
-    // the caller's, leaves the screen first.
+    // Lock or sleep from the overlay or Super+Tab: the overlay's layer, or the caller's, leaves
+    // the screen first.
     function lock(): void { leave("lock"); }
     function sleep(): void { leave("sleep"); }
     function leave(kind: string): void {

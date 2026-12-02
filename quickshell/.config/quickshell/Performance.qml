@@ -11,7 +11,7 @@ import Quickshell.Services.UPower
 Singleton {
     id: root
     property bool available: false
-    // The profiles in the order the control centre and the launcher list them.
+    // The profiles in the order the control centre lists them.
     readonly property var profiles: [
         {key: "power-saver", label: "Power saver", symbol: "local/leaf"}, {key: "balanced", label: "Balanced", symbol: "local/scales"},
         {key: "performance", label: "Performance", symbol: "local/gauge"}]

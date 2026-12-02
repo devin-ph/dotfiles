@@ -8,7 +8,7 @@ import Quickshell.Io
 // of the UI host, runs wf-recorder into ~/Videos/Recordings and sends the toast when it stops.
 // It writes its state to $XDG_RUNTIME_DIR/q0-capture/recording.json, which this reads at start
 // and every second while a recording starts or runs: the bar shows the elapsed time and stops it,
-// as do Shift+Print and the launcher's command. A window is recorded as the area it covers when
+// as does Shift+Print. A window is recorded as the area it covers when
 // the recording starts: wf-recorder records outputs, not windows.
 Singleton {
     id: root

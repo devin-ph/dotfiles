@@ -135,16 +135,20 @@ The glass card, centred on the screen, where you type to find something and open
 _Avoid_: Palette (that word means the colours), command palette, menu, runner, Rofi
 
 **Mode**:
-One kind of thing the launcher lists: apps (the default), commands, emoji or the clipboard history. Only the launcher has modes.
+One kind of thing the launcher lists: apps (the default), the clipboard history or emoji. Each opens with its own key, and the search box names the one in use. Only the launcher has modes.
 _Avoid_: Tab, view, plugin
 
-**Command**:
-An action the launcher runs by name, listed in its commands mode: lock, a performance profile, do not disturb, a random wallpaper. A command that ends the session opens the power overlay at its switch instead of acting.
-_Avoid_: Action, shortcut, power menu entry
-
 **Clipboard history**:
-The texts and images copied lately, newest first, kept on disk up to 200 entries. An entry its source marks sensitive (a password) never enters it.
+The texts and images copied lately, newest first after its pinned entries, kept on disk up to 200 entries. An entry its source marks sensitive (a password) never enters it.
 _Avoid_: Clipboard manager, clips, pasteboard
+
+**Pinned entry**:
+A clipboard history entry kept on purpose: listed first, and kept when the history would drop it (past 200 entries, or a wipe). Its pin button in the launcher pins and unpins it.
+_Avoid_: Pin (that is a capture), favourite, starred clip
+
+**Skin tone**:
+One of the five variants of an emoji that comes in skin tones, light to dark. The launcher lists the emoji once; the pointer on it, or Enter, spreads the variants out to choose from.
+_Avoid_: Tone (that is a module's colour), skin colour, modifier
 
 **Key guide**:
 The glass card, centred like the launcher, that lists every key bind in groups, with a field to filter them. It is neither a sheet nor an overlay.
@@ -169,7 +173,7 @@ The surface a capture opens in when its toast is clicked: a brush, crop and undo
 _Avoid_: Editor, Satty, markup tool
 
 **Pin**:
-A capture floating above every window until closed. A double-click opens it in the annotator.
+A capture floating above every window until closed. A double-click opens it in the annotator. Not a pinned clipboard entry (**Pinned entry**).
 _Avoid_: Sticky, float, overlay image
 
 **Saved capture**:

@@ -50,11 +50,11 @@ Singleton {
     }
 
     // Charge limit: off by default, so the battery charges to 100%; on, it stops at
-    // `chargeLimit`. The Battery panel's switch and the launcher's command set it, and the choice
+    // `chargeLimit`. The Battery panel's switch sets it, and the choice
     // is saved (statePath charge.json) and applied each time the UI host starts, because the
     // firmware forgets the limit at every boot; the system config's udev rule only lets the wheel
     // group write it. Without a writable limit (another machine, or no system config) the switch
-    // and the command stay hidden.
+    // stays hidden.
     readonly property int chargeLimit: 80
     property string limitPath: ""
     property int limit: 0

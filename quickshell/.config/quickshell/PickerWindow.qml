@@ -105,7 +105,9 @@ PanelWindow {
         }
         // Two layers (BackdropLayer): the one loading the next wallpaper stays below until it is
         // ready, then comes in over the other. Hidden or still fading in, the backdrop changes
-        // without the fade.
+        // without the fade. The layer below is reloaded only once the one fading in covers the
+        // screen, else the windows under the picker showed through both: a wallpaper chosen
+        // mid-fade waits for the fade's end.
         Item {
             id: backdrop
             anchors.fill: parent
@@ -114,13 +116,14 @@ PanelWindow {
             property Item front: null
             onPathChanged: show()
             function show(): void {
+                if (fade.running) return;
                 const back = front === a ? b : a;
                 if (front && front.path === path) { back.path = ""; return; }
                 back.path = path;
                 if (back.ready) raise(back);
             }
             function raise(layer: Item): void {
-                if (!path.length || layer.path !== path) return;
+                if (!path.length || layer.path !== path || layer === front) return;
                 (layer === a ? b : a).z = 0;
                 layer.z = 1;
                 front = layer;
@@ -146,7 +149,7 @@ PanelWindow {
                 animated: Picker.shown
                 onReadyChanged: if (ready) backdrop.raise(b)
             }
-            NumberAnimation { id: fade; property: "opacity"; to: 1; duration: Theme.motionGlow; easing.type: Easing.InOutSine }
+            NumberAnimation { id: fade; property: "opacity"; to: 1; duration: Theme.motionGlow; easing.type: Easing.InOutSine; onFinished: backdrop.show() }
         }
         MouseArea {
             anchors.fill: parent

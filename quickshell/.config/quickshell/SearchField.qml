@@ -2,7 +2,8 @@ import QtQuick
 
 // A search box on the shared glass (launcher, wallpaper picker, Key guide). It keeps keyboard
 // focus; keys it does not use itself (arrows, Return, Escape, Page Up/Down, Backspace in an empty
-// box, Shift+Delete, and Delete too with `plainDelete`) go to `navigated`. A `chip` names what is being searched (a launcher mode).
+// box, Shift+Delete, and Delete too with `plainDelete`) go to `navigated`. A `chip` names what
+// is being searched (a launcher mode).
 FocusScope {
     id: root
     property alias text: input.text

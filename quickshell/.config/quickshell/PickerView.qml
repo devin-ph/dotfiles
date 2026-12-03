@@ -1,221 +1,190 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import "Palette.js" as Palette
+import QtQuick.Effects
 
-// The wallpaper picker's content (Picker): a search box, the thumbnail grid and, beside it, the
-// selected wallpaper with the bar and the swatches its palette would produce. The pointer or the arrow keys select a
-// wallpaper (its preview follows); a click or Return applies it; Escape closes. The picker
-// stays open after a pick, so the desktop's change can be watched and another one tried.
+// The wallpaper picker's filmstrip (Picker), on glass along the bottom of the screen: the search
+// box, the selected wallpaper's name and colours, and the strip of thumbnails, newest first. The
+// strip keeps the selection in its middle, sliding on the move spring. The arrow keys and the
+// wheel move the selection one wallpaper at a time (Page Up/Down eight); a click selects, a click
+// on the selection applies it and leaves the picker open to try another, Return applies it and
+// closes, Delete moves it to the Trash (the desktop's own after a dialog, PickerWindow), Escape
+// closes. The selected wallpaper is outlined; the desktop's carries a dot.
 Item {
     id: root
-    readonly property int columns: Math.max(3, Math.floor(grid.width / 210))
-    readonly property real cellWidth: Math.floor(grid.width / columns)
-    readonly property real cellHeight: Math.round((cellWidth - Theme.gap) * 9 / 16) + Theme.gap
-    readonly property var selectedItem: Picker.selected >= 0 ? Picker.shown[Picker.selected] || null : null
-    readonly property var preview: selectedItem ? Picker.previewOf(selectedItem.path, Picker.previewRevision) : null
-    readonly property var previewed: preview && preview.state === "ready" ? Palette.presentation(preview.colors) : null
-    implicitWidth: 1180
-    implicitHeight: 740
+    readonly property int tileWidth: 176
+    readonly property int tileHeight: 99
+    readonly property int step: tileWidth + Theme.gap
+    // Room around a tile for the selection's outline (2 px, 2 px off the tile).
+    readonly property int ring: 4
+    readonly property var selectedItem: Picker.selected >= 0 ? Picker.results[Picker.selected] : null
+    implicitHeight: Theme.headerGap * 2 + search.height + Theme.gap + strip.height
     function fileUrl(path: string): string { return "file://" + path.split("/").map(encodeURIComponent).join("/"); }
     function focusSearch(): void { search.focusInput(); }
-    // Keep the selection in view (it moves with the keys, a new filter or a new listing).
-    function reveal(): void { if (Picker.selected >= 0) grid.positionViewAtIndex(Picker.selected, GridView.Contain); }
+    // The selection in the strip's middle: on the move spring when it moves, at once when the
+    // strip was rebuilt (a filter, a new listing, opening).
+    property bool rebuilt: true
+    function centre(): void {
+        if (Picker.selected < 0 || film.width <= 0) return;
+        const to = Picker.selected * step + tileWidth / 2 - film.width / 2;
+        if (rebuilt || !Picker.shown) {
+            rebuilt = false;
+            slide.jump(to);
+            film.contentX = to;
+        } else {
+            if (!slide.running) slide.jump(film.contentX);
+            slide.to(to, Theme.springs.move);
+        }
+    }
+    function recentre(): void { rebuilt = true; Qt.callLater(centre); }
     Connections {
         target: Picker
-        function onSelectedChanged(): void { Qt.callLater(root.reveal); }
-        function onShownChanged(): void { Qt.callLater(root.reveal); }
+        function onResultsChanged(): void { root.recentre(); }
+        function onSelectedChanged(): void { Qt.callLater(root.centre); }
     }
     GlassSurface { anchors.fill: parent; material: "sheet" }
     SearchField {
         id: search
-        anchors { left: parent.left; top: parent.top; margins: Theme.inset }
-        width: grid.width
+        anchors { left: parent.left; top: parent.top; margins: Theme.headerGap }
+        width: 280; height: Theme.controlHeight + 2
         focus: true
-        placeholder: "Search wallpapers"
+        sideways: true
+        plainDelete: true
+        placeholder: "Search"
         text: Picker.query
         onTextChanged: Picker.query = text
         onNavigated: event => {
-            const page = root.columns * Math.max(1, Math.floor(grid.height / root.cellHeight));
-            const at = Picker.selected;
             if (event.key === Qt.Key_Escape) Picker.close();
-            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { if (root.selectedItem) Picker.pick(root.selectedItem.path); }
-            else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) Picker.select(at - 1);
-            else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) Picker.select(at + 1);
-            else if (event.key === Qt.Key_Up) Picker.select(at - root.columns);
-            else if (event.key === Qt.Key_Down) Picker.select(at + root.columns);
-            else if (event.key === Qt.Key_PageUp) Picker.select(at - page);
-            else if (event.key === Qt.Key_PageDown) Picker.select(at + page);
+            else if (event.key === Qt.Key_Delete) { if (root.selectedItem && !event.isAutoRepeat) Picker.trash(root.selectedItem.path); }
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { if (root.selectedItem) Picker.pick(root.selectedItem.path); Picker.close(); }
+            else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) Picker.move(-1);
+            else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) Picker.move(1);
+            else if (event.key === Qt.Key_PageUp) Picker.move(-8);
+            else if (event.key === Qt.Key_PageDown) Picker.move(8);
         }
     }
-    GridView {
-        id: grid
-        anchors { left: parent.left; top: search.bottom; bottom: footer.top
-                  leftMargin: Theme.inset; topMargin: Theme.headerGap; bottomMargin: Theme.gap }
-        width: parent.width - side.width - Theme.inset * 3
-        clip: true
-        model: Picker.shown
-        cellWidth: root.cellWidth
-        cellHeight: root.cellHeight
-        cacheBuffer: Math.max(0, Math.round(root.cellHeight * 4))
-        boundsBehavior: Flickable.StopAtBounds
-        keyNavigationEnabled: false
-        delegate: Item {
-            id: cell
-            required property var modelData
-            required property int index
-            readonly property bool selected: index === Picker.selected
-            readonly property bool applied: modelData.path === Picker.current
-            width: root.cellWidth
-            height: root.cellHeight
-            Rectangle {
-                id: frame
-                anchors.fill: parent
-                anchors.margins: Theme.gap / 2
-                radius: Theme.controlRadius
-                color: Theme.fade(Theme.palette.text, .05)
-                clip: true
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    asynchronous: true
-                    cache: true
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize: Qt.size(320, 180)
-                    source: Picker.isReady(cell.modelData.path, Picker.readyRevision) ? root.fileUrl(cell.modelData.thumbnail) : ""
-                    opacity: status === Image.Ready ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.motionPopup } }
-                }
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    color: "transparent"
-                    border.width: cell.selected ? 2 : 1
-                    border.color: cell.selected ? Theme.roles.border_active : Theme.palette.edge
-                }
-                Rectangle {
-                    visible: cell.applied
-                    anchors { right: parent.right; top: parent.top; margins: 6 }
-                    width: badge.implicitWidth + 12; height: badge.implicitHeight + 4
-                    radius: height / 2
-                    color: Theme.roles.selection
-                    UiText { id: badge; anchors.centerIn: parent; text: "Current"; role: "caption"; color: Theme.roles.on_selection }
+    // The selected wallpaper: its name, then its colours as shares of one bar.
+    Row {
+        anchors { right: parent.right; rightMargin: Theme.headerGap; verticalCenter: search.verticalCenter }
+        spacing: Theme.headerGap
+        UiText {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, 380)
+            text: Picker.trashError.length ? Picker.trashError : root.selectedItem ? root.selectedItem.name : ""
+            color: Picker.trashError.length ? Theme.palette.critical : Theme.palette.text
+            role: "body"
+            elide: Text.ElideRight
+        }
+        Row {
+            id: swatches
+            readonly property var colours: Picker.coloursOf(root.selectedItem, Picker.revision)
+            readonly property real room: 150 - spacing * Math.max(0, colours.length - 1)
+            anchors.verticalCenter: parent.verticalCenter
+            visible: colours.length > 0
+            spacing: 2
+            Repeater {
+                model: swatches.colours
+                delegate: Rectangle {
+                    required property var modelData
+                    required property int index
+                    readonly property int radiusEnd: Theme.markRadius - 1
+                    width: swatches.room * modelData[1]; height: 10
+                    color: modelData[0]
+                    topLeftRadius: index === 0 ? radiusEnd : 0
+                    bottomLeftRadius: topLeftRadius
+                    topRightRadius: index === swatches.colours.length - 1 ? radiusEnd : 0
+                    bottomRightRadius: topRightRadius
                 }
             }
-            TapHandler { onTapped: { Picker.select(cell.index); Picker.pick(cell.modelData.path); } }
         }
-        // The pointer selects the wallpaper under it when it moves, not when the grid scrolls
-        // under a still pointer (that would fight the arrow keys).
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.NoButton
-            hoverEnabled: true
-            property point last: Qt.point(-1, -1)
-            onPositionChanged: mouse => {
-                const scene = mapToItem(null, mouse.x, mouse.y);
-                if (scene.x === last.x && scene.y === last.y) return;
-                last = scene;
-                const index = grid.indexAt(mouse.x + grid.contentX, mouse.y + grid.contentY);
-                if (index >= 0 && index !== Picker.selected) Picker.select(index);
+    }
+    // Every thumbnail is cut to the tile's rounded shape with this.
+    Rectangle { id: tileMask; width: root.tileWidth; height: root.tileHeight; radius: Theme.controlRadius; visible: false; layer.enabled: true }
+    Item {
+        id: strip
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                  leftMargin: Theme.headerGap; rightMargin: Theme.headerGap; bottomMargin: Theme.headerGap }
+        height: root.tileHeight + root.ring * 2 + 2
+        // A wheel notch (or a touchpad's worth of one) moves the selection one wallpaper.
+        WheelHandler {
+            property real sum: 0
+            target: null
+            onWheel: event => {
+                const delta = -(event.angleDelta.y || event.angleDelta.x);
+                if (Math.sign(delta) !== Math.sign(sum)) sum = 0;
+                sum += delta;
+                while (Math.abs(sum) >= 120) {
+                    const way = Math.sign(sum);
+                    Picker.move(way);
+                    sum -= way * 120;
+                }
             }
         }
         UiText {
             anchors.centerIn: parent
-            visible: grid.count === 0 && !Picker.loading
-            text: Picker.error || "No wallpapers match"
+            visible: film.count === 0 && !(Picker.loading && !Picker.items.length)
+            text: Picker.items.length ? "No wallpapers match" : Picker.error
             role: "supporting"
         }
-    }
-    Item {
-        id: footer
-        anchors { left: grid.left; right: grid.right; bottom: parent.bottom; bottomMargin: Theme.inset }
-        height: Theme.controlHeight - 8
-        UiText {
-            anchors.verticalCenter: parent.verticalCenter
-            role: "supporting"
-            text: [Picker.query.length ? Picker.shown.length + " of " + Picker.items.length : "",
-                   Picker.generating ? "Making thumbnails " + Picker.readyCount + "/" + Picker.items.length : ""]
-                .filter(t => t).join(" · ")
-        }
-        UiText {
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            role: "supporting"
-            text: Picker.applying.length ? "Applying " + Picker.applying.split("/").pop() + "…"
-                : ""
-        }
-    }
-    Column {
-        id: side
-        anchors { right: parent.right; top: parent.top; margins: Theme.inset }
-        width: 300
-        spacing: Theme.headerGap
-        Rectangle {
-            width: parent.width; height: Math.round(width * 9 / 16)
-            radius: Theme.controlRadius
-            color: Theme.fade(Theme.palette.text, .05)
+        ListView {
+            id: film
+            anchors.fill: parent
+            orientation: ListView.Horizontal
+            spacing: Theme.gap
+            // The first and the last wallpaper can sit in the middle too.
+            leftMargin: width / 2 - root.tileWidth / 2
+            rightMargin: leftMargin
             clip: true
-            Image {
-                anchors.fill: parent
-                asynchronous: true
-                fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(320, 180)
-                source: root.selectedItem && Picker.isReady(root.selectedItem.path, Picker.readyRevision)
-                    ? root.fileUrl(root.selectedItem.thumbnail) : ""
-            }
-            // The bar as this wallpaper's palette would draw it.
-            Rectangle {
-                visible: root.previewed !== null
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                height: 24; radius: Math.round(Theme.islandRadius * height / Theme.barHeight)
-                color: root.previewed ? root.previewed.bar : "transparent"
-                border.width: 1
-                border.color: root.previewed ? root.previewed.edge : "transparent"
-                Row {
-                    anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                    spacing: 6
-                    Repeater {
-                        model: 4
-                        delegate: Rectangle {
-                            required property int index
-                            width: index === 0 ? 14 : 6; height: 6; radius: 3
-                            color: !root.previewed ? "transparent" : index === 0 ? root.previewed.primary : root.previewed.muted
-                        }
+            interactive: false
+            cacheBuffer: root.step * 6
+            model: Picker.results
+            onWidthChanged: root.recentre()
+            Spring { id: slide; onValueChanged: if (running) film.contentX = value }
+            delegate: Item {
+                id: tile
+                required property var modelData
+                required property int index
+                readonly property bool selected: index === Picker.selected
+                readonly property bool desktop: modelData.path === Picker.current
+                width: root.tileWidth; height: film.height
+                Rectangle {
+                    id: frame
+                    anchors.centerIn: parent
+                    width: root.tileWidth; height: root.tileHeight
+                    radius: Theme.controlRadius
+                    color: Theme.fade(Theme.palette.text, .05)
+                    Image {
+                        anchors.fill: parent
+                        asynchronous: true
+                        fillMode: Image.PreserveAspectCrop
+                        sourceSize: Qt.size(root.tileWidth, root.tileHeight)
+                        source: Picker.isReady(tile.modelData, Picker.revision) ? root.fileUrl(tile.modelData.thumbnail) : ""
+                        opacity: status === Image.Ready ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionPopup } }
+                        layer.enabled: true
+                        layer.effect: MultiEffect { maskEnabled: true; maskSource: tileMask; maskThresholdMin: .5; maskSpreadAtMin: 1 }
+                    }
+                    // The wallpaper the desktop shows.
+                    Rectangle {
+                        visible: tile.desktop
+                        anchors { left: parent.left; bottom: parent.bottom; margins: 4 }
+                        width: 12; height: 12; radius: 6
+                        color: Qt.rgba(0, 0, 0, .45)
+                        Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: Theme.palette.primary }
                     }
                 }
-                UiText {
-                    anchors.centerIn: parent
-                    text: "12:00"; role: "caption"; numeric: true
-                    color: root.previewed ? root.previewed.text : "transparent"
+                Rectangle {
+                    visible: tile.selected
+                    anchors { fill: frame; margins: -root.ring }
+                    radius: Theme.controlRadius + root.ring
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.palette.text
                 }
-            }
-        }
-        UiText {
-            width: parent.width
-            text: root.selectedItem ? root.selectedItem.name : ""
-            role: "supporting"
-            elide: Text.ElideMiddle
-        }
-        UiText {
-            width: parent.width
-            visible: root.preview !== null && root.preview.state === "error"
-            role: "supporting"
-            text: visible ? "No preview: " + root.preview.error : ""
-            wrapMode: Text.Wrap
-        }
-        Grid {
-            columns: 5
-            spacing: Theme.gap
-            Repeater {
-                model: ["background", "surface", "surface_alt", "foreground", "foreground_muted",
-                        "accent", "accent_alt", "border_active", "selection", "on_selection",
-                        "success", "warning", "error", "info", "shadow"]
-                delegate: Rectangle {
-                    required property string modelData
-                    width: Math.floor((side.width - Theme.gap * 4) / 5); height: 44
-                    radius: Theme.controlRadius
-                    color: root.preview && root.preview.state === "ready" ? root.preview.colors.roles[modelData]
-                        : Theme.fade(Theme.palette.text, .05)
-                    border.width: 1
-                    border.color: Theme.palette.edge
+                TapHandler {
+                    onTapped: {
+                        if (tile.selected) Picker.pick(tile.modelData.path);
+                        else Picker.select(tile.index);
+                    }
                 }
             }
         }

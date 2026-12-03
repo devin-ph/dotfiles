@@ -2,42 +2,58 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "Fuzzy.js" as Fuzzy
 import "Palette.js" as Palette
 
-// The wallpaper picker's model (ADR-0005). Every wallpaper of the
-// library (`wallpaper-library list --json`) with its thumbnail. Missing thumbnails are made in
-// the background (`wallpaper-library thumbnails --progress`) and appear as they land, so the
-// grid never waits for them. The wallpaper under the pointer (or the keyboard selection) gets a
-// palette preview from the updater's preview mode (`wallpaper-library preview`, no update
-// lock), one at a time and remembered while the picker runs. Picking runs a normal theme
-// request (`wallpaper-library apply`); a pick made while one is running waits for it, and only
-// the newest waiting pick runs next, so picking quickly ends on the last pick.
-// PickerView draws it in PickerWindow (layer q0-picker). The `picker` IPC target: toggle,
-// open, close, hover(path), pick(path), search(query), inspect.
+// The wallpaper picker's model (ADR-0005): every wallpaper of the library, newest first, with its
+// thumbnail and colours (`wallpaper-library list --json`). The list is kept between openings:
+// opening shows it at once and asks the library what changed, which reads only the folder's
+// entries (a new or changed file is checked once, a removed one dropped). What a wallpaper still
+// lacks is made in the background (`wallpaper-library thumbnails --progress`) and appears as it
+// lands. The selected wallpaper fills the screen behind the filmstrip once the selection has
+// rested on it briefly (`backdrop`), and the bar is drawn over it in the palette it would give the
+// theme: the updater's preview of it (`wallpaper-library preview`, no update lock), made one at a
+// time for the backdrop and kept while the UI host runs; the desktop's own wallpaper needs none.
+// Picking runs a normal theme request (`wallpaper-library apply`); a pick made while one is running
+// waits for it, and only the newest waiting pick runs next, so picking quickly ends on the last
+// pick. Trashing moves a wallpaper to the Trash (`wallpaper-library trash`), one at a time; the
+// desktop's own wallpaper only when asked twice (`confirming`, a dialog in PickerWindow), and the
+// next wallpaper is then applied in its place.
+// PickerView draws it in PickerWindow (layer q0-picker). The `picker` IPC target: toggle, open,
+// close, select(path), pick(path), trash(path), search(query), inspect.
 Singleton {
     id: root
     readonly property string library: Quickshell.env("Q0_WALLPAPER_LIBRARY")
         || Quickshell.env("HOME") + "/.local/bin/wallpaper-library"
     property bool visible: false
-    property var items: []          // [{name, path, thumbnail}]
+    // The exit is playing: the window gives up the keyboard at once and unmaps when it ends.
+    property bool closing: false
+    readonly property bool shown: visible && !closing
+    property var items: []           // [{name, path, thumbnail}], newest first
+    property string listed: ""        // the listing's paths and thumbnails, to tell a change
     property string query: ""
-    readonly property var shown: filter(items, query)
-    property string current: ""      // the wallpaper the desktop shows (from the library listing)
+    readonly property var results: filter(items, query)
+    // The wallpaper the desktop shows (theme state), kept current by watching its file.
+    property string current: ""
     property string error: ""
     property bool loading: false
-    // Thumbnails: path -> true once its file exists. readyRevision changes on every update.
+    // Per wallpaper as it lands, keyed by its thumbnail's path (which carries the file's path, size
+    // and modification time): true once the thumbnail exists; its colours, [[hex, share]].
     property var ready: ({})
-    property int readyRevision: 0
-    property int readyCount: 0
+    property var colours: ({})
+    property int revision: 0
     property bool generating: false
-    // Palette previews: path -> {state: "loading"|"ready"|"error", palette, error}.
-    property var previews: ({})
-    property int previewRevision: 0
-    property string hovered: ""
-    // The grid's selection (pointer or keys), an index into `shown`; its preview follows.
-    property int selected: -1
-    property string previewing: ""
+    // The selection, by path so it survives a new listing; its index in `results`.
+    property string selectedPath: ""
+    readonly property int selected: results.findIndex(item => item.path === selectedPath)
+    // The wallpaper that fills the screen behind the filmstrip: the desktop's while closed, so
+    // opening starts from what the desktop shows.
+    property string backdrop: ""
+    onCurrentChanged: if (!visible) backdrop = current
+    onBackdropChanged: nextPreview()
+    // Palette previews, keyed by thumbnail path like the rest: {colors} (Palette.colors) or {error}.
+    property var palettes: ({})
+    property int paletteRevision: 0
+    property string previewing: ""    // the thumbnail path of the preview being made
     // Theme requests: the running one and the newest pick waiting for it.
     property string applying: ""
     property string pending: ""
@@ -46,32 +62,94 @@ Singleton {
     property int lastExit: 0
     property int picks: 0
     property int requests: 0
+    // Trashing: the desktop's wallpaper waiting for its second ask, the one being moved, those
+    // waiting for it, and why the last one failed (until the selection moves).
+    property string confirming: ""
+    property string trashing: ""
+    property var trashQueue: []
+    property string trashError: ""
+    property int trashed: 0
+    property bool relist: false       // a listing started before a trash: list again after it
 
+    // Every word typed is in the name; the order stays newest first.
     function filter(list: var, text: string): var {
-        const q = text.trim();
-        if (!q.length) return list;
-        return list.map(item => ({item: item, score: Fuzzy.score(q, item.name)}))
-            .filter(entry => entry.score >= 0)
-            .sort((a, b) => b.score - a.score)
-            .map(entry => entry.item);
+        const words = text.toLowerCase().split(/\s+/).filter(word => word.length);
+        if (!words.length) return list;
+        return list.filter(item => {
+            const name = item.name.toLowerCase();
+            return words.every(word => name.includes(word));
+        });
     }
-    function indexOf(path: string): int { return shown.findIndex(item => item.path === path); }
+    // A selection the results lost goes to the first; the first listing selects the desktop's
+    // wallpaper.
+    onResultsChanged: {
+        if (results.some(item => item.path === selectedPath)) return;
+        const at = selectedPath.length ? -1 : results.findIndex(item => item.path === current);
+        selectedPath = results.length ? results[Math.max(0, at)].path : "";
+    }
     function select(index: int): void {
-        if (!shown.length) { selected = -1; return; }
-        selected = Math.max(0, Math.min(shown.length - 1, index));
-        hover(shown[selected].path);
+        if (results.length) selectedPath = results[Math.max(0, Math.min(results.length - 1, index))].path;
     }
-    onQueryChanged: select(0)
-    function isReady(path: string, revision: int): bool { return revision >= 0 && ready[path] === true; }
-    function previewOf(path: string, revision: int): var { return revision >= 0 && previews[path] || null; }
+    function move(step: int): void { select(selected + step); }
+    onSelectedPathChanged: {
+        confirming = "";
+        trashError = "";
+        if (selectedPath.length) dwell.restart();
+    }
+    onQueryChanged: confirming = ""
+    function isReady(item: var, revision: int): bool { return revision >= 0 && !!item && ready[item.thumbnail] === true; }
+    function coloursOf(item: var, revision: int): var { return revision >= 0 && !!item && colours[item.thumbnail] || []; }
+    // A wallpaper's thumbnail as a file URL, once it exists (the backdrop's stand-in).
+    function standIn(path: string, revision: int): string {
+        const item = path.length ? items.find(entry => entry.path === path) : null;
+        return isReady(item, revision) ? "file://" + item.thumbnail.split("/").map(encodeURIComponent).join("/") : "";
+    }
+    // The palette a wallpaper would give the theme (Palette.colors), null until its preview lands.
+    function paletteOf(path: string, revision: int): var {
+        const item = revision >= 0 && path.length ? items.find(entry => entry.path === path) : null;
+        const preview = item ? palettes[item.thumbnail] : null;
+        if (preview && preview.colors) return preview.colors;
+        return path.length && path === current && Theme.loaded ? Theme.to : null;
+    }
+    function nextPreview(): void {
+        if (previewProcess.running || !visible || backdrop === current) return;
+        const item = items.find(entry => entry.path === backdrop);
+        if (!item || palettes[item.thumbnail]) return;
+        previewing = item.thumbnail;
+        // --json: a failure still prints JSON, with the library's reason in `error`.
+        previewProcess.command = [library, "preview", item.path, "--json"];
+        previewProcess.running = true;
+    }
+    function previewed(text: string, code: int): void {
+        let value;
+        try {
+            const data = JSON.parse(text);
+            if (code !== 0 || !data.palette) throw new Error(data.error || "preview failed");
+            value = {colors: Palette.colors(Palette.read(JSON.stringify(data.palette)))};
+        } catch (e) {
+            value = {error: String(e.message || e)};
+        }
+        palettes[previewing] = value;
+        previewing = "";
+        paletteRevision++;
+        nextPreview();
+    }
 
     function open(): void {
         query = "";
+        closing = false;
         visible = true;
+        selectedPath = items.some(item => item.path === current) ? current : items.length ? items[0].path : "";
+        // The desktop's wallpaper first, so opening changes nothing until the selection moves (the
+        // selection's, once the desktop's has gone to the Trash).
+        backdrop = selectedPath || current;
+        dwell.stop();
         refresh();
     }
-    function close(): void { visible = false; }
-    function toggle(): void { if (visible) close(); else open(); }
+    function close(): void { if (visible) { closing = true; confirming = ""; } }
+    // Unmapped first, so the end of `closing` reads as an exit that finished, not a reopening.
+    function closed(): void { if (closing) { visible = false; closing = false; backdrop = current; } }
+    function toggle(): void { if (shown) close(); else open(); }
     function refresh(): void {
         if (!listProcess.running) { loading = true; listProcess.running = true; }
     }
@@ -81,83 +159,42 @@ Singleton {
         try { data = JSON.parse(text); }
         catch (e) { error = "The wallpaper library did not answer"; return; }
         if (data.complete === false) { error = data.error || "The wallpaper library failed"; return; }
-        const nextReady = {};
-        let count = 0;
-        const list = (data.items || []).map(item => {
-            if (item.ready || ready[item.path]) { nextReady[item.path] = true; count++; }
-            return {name: item.name, path: item.path, thumbnail: item.thumbnail};
-        });
+        const list = data.items || [];
+        const nextReady = {}, nextColours = {};
+        let missing = false;
+        for (const item of list) {
+            const key = item.thumbnail;
+            if (item.ready || ready[key]) nextReady[key] = true;
+            if (item.colours || colours[key]) nextColours[key] = item.colours || colours[key];
+            missing = missing || !nextReady[key] || !nextColours[key];
+        }
         ready = nextReady;
-        readyCount = count;
-        readyRevision++;
-        items = list;
-        current = data.current || "";
+        colours = nextColours;
+        revision++;
+        // Only a list that changed is handed to the filmstrip, which rebuilds on a new model.
+        const signature = list.map(item => item.path + "\t" + item.thumbnail).join("\n");
+        if (signature !== listed) {
+            listed = signature;
+            items = list.map(item => ({name: item.name, path: item.path, thumbnail: item.thumbnail}));
+        }
         error = list.length ? "" : "No wallpapers in " + (data.root || "the library");
-        if (count < list.length && !thumbsProcess.running) { generating = true; thumbsProcess.running = true; }
-        // Start on the wallpaper the desktop shows, so the first preview is the current palette.
-        const at = indexOf(current);
-        select(at >= 0 ? at : 0);
+        if (missing && !thumbsProcess.running) { generating = true; thumbsProcess.running = true; }
+        if (relist) { relist = false; Qt.callLater(refresh); }
     }
-    function thumbnailMade(line: string): void {
+    function made(line: string): void {
         let data;
         try { data = JSON.parse(line); } catch (e) { return; }
         if (data.done) { generating = false; return; }
-        if (data.path && !ready[data.path]) {
-            ready[data.path] = true;
-            readyCount++;
-            readyRevision++;
-        }
-    }
-
-    // Previews: the hovered wallpaper, once it has stayed hovered briefly.
-    function hover(path: string): bool {
-        if (!items.some(item => item.path === path)) return false;
-        hovered = path;
-        // A failed preview is tried again when its wallpaper is hovered again.
-        if (previews[path] && previews[path].state === "error") {
-            const next = Object.assign({}, previews);
-            delete next[path];
-            previews = next;
-            previewRevision++;
-        }
-        const at = indexOf(path);
-        if (at >= 0) selected = at;
-        previewDelay.restart();
-        return true;
-    }
-    function nextPreview(): void {
-        if (previewProcess.running || !hovered.length || previews[hovered]) return;
-        previewing = hovered;
-        setPreview(previewing, {state: "loading"});
-        // --json: a failure still prints JSON, with the library's reason in `error`.
-        previewProcess.command = [library, "preview", previewing, "--json"];
-        previewProcess.running = true;
-    }
-    function setPreview(path: string, value: var): void {
-        const next = Object.assign({}, previews);
-        next[path] = value;
-        previews = next;
-        previewRevision++;
-    }
-    function previewDone(text: string, code: int): void {
-        const path = previewing;
-        previewing = "";
-        let value;
-        try {
-            const data = JSON.parse(text);
-            if (code !== 0 || !data.palette) throw new Error(data.error || "preview failed");
-            const palette = Palette.read(JSON.stringify(data.palette));
-            value = {state: "ready", palette: palette, colors: Palette.colors(palette)};
-        } catch (e) {
-            value = {state: "error", error: String(e.message || e)};
-        }
-        setPreview(path, value);
-        nextPreview();
+        if (!data.thumbnail) return;
+        ready[data.thumbnail] = true;
+        if (data.colours) colours[data.thumbnail] = data.colours;
+        revision++;
     }
 
     // Picks: one theme request at a time; the newest waiting pick runs next.
     function pick(path: string): bool {
         if (!items.some(item => item.path === path)) return false;
+        confirming = "";
         picks++;
         lastPick = path;
         if (applyProcess.running) pending = path;
@@ -178,20 +215,62 @@ Singleton {
         if (pending.length) startApply(pending);
     }
 
-    function hex(c: color): string { return String(c); }
-    function previewReport(path: string): var {
-        const p = previews[path];
-        if (!p) return null;
-        const report = {state: p.state, error: p.error || ""};
-        if (p.state === "ready") {
-            report.roles = {};
-            for (const name of Palette.ROLES) report.roles[name] = hex(p.colors.roles[name]);
-            report.glass = p.palette.glass;
+    // Trashing: the desktop's wallpaper asks first; the selection moves on to the next wallpaper,
+    // which also takes the desktop's place when its wallpaper went.
+    function trash(path: string): bool {
+        if (!items.some(item => item.path === path) || path === trashing || trashQueue.includes(path)) return false;
+        if (path === current && confirming !== path) { confirming = path; return true; }
+        confirming = "";
+        trashError = "";
+        trashQueue = trashQueue.concat([path]);
+        nextTrash();
+        return true;
+    }
+    function nextTrash(): void {
+        if (trashProcess.running || !trashQueue.length) return;
+        trashing = trashQueue[0];
+        trashQueue = trashQueue.slice(1);
+        trashProcess.command = [library, "trash", trashing, "--json"];
+        trashProcess.running = true;
+    }
+    function trashDone(text: string, code: int): void {
+        const path = trashing;
+        trashing = "";
+        let failure = "";
+        try {
+            const data = JSON.parse(text);
+            if (code !== 0 || !data.complete) failure = data.error || "It could not be moved to the Trash";
+        } catch (e) {
+            failure = "The wallpaper library did not answer";
         }
-        return report;
+        if (failure.length) {
+            trashError = failure;
+            trashQueue = [];
+        } else {
+            trashed++;
+            const list = results.some(item => item.path === path) ? results : items;
+            const at = list.findIndex(item => item.path === path);
+            const next = list[at + 1] || list[at - 1] || null;
+            if (selectedPath === path) selectedPath = next ? next.path : "";
+            items = items.filter(item => item.path !== path);
+            listed = items.map(item => item.path + "\t" + item.thumbnail).join("\n");
+            relist = relist || listProcess.running;
+            if (path === current && next) pick(next.path);
+        }
+        nextTrash();
     }
 
-    Timer { id: previewDelay; interval: 120; onTriggered: root.nextPreview() }
+    // The backdrop follows the selection once it rests, so the arrow keys can run through the
+    // strip without loading every wallpaper on the way.
+    Timer { id: dwell; interval: 120; onTriggered: if (root.shown) root.backdrop = root.selectedPath }
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/theme/current-wallpaper"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.current = text().trim()
+    }
     Process {
         id: listProcess
         command: [root.library, "list", "--json"]
@@ -202,7 +281,7 @@ Singleton {
     Process {
         id: thumbsProcess
         command: [root.library, "thumbnails", "--progress", "--json"]
-        stdout: SplitParser { onRead: line => root.thumbnailMade(line) }
+        stdout: SplitParser { onRead: line => root.made(line) }
         stderr: StdioCollector {}
         onExited: root.generating = false
     }
@@ -210,7 +289,13 @@ Singleton {
         id: previewProcess
         stdout: StdioCollector { id: previewOutput }
         stderr: StdioCollector {}
-        onExited: code => root.previewDone(previewOutput.text, code)
+        onExited: code => root.previewed(previewOutput.text, code)
+    }
+    Process {
+        id: trashProcess
+        stdout: StdioCollector { id: trashOutput }
+        stderr: StdioCollector {}
+        onExited: code => root.trashDone(trashOutput.text, code)
     }
     Process {
         id: applyProcess
@@ -224,23 +309,38 @@ Singleton {
         function toggle(): void { root.toggle(); }
         function open(): void { root.open(); }
         function close(): void { root.close(); }
-        // As if the pointer rested on that wallpaper: its palette preview follows.
-        function hover(path: string): bool { return root.hover(path); }
-        // As if that wallpaper was clicked: a theme request for it.
+        // As if that wallpaper was clicked once: selected, and filling the screen once it rests.
+        function select(path: string): bool {
+            const at = root.results.findIndex(item => item.path === path);
+            if (at < 0) return false;
+            root.select(at);
+            return true;
+        }
+        // As if the selected wallpaper was clicked again: a theme request for it.
         function pick(path: string): bool { return root.pick(path); }
-        // What the grid shows for a filter (it also becomes the picker's filter): file names.
+        // As if Delete was pressed on that wallpaper: the desktop's own needs a second call.
+        function trash(path: string): bool { return root.trash(path); }
+        // What the strip shows for a filter (it also becomes the picker's filter): file names.
         function search(query: string): string {
             root.query = query;
-            return JSON.stringify(root.shown.map(item => item.name));
+            return JSON.stringify(root.results.map(item => item.name));
         }
         function inspect(): string {
-            return JSON.stringify({visible: root.visible, loading: root.loading, error: root.error,
-                count: root.items.length, shown: root.shown.length, query: root.query,
-                current: root.current, selected: root.selected, thumbnails: {ready: root.readyCount, generating: root.generating},
-                hovered: root.hovered, preview: root.previewReport(root.hovered), previewing: root.previewing,
+            const at = root.selected >= 0 ? root.results[root.selected] : null;
+            const backdrop = root.items.find(item => item.path === root.backdrop);
+            const preview = backdrop ? root.palettes[backdrop.thumbnail] || null : null;
+            return JSON.stringify({visible: root.visible, closing: root.closing, loading: root.loading, error: root.error,
+                count: root.items.length, results: root.results.length, query: root.query, current: root.current,
+                selected: root.selected, selectedPath: root.selectedPath, backdrop: root.backdrop,
+                colours: at ? root.colours[at.thumbnail] || null : null,
+                thumbnails: {ready: Object.keys(root.ready).length, generating: root.generating},
+                palette: {previews: Object.keys(root.palettes).length, previewing: root.previewing.length > 0,
+                    backdrop: root.backdrop === root.current ? "theme" : !preview ? "none" : preview.error || "ready"},
                 applying: root.applying, pending: root.pending, lastPick: root.lastPick,
                 lastApplied: root.lastApplied, lastExit: root.lastExit, picks: root.picks, requests: root.requests,
-                items: root.items.slice(0, 3)});
+                trash: {confirming: root.confirming, trashing: root.trashing, waiting: root.trashQueue.length,
+                    trashed: root.trashed, error: root.trashError},
+                items: root.items.slice(0, 3).map(item => item.name)});
         }
     }
 }

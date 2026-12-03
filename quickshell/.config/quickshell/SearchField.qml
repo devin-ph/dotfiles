@@ -2,7 +2,7 @@ import QtQuick
 
 // A search box on the shared glass (launcher, wallpaper picker, Key guide). It keeps keyboard
 // focus; keys it does not use itself (arrows, Return, Escape, Page Up/Down, Backspace in an empty
-// box, Shift+Delete) go to `navigated`. A `chip` names what is being searched (a launcher mode).
+// box, Shift+Delete, and Delete too with `plainDelete`) go to `navigated`. A `chip` names what is being searched (a launcher mode).
 FocusScope {
     id: root
     property alias text: input.text
@@ -10,6 +10,9 @@ FocusScope {
     property string chip: ""
     // Left and Right always go to `navigated` (a grid moves sideways), not only at the text's ends.
     property bool sideways: false
+    // Delete without Shift goes to `navigated` too (the wallpaper picker, whose Left and Right never
+    // move the cursor, so Delete has nothing to delete).
+    property bool plainDelete: false
     signal navigated(var event)
     implicitHeight: Theme.controlHeight + 10
     function focusInput(): void { input.forceActiveFocus(); }
@@ -55,7 +58,7 @@ FocusScope {
             const sideways = (event.key === Qt.Key_Left && (root.sideways || input.cursorPosition === 0))
                 || (event.key === Qt.Key_Right && (root.sideways || input.cursorPosition === input.length));
             const leaving = event.key === Qt.Key_Backspace && input.length === 0;
-            const removing = event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier);
+            const removing = event.key === Qt.Key_Delete && (root.plainDelete || (event.modifiers & Qt.ShiftModifier));
             if (keys.includes(event.key) || sideways || leaving || removing) { root.navigated(event); event.accepted = true; }
         }
         UiText {

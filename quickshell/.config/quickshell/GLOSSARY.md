@@ -150,6 +150,10 @@ _Avoid_: Pin (that is a capture), favourite, starred clip
 One of the five variants of an emoji that comes in skin tones, light to dark. The launcher lists the emoji once; the pointer on it, or Enter, spreads the variants out to choose from.
 _Avoid_: Tone (that is a module's colour), skin colour, modifier
 
+**Wallpaper picker**:
+The full-screen surface where the wallpaper is chosen: the selected wallpaper fills the screen as the desktop would show it, with the bar drawn in the palette of its preview, over a filmstrip of the whole library, newest first. Choosing one with Return sends a theme request and closes the picker; a click on the selected one sends it and leaves the picker open to try another. Delete moves the selected one to the Trash; the wallpaper in use only after a dialog (Delete again, or Escape to cancel), and the next one takes its place. It is opened from the keyboard, never from the bar.
+_Avoid_: Wallpaper switcher, gallery, preview (that is a built theme)
+
 **Key guide**:
 The glass card, centred like the launcher, that lists every key bind in groups, with a field to filter them. It is neither a sheet nor an overlay.
 _Avoid_: Cheat sheet, shortcuts, keymap, help overlay

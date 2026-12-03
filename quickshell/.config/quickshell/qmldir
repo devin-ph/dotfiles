@@ -46,6 +46,8 @@ LauncherView 1.0 LauncherView.qml
 LauncherWindow 1.0 LauncherWindow.qml
 PickerView 1.0 PickerView.qml
 PickerWindow 1.0 PickerWindow.qml
+BackdropLayer 1.0 BackdropLayer.qml
+BarPreview 1.0 BarPreview.qml
 ToggleSwitch 1.0 ToggleSwitch.qml
 SegmentedControl 1.0 SegmentedControl.qml
 Card 1.0 Card.qml

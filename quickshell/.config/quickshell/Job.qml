@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Io
 
-// A one-shot process (Capture, Annotator, Clipboard): runs `command`, then calls
+// A one-shot process (Capture, Annotator, Clipboard, Files): runs `command`, then calls
 // `done(code, stdout, stderr)` once it has exited and both streams have ended, and destroys
 // itself. Commands that leave a daemon behind (wl-copy) must close its streams themselves
 // (`>/dev/null 2>&1`); the fallback timer only keeps a stuck stream from losing the callback.

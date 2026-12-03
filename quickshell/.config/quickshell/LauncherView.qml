@@ -6,32 +6,39 @@ import Quickshell
 // The launcher's card (Launcher): the search box, its chip naming the mode, over one page per
 // mode. Switching modes pushes the pages sideways (SheetPage, in the modes' order) while the
 // glass's height follows on Theme.springs.move.
-// - Apps: a grid of tiles that come in one after another on opening.
+// - Apps: a grid of tiles that come in one after another on opening; an app action's tile has
+//   the app's icon and the action's name. A name runs to two lines.
+// - Files: a list, each row the type's icon, the name and the folder it is in. Before a query the
+//   page is empty and the glass is only the search box.
 // - Clipboard: the entries as cards in three columns, newest across the top: a picture, a
 //   colour's swatch, or the text (code and paths in the mono face), over the kind's icon and, on
 //   the entry in use, its pin and remove buttons. A pinned entry shows its pin.
 // - Emoji: Recent, then each group under its name (no names while searching).
 // The selection follows the pointer and the arrows, shown by a glow that comes up slowly behind
 // it (the icon or emoji itself blurred, a clipboard card's shape) and dies away as slowly after.
-// The arrows move in two dimensions everywhere, Return runs, Escape closes, Backspace in an empty
-// box goes back to apps, Shift+Delete removes a clipboard entry. The page scrolls to the selection
-// on the move spring; a flick or the wheel stops that.
+// The arrows move in two dimensions in the grids and up and down the files, Return runs (Shift+
+// Return shows a file in yazi), Escape closes, Backspace in an empty box goes back to apps,
+// Shift+Delete removes a clipboard entry. The page scrolls to the selection on the move spring;
+// a flick or the wheel stops that.
 Item {
     id: root
     readonly property int columns: 6
     readonly property int emojiColumns: 12
     readonly property int tileHeight: 110
+    readonly property int fileRowHeight: 48
     readonly property int headerHeight: 30
     readonly property int cardGap: 8
-    readonly property var chips: ({apps: "Apps", clipboard: "Clipboard", emoji: "Emoji"})
+    readonly property var chips: ({apps: "Apps", files: "Files", clipboard: "Clipboard", emoji: "Emoji"})
     readonly property real pageWidth: width - Theme.inset * 2
     readonly property real emojiCell: Math.floor(pageWidth / emojiColumns)
     readonly property real cardWidth: Math.floor((pageWidth - cardGap * 2) / 3)
 
-    // Each page's height: its content up to a limit, or one row for an empty state.
+    // Each page's height: its content up to a limit, or one row for an empty state; files with no
+    // query, none.
     function pageHeight(mode: string): real {
         const n = Launcher.results.length;
         if (mode === "apps") return Math.max(1, Math.min(4, Math.ceil(n / columns))) * tileHeight;
+        if (mode === "files") return !Launcher.query.trim().length ? 0 : n ? Math.min(9, n) * fileRowHeight : 56;
         if (mode === "emoji") {
             let h = 0;
             for (const row of emojiLayout(Launcher.results)) h += row.header ? headerHeight : emojiCell;
@@ -41,11 +48,12 @@ Item {
     }
     readonly property real wantedHeight: pageHeight(Launcher.mode)
     implicitWidth: 760
-    implicitHeight: Theme.inset * 2 + search.implicitHeight + Theme.headerGap + body.value
+    // The gap under the search box closes with an empty page.
+    implicitHeight: Theme.inset * 2 + search.implicitHeight + Math.max(0, Math.min(Theme.headerGap, body.value)) + body.value
     Spring { id: body }
-    onWantedHeightChanged: Launcher.shown && body.value > 0 ? body.to(wantedHeight, Theme.springs.move) : body.jump(wantedHeight)
+    onWantedHeightChanged: Launcher.shown && shownMode.length ? body.to(wantedHeight, Theme.springs.move) : body.jump(wantedHeight)
 
-    readonly property var pages: ({apps: appsPage, clipboard: clipPage, emoji: emojiPage})
+    readonly property var pages: ({apps: appsPage, files: filesPage, clipboard: clipPage, emoji: emojiPage})
     property string shownMode: ""
     signal entered()
     // Opening shows the mode's page in place; a mode switch pushes from the side it lies on.
@@ -105,7 +113,18 @@ Item {
         function onShownChanged(): void { if (Launcher.shown) root.pointerKnown = false; }
         function onQueryChanged(): void { root.sync(); }
         function onModeChanged(): void { root.sync(); root.showPage(); }
+        function onResultsChanged(): void { root.takeResults(); }
     }
+    // Only the page of the mode in use takes the results: the mode has changed by the time the
+    // new results come, so a page pushed out keeps its own rows instead of drawing the new mode's.
+    function takeResults(): void {
+        const rows = Launcher.results;
+        if (Launcher.mode === "apps") apps.model = rows;
+        else if (Launcher.mode === "files") fileList.model = rows;
+        else if (Launcher.mode === "clipboard") clips.layout = clipLayout(rows);
+        else if (Launcher.mode === "emoji") emojiRows.model = emojiLayout(rows);
+    }
+    Component.onCompleted: takeResults()
 
     // ---- Emoji rows: a group's name, then its emoji twelve to a row. Each row carries its items,
     // so a page that is not shown keeps drawing what it had.
@@ -204,17 +223,19 @@ Item {
         focus: true
         chip: root.chips[Launcher.mode] || ""
         placeholder: "Search"
-        sideways: true
+        // The files list is one column: Left and Right move in the text.
+        sideways: Launcher.mode !== "files"
         onTextChanged: { Launcher.setQuery(text); root.sync(); }
         onNavigated: event => {
             const key = event.key, mode = Launcher.mode;
             const vertical = key === Qt.Key_Up ? -1 : key === Qt.Key_Down ? 1 : key === Qt.Key_PageUp ? -4 : key === Qt.Key_PageDown ? 4 : 0;
             const sideways = key === Qt.Key_Left || key === Qt.Key_Backtab ? -1 : key === Qt.Key_Right || key === Qt.Key_Tab ? 1 : 0;
             if (key === Qt.Key_Escape) Launcher.close();
-            else if (key === Qt.Key_Return || key === Qt.Key_Enter) Launcher.activateSelected();
+            else if (key === Qt.Key_Return || key === Qt.Key_Enter) Launcher.activateSelected(!!(event.modifiers & Qt.ShiftModifier));
             else if (key === Qt.Key_Backspace) Launcher.setMode("apps");
             else if (key === Qt.Key_Delete) Launcher.removeSelected();
             else if (mode === "apps") Launcher.move(vertical * root.columns + sideways);
+            else if (mode === "files") Launcher.move(vertical || (key === Qt.Key_Tab ? 1 : key === Qt.Key_Backtab ? -1 : 0));
             else if (mode === "emoji") { if (vertical) root.emojiStep(emojiRows.model || [], vertical); else Launcher.move(sideways); }
             else if (vertical) root.clipStep(0, vertical);
             else if (sideways) root.clipStep(sideways, 0);
@@ -247,7 +268,6 @@ Item {
                 onModelChanged: currentIndex = Qt.binding(() => Launcher.mode === "apps" ? Launcher.selected : -1)
                 onCurrentIndexChanged: root.reveal(apps, appsScroll)
                 onMovementStarted: appsScroll.stop()
-                Binding on model { when: Launcher.mode === "apps"; value: Launcher.results; restoreMode: Binding.RestoreNone }
                 Spring { id: appsScroll; onValueChanged: if (running) apps.contentY = value }
                 delegate: Item {
                     id: tile
@@ -281,8 +301,10 @@ Item {
                         }
                     }
                     transform: Translate { y: tile.rise }
+                    // At the same height in every tile, whether the name takes one line or two.
                     Column {
-                        anchors.centerIn: parent
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 18
                         width: parent.width - Theme.gap * 2
                         spacing: Theme.gap + 1
                         Item {
@@ -302,7 +324,7 @@ Item {
                             Image {
                                 id: appIcon
                                 anchors.fill: parent
-                                visible: tile.modelData.kind === "app"
+                                visible: tile.modelData.kind === "app" || tile.modelData.kind === "action"
                                 sourceSize: Qt.size(92, 92)
                                 asynchronous: true
                                 fillMode: Image.PreserveAspectFit
@@ -322,6 +344,8 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             text: tile.modelData.name
                             role: "body"
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            maximumLineCount: 2
                             elide: Text.ElideRight
                         }
                     }
@@ -337,6 +361,78 @@ Item {
             }
         }
 
+        // ---------------- Files ----------------
+        SheetPage {
+            id: filesPage
+            width: parent.width; height: parent.height
+            ListView {
+                id: fileList
+                anchors.fill: parent
+                clip: true
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                highlightFollowsCurrentItem: false
+                currentIndex: Launcher.mode === "files" ? Launcher.selected : -1
+                onModelChanged: currentIndex = Qt.binding(() => Launcher.mode === "files" ? Launcher.selected : -1)
+                onCurrentIndexChanged: root.reveal(fileList, filesScroll)
+                onMovementStarted: filesScroll.stop()
+                Spring { id: filesScroll; onValueChanged: if (running) fileList.contentY = value }
+                delegate: Item {
+                    id: fileItem
+                    required property var modelData
+                    required property int index
+                    readonly property bool current: Launcher.mode === "files" && Launcher.selected === index
+                    // A mode switch can hand over another mode's rows for a moment.
+                    readonly property var file: modelData.kind === "file" ? modelData.item : null
+                    property real glow: 0
+                    property bool settled: false
+                    Behavior on glow { enabled: fileItem.settled; NumberAnimation { duration: Theme.motionGlow; easing.type: Easing.InOutSine } }
+                    Component.onCompleted: { glow = Qt.binding(() => fileItem.current ? 1 : 0); settled = true; }
+                    width: fileList.width; height: root.fileRowHeight
+                    z: 1
+                    Item {
+                        id: fileIconBox
+                        x: Theme.gap
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 32; height: 32
+                        MultiEffect {
+                            anchors.fill: parent
+                            source: fileIcon
+                            visible: fileItem.glow > 0
+                            opacity: fileItem.glow
+                            scale: 1.35
+                            blurEnabled: true; blur: 1; blurMax: 32
+                            saturation: .4; brightness: .15
+                            autoPaddingEnabled: true
+                        }
+                        Image {
+                            id: fileIcon
+                            anchors.fill: parent
+                            sourceSize: Qt.size(64, 64)
+                            asynchronous: true
+                            fillMode: Image.PreserveAspectFit
+                            source: fileItem.file ? Files.icon(fileItem.file) : ""
+                        }
+                    }
+                    Column {
+                        anchors { left: fileIconBox.right; leftMargin: Theme.headerGap; right: parent.right; rightMargin: Theme.gap
+                                  verticalCenter: parent.verticalCenter }
+                        spacing: 2
+                        UiText { width: parent.width; text: fileItem.modelData.name; role: "body"; elide: Text.ElideMiddle }
+                        UiText { width: parent.width; text: fileItem.file ? fileItem.file.folder : ""; role: "supporting"; elide: Text.ElideMiddle }
+                    }
+                    HoverHandler { onPointChanged: if (hovered) root.pointerAt(fileItem.index, point.scenePosition) }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Launcher.activate(fileItem.modelData, false) }
+                }
+            }
+            UiText {
+                anchors.centerIn: fileList
+                visible: fileList.count === 0 && Launcher.mode === "files" && Launcher.query.trim().length > 0 && Files.loaded
+                text: Files.error || "No files match"
+                role: "supporting"
+            }
+        }
+
         // ---------------- Clipboard ----------------
         SheetPage {
             id: clipPage
@@ -344,7 +440,6 @@ Item {
             Flickable {
                 id: clips
                 property var layout: ({columns: [[], [], []], where: [], height: 0})
-                Binding on layout { when: Launcher.mode === "clipboard"; value: root.clipLayout(Launcher.results); restoreMode: Binding.RestoreNone }
                 anchors.fill: parent
                 clip: true
                 contentWidth: width
@@ -530,7 +625,6 @@ Item {
                 onModelChanged: currentIndex = Qt.binding(() => Launcher.mode === "emoji" && model ? root.emojiRowOf(model, Launcher.selected) : -1)
                 onCurrentIndexChanged: root.reveal(emojiRows, emojiScroll)
                 onMovementStarted: emojiScroll.stop()
-                Binding on model { when: Launcher.mode === "emoji"; value: root.emojiLayout(Launcher.results); restoreMode: Binding.RestoreNone }
                 Spring { id: emojiScroll; onValueChanged: if (running) emojiRows.contentY = value }
                 delegate: Item {
                     id: erow

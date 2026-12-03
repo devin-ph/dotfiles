@@ -14,6 +14,9 @@ wl-clipboard
 wtype               # the launcher types a picked emoji into the window that had the keyboard
 cliphist            # the launcher's clipboard history (watchers in hypr/autostart.lua)
 unicode-emoji       # the launcher's emoji (emoji-test.txt)
+fd                  # the launcher's files, typed after /
+shared-mime-info    # their type icons (globs2, generic-icons)
+glib2               # gio open: a file in its default app, Neovim in a terminal too
 imagemagick
 tesseract           # the annotator's text recognition
 tesseract-data-eng

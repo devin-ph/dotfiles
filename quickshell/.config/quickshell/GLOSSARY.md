@@ -15,7 +15,7 @@ One of the bar's three glass surfaces: left (metrics and workspaces), centre (cl
 _Avoid_: Module group, section, pill
 
 **Input method**:
-The way fcitx5 types, shown in the right island as a two-letter code: VI in the tone while Unikey types Vietnamese, EN in grey on the plain keyboard. A click switches, a right click opens fcitx5's settings. Every window shares one state.
+The way fcitx5 types, shown in the right island as a two-letter code: the input method's language in the tone (VI while Ngó Sen or Unikey types), EN in grey on the plain keyboard, whichever of the two comes first in fcitx5's group. A click switches, a right click opens fcitx5's settings. Each window keeps its own state; the bar follows the focused one.
 _Avoid_: Keyboard layout, IME indicator
 
 **Control cluster**:

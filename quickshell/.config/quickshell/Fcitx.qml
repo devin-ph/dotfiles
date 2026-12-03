@@ -3,42 +3,54 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The input method fcitx5 types with, for the bar: Vietnamese (Unikey) or the plain keyboard.
-// fcitx5 announces no change on D-Bus, so one long-lived reader asks fcitx5-remote twice a
-// second and reports only a change. The state is shared by every window (ShareInputState=All in
-// the fcitx5 config), so it is one state for the whole session.
+// The input method fcitx5 types with, for the bar: a language's input method (Vietnamese through
+// Ngó Sen or Unikey) or a plain keyboard layout. fcitx5 announces no change on D-Bus, so one
+// long-lived reader asks fcitx5-remote twice a second and reports only a change, with the input
+// method's language and name from its .conf. The fcitx5 config keeps ShareInputState at its
+// default (No): each window has its own state, and the bar follows the focused window's.
 Singleton {
     id: root
-    // fcitx5 running: 1 when the plain keyboard types, 2 when an input method does.
+    // fcitx5 running: 1 while the group's first input method types, 2 while another does.
     property int state: 0
     property string name: ""
+    // From the input method's .conf: its language code (vi) and its own name (Ngó Sen).
+    property string language: ""
+    property string title: ""
     readonly property bool available: state > 0
-    readonly property bool active: state === 2 && !name.startsWith("keyboard-")
-    // A short code for the bar and a name for its hint.
-    readonly property string code: active ? (({unikey: "VI", bamboo: "VI"})[name] || name.slice(0, 2).toUpperCase())
-        : (({us: "EN", gb: "EN"})[layout] || layout.toUpperCase().slice(0, 2) || "EN")
+    // Read from the input method, not from the state: the group's first input method need not be
+    // the keyboard (with Ngó Sen first, Vietnamese types at state 1).
+    readonly property bool active: available && name !== "" && !name.startsWith("keyboard-")
     readonly property string layout: name.startsWith("keyboard-") ? name.slice(9) : "us"
-    readonly property string label: active ? (name === "unikey" ? "Vietnamese · Unikey" : name) : "English · " + layout.toUpperCase()
-    function toggle(): void {
-        if (!available) return;
-        // Shown at once; the reader, started afresh a moment later, confirms it.
-        state = state === 2 ? 1 : 2;
-        Quickshell.execDetached(["fcitx5-remote", "-t"]);
-        resync.restart();
+    // A short code for the bar and a name for its hint.
+    readonly property string code: active ? (language || name).slice(0, 2).toUpperCase()
+        : (({us: "EN", gb: "EN"})[layout] || layout.toUpperCase().slice(0, 2) || "EN")
+    readonly property string label: active ? [({vi: "Vietnamese"})[language], title || name].filter(Boolean).join(" · ")
+        : "English · " + layout.toUpperCase()
+    // now: "<state> <name>". describe: that, then the input method's language and name from its
+    // .conf (both empty without one), looked up only on a change.
+    readonly property string helpers: 'now() { echo "$(fcitx5-remote 2>/dev/null || echo 0) $(fcitx5-remote -n 2>/dev/null)"; }; '
+        + 'describe() { f="/usr/share/fcitx5/inputmethod/${1#* }.conf"; '
+        + 'echo "$1 $(sed -n "s/^LangCode=//p" "$f" 2>/dev/null) $(sed -n "s/^Name=//p" "$f" 2>/dev/null)"; }; '
+    function read(line: string): void {
+        const parts = line.split(" ");
+        root.state = Number(parts[0]) || 0;
+        root.name = parts[1] || "";
+        root.language = parts[2] || "";
+        root.title = parts.slice(3).join(" ").trim();
     }
-    Timer { id: resync; interval: 800; onTriggered: { reader.running = false; reader.running = true; } }
+    // Switches, then reports the new state at once rather than at the reader's next look.
+    function toggle(): void {
+        if (available && !toggler.running) toggler.running = true;
+    }
     function configure(): void { Quickshell.execDetached(["fcitx5-configtool"]); }
     Process {
-        id: reader
+        id: toggler
+        command: ["sh", "-c", root.helpers + 'fcitx5-remote -t; describe "$(now)"']
+        stdout: SplitParser { onRead: line => root.read(line) }
+    }
+    Process {
         running: true
-        command: ["sh", "-c", 'last=; while :; do s="$(fcitx5-remote 2>/dev/null || echo 0) $(fcitx5-remote -n 2>/dev/null)"; '
-            + '[ "$s" != "$last" ] && echo "$s" && last=$s; sleep 0.5; done']
-        stdout: SplitParser {
-            onRead: line => {
-                const [state, name] = line.trim().split(" ");
-                root.state = Number(state) || 0;
-                root.name = name || "";
-            }
-        }
+        command: ["sh", "-c", root.helpers + 'last=; while :; do s="$(now)"; [ "$s" != "$last" ] && describe "$s" && last=$s; sleep 0.5; done']
+        stdout: SplitParser { onRead: line => root.read(line) }
     }
 }

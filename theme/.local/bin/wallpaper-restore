@@ -28,6 +28,10 @@ if [ ! -s "$STATE_FILE" ]; then
 fi
 
 WP=$(cat "$STATE_FILE")
+# The wallpaper was moved to the Trash from the picker since: theme a random one instead.
+if [ ! -f "$WP" ]; then
+    exec wallpaper-library random
+fi
 
 awww img "$WP" --transition-type none >/dev/null 2>&1 || {
     echo "Error: awww failed to apply wallpaper" >&2

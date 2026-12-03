@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 """Safe wallpaper discovery for the UI host's wallpaper picker: `list --json` gives every
-wallpaper with its thumbnail, `thumbnails` makes the missing ones in the background,
-`preview PATH` prints the palette applying PATH would produce (theme-update's preview mode)
-and `apply PATH` runs a normal theme request for it."""
+wallpaper, newest first, with its thumbnail and colours, `thumbnails` makes what is missing in the
+background, `preview PATH` prints the palette applying PATH would produce (theme-update's preview
+mode), `trash PATH` moves PATH to the Trash (`gio trash`), `apply PATH` runs a normal theme request
+for PATH and `random` one for a random wallpaper.
+
+What is worked out per wallpaper (that it is a whole image, its thumbnail, its colours) is kept in
+an index beside the thumbnails, keyed by path, size and modification time. Listing only reads the
+library's directory entries: a new or changed file is checked once, and a removed one leaves the
+index with its thumbnail."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import contextlib
+import fcntl
 import hashlib
 import json
 import multiprocessing
@@ -22,9 +30,12 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}  # Preserve the managed collection.
 FORMATS = {'JPEG', 'MPO', 'PNG', 'WEBP', 'GIF', 'BMP', 'TIFF', 'ICO', 'PPM',
            'TGA', 'AVIF', 'DDS', 'QOI', 'EXR'}
-# Thumbnails for the picker grid: 16:9, cropped to cover, as awww shows the wallpaper.
+# Thumbnails for the picker's filmstrip: 16:9, cropped to cover, as awww shows the wallpaper.
 THUMB_SIZE = (320, 180)
 THUMB_WORKERS = 4
+# A wallpaper's colours: its thumbnail reduced to this many, with the share each covers.
+COLOURS = 6
+INDEX_VERSION = 1
 
 
 class Incomplete(RuntimeError):
@@ -80,33 +91,103 @@ def eligible(path, full=False):
     return before
 
 
-def discover(root):
-    """Every valid wallpaper under ROOT (relative name -> witness) and the skipped candidates."""
+def scan(root):
+    """Every candidate under ROOT (relative name -> (size, mtime_ns)) from its directory entries
+    alone, and the folders that could not be read. No file is opened."""
     no_links(root)
-    files, errors = {}, []
+    found, errors = {}, []
 
     def visit(folder):
         try:
-            with os.scandir(folder) as scan:
-                entries = sorted(scan, key=lambda e: os.fsencode(e.name))
-            for entry in entries:
-                p = Path(entry.path)
-                if entry.is_symlink():
-                    continue
-                if entry.is_dir(follow_symlinks=False):
-                    visit(p)
-                elif entry.is_file(follow_symlinks=False) and p.suffix.lower() in EXTENSIONS:
-                    try:
-                        files[str(p.relative_to(root))] = eligible(p)
-                    except (OSError, ValueError, SyntaxError, Incomplete, UnidentifiedImageError, Image.DecompressionBombError) as error:
-                        errors.append(f'{str(p)!r}: {error}')
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if entry.is_symlink():
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        visit(entry.path)
+                    elif entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.lower() in EXTENSIONS:
+                        s = entry.stat(follow_symlinks=False)
+                        found[os.path.relpath(entry.path, root)] = (s.st_size, s.st_mtime_ns)
         except OSError as error:
             errors.append(f'{str(folder)!r}: {error}')
 
     visit(root)
     if not root.is_dir():
         errors.append('Managed root unavailable')
-    return files, errors
+    return found, errors
+
+
+@contextlib.contextmanager
+def index_lock(args):
+    """The index is read, changed and written by one process at a time."""
+    directory(args.thumbnails)
+    fd = os.open(args.thumbnails / 'index.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def load_index(args):
+    try:
+        data = json.loads((args.thumbnails / 'index.json').read_text())
+    except (OSError, ValueError):
+        return {}
+    items = data.get('items') if isinstance(data, dict) and data.get('version') == INDEX_VERSION else None
+    return items if isinstance(items, dict) else {}
+
+
+def save_index(args, items):
+    fd, name = tempfile.mkstemp(prefix='.index-', suffix='.json', dir=args.thumbnails)
+    try:
+        with os.fdopen(fd, 'w') as f:
+            json.dump({'version': INDEX_VERSION, 'items': items}, f, separators=(',', ':'))
+        os.replace(name, args.thumbnails / 'index.json')
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
+
+
+def same(entry, size, mtime):
+    return isinstance(entry, dict) and entry.get('size') == size and entry.get('mtime') == mtime
+
+
+def discover(args):
+    """Every candidate under the library (relative name -> its index entry; a file that is not a
+    whole image has an `error`) and what was skipped. Only a file the index has no entry for, at
+    its size and modification time, is opened and checked. The entries of removed or changed
+    files leave the index, and their thumbnails are deleted."""
+    found, errors = scan(args.root)
+    with index_lock(args):
+        known = load_index(args)
+        entries = {}
+        for name, (size, mtime) in found.items():
+            entry = known.get(name)
+            if not same(entry, size, mtime):
+                entry = {'size': size, 'mtime': mtime}
+                try:
+                    meta = eligible(args.root / name)
+                    entry.update(size=meta[2], mtime=meta[3])
+                except (OSError, ValueError, SyntaxError, Incomplete, UnidentifiedImageError, Image.DecompressionBombError) as error:
+                    entry['error'] = str(error)
+            entries[name] = entry
+        gone = [(name, entry) for name, entry in known.items()
+                if isinstance(entry, dict) and entries.get(name) is not entry]
+        if gone or any(entry is not known.get(name) for name, entry in entries.items()):
+            save_index(args, entries)
+    for name, entry in gone:
+        if 'error' not in entry and isinstance(entry.get('size'), int) and isinstance(entry.get('mtime'), int):
+            with contextlib.suppress(OSError):
+                thumbnail(args, args.root / name, entry).unlink()
+    errors += [f'{str(args.root / name)!r}: {entry["error"]}' for name, entry in entries.items() if 'error' in entry]
+    return entries, errors
+
+
+def wallpapers(entries):
+    """The whole images among ENTRIES, newest first."""
+    return sorted((name for name, entry in entries.items() if 'error' not in entry),
+                  key=lambda name: (-entries[name]['mtime'], name))
 
 
 def theme_update():
@@ -118,10 +199,10 @@ def thumbnail_dir(args):
     return args.thumbnails / f'{THUMB_SIZE[0]}x{THUMB_SIZE[1]}'
 
 
-def thumbnail(args, path, meta):
+def thumbnail(args, path, entry):
     """Where the thumbnail of these bytes lives: keyed by path, size and mtime, so a changed
     file gets a new one."""
-    key = hashlib.sha256(f'{path}\0{meta[2]}\0{meta[3]}'.encode('utf-8', 'surrogateescape')).hexdigest()[:40]
+    key = hashlib.sha256(f'{path}\0{entry["size"]}\0{entry["mtime"]}'.encode('utf-8', 'surrogateescape')).hexdigest()[:40]
     return thumbnail_dir(args) / f'{key}.jpg'
 
 
@@ -134,18 +215,32 @@ def current_wallpaper(args):
 
 
 def listing(args):
-    files, errors = discover(args.root)
+    entries, errors = discover(args)
     items = []
-    for name, meta in files.items():
+    for name in wallpapers(entries):
         path = args.root / name
-        thumb = thumbnail(args, path, meta)
-        items.append({'name': name, 'path': str(path), 'thumbnail': str(thumb), 'ready': thumb.is_file()})
-    return {'paths': list(files), 'errors': errors, 'root': str(args.root), 'current': current_wallpaper(args),
-            'thumbnails': str(thumbnail_dir(args)), 'items': items}
+        thumb = thumbnail(args, path, entries[name])
+        items.append({'name': name, 'path': str(path), 'thumbnail': str(thumb), 'ready': thumb.is_file(),
+                      'colours': entries[name].get('colours')})
+    return {'errors': errors, 'root': str(args.root), 'current': current_wallpaper(args), 'items': items}
+
+
+def colours(image):
+    """The main colours of a thumbnail, the most covering first: [hex, share]."""
+    small = image.resize((64, 36), Image.Resampling.BOX)
+    quantized = small.quantize(COLOURS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    palette = quantized.getpalette()
+    counts = sorted(quantized.getcolors(), reverse=True)
+    total = sum(count for count, _ in counts) or 1
+    return [['#{:02x}{:02x}{:02x}'.format(*palette[i * 3:i * 3 + 3]), round(count / total, 3)] for count, i in counts]
 
 
 def make_thumbnail(source, target):
-    """One thumbnail, written atomically (a reader never sees a partial JPEG). Runs in a worker."""
+    """The thumbnail of SOURCE, written atomically (a reader never sees a partial JPEG) unless it
+    is there already: its colours, and whether it was made. Runs in a worker."""
+    if target.is_file():
+        with Image.open(target) as image:
+            return colours(image.convert('RGB')), False
     with Image.open(source) as image:
         if image.format in {'JPEG', 'MPO'}:
             image.draft('RGB', (THUMB_SIZE[0] * 2, THUMB_SIZE[1] * 2))  # decode at a fraction
@@ -165,33 +260,52 @@ def make_thumbnail(source, target):
     finally:
         if os.path.exists(name):
             os.unlink(name)
-    return str(target)
+    return colours(image), True
+
+
+def record(args, entries, found):
+    """Keep the colours worked out (name -> colours) in the index, for the files still as they
+    were when the pass began."""
+    if not found:
+        return
+    with index_lock(args):
+        index = load_index(args)
+        for name, value in found.items():
+            entry = index.get(name)
+            if same(entry, entries[name]['size'], entries[name]['mtime']):
+                entry['colours'] = value
+        save_index(args, index)
 
 
 def thumbnails(args):
-    """Make every missing thumbnail, in listing order, a few at a time at low priority. With
-    --progress, print one JSON line per thumbnail as it lands. Thumbnails of files no longer in
-    the library are removed after a complete pass."""
-    files, errors = discover(args.root)
+    """Make every missing thumbnail and read every missing set of colours, newest wallpaper first,
+    a few at a time at low priority. With --progress, print one JSON line per wallpaper as it
+    lands. Thumbnails of files no longer in the library are removed after a complete pass."""
+    entries, errors = discover(args)
     directory(thumbnail_dir(args))
-    wanted = {name: thumbnail(args, args.root / name, meta) for name, meta in files.items()}
-    missing = [(name, target) for name, target in wanted.items() if not target.is_file()]
-    made, failed = 0, []
+    wanted = {name: thumbnail(args, args.root / name, entries[name]) for name in wallpapers(entries)}
+    missing = [name for name, target in wanted.items() if 'colours' not in entries[name] or not target.is_file()]
+    made, failed, found = 0, [], {}
     if missing:
         os.nice(10)
         with ProcessPoolExecutor(max_workers=min(THUMB_WORKERS, os.cpu_count() or 1),
                                  mp_context=multiprocessing.get_context('fork')) as pool:
-            jobs = {pool.submit(make_thumbnail, args.root / name, target): name for name, target in missing}
+            jobs = {pool.submit(make_thumbnail, args.root / name, wanted[name]): name for name in missing}
             for job in as_completed(jobs):
                 name = jobs[job]
                 try:
-                    job.result()
-                except Exception as error:  # A bad image is skipped; the grid keeps a placeholder.
+                    found[name], new = job.result()
+                except Exception as error:  # A bad image is skipped; the strip keeps a placeholder.
                     failed.append(f'{name!r}: {error}')
                     continue
-                made += 1
+                made += new
                 if args.progress:
-                    print(json.dumps({'path': str(args.root / name), 'thumbnail': str(wanted[name])}), flush=True)
+                    print(json.dumps({'path': str(args.root / name), 'thumbnail': str(wanted[name]),
+                                      'colours': found[name]}), flush=True)
+                if len(found) >= 64:  # an interrupted pass keeps what it did
+                    record(args, entries, found)
+                    found = {}
+        record(args, entries, found)
     removed = 0
     if not errors and not failed:
         keep = {target.name for target in wanted.values()}
@@ -222,6 +336,22 @@ def preview(args):
         return {'path': str(path), 'palette': json.loads((output / 'palette.json').read_text())}
 
 
+def trash(args):
+    """Moves PATH, a wallpaper of the library, to the Trash (`gio trash`, so it can be restored),
+    and drops it from the index with its thumbnail."""
+    path = Path(os.path.abspath(args.path))
+    entries, _ = discover(args)
+    name = os.path.relpath(path, args.root) if path.is_relative_to(args.root) else None
+    if name not in wallpapers(entries):
+        raise Incomplete(f'Not a wallpaper of the library: {path}')
+    result = subprocess.run(['gio', 'trash', '--', str(path)], stdin=subprocess.DEVNULL,
+                            capture_output=True, text=True, timeout=30)
+    if result.returncode:
+        raise Incomplete(f'Could not move it to the Trash: {(result.stderr or result.stdout).strip()}')
+    discover(args)
+    return {'complete': True, 'path': str(path)}
+
+
 def request(path):
     """A normal theme request for PATH (what picking it does)."""
     eligible(path, full=True)
@@ -229,10 +359,10 @@ def request(path):
 
 
 def select(args):
-    files, errors = discover(args.root)
+    entries, errors = discover(args)
     if errors:
         print(f'Skipped {len(errors)} invalid/unavailable candidates: {errors[0]}', file=sys.stderr)
-    paths = [args.root / n for n in files]
+    paths = [args.root / n for n in wallpapers(entries)]
     if not paths:
         raise Incomplete('No valid wallpapers found')
     active = current_wallpaper(args)
@@ -242,16 +372,16 @@ def select(args):
 def main():
     home = Path.home()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('random', 'list', 'thumbnails', 'preview', 'apply'))
-    parser.add_argument('path', nargs='?', help='the wallpaper (preview, apply)')
+    parser.add_argument('action', choices=('random', 'list', 'thumbnails', 'preview', 'trash', 'apply'))
+    parser.add_argument('path', nargs='?', help='the wallpaper (preview, trash, apply)')
     parser.add_argument('--root', type=Path, default=home / 'Pictures/Wallpapers')
     parser.add_argument('--theme-state', type=Path, default=Path(os.environ.get('XDG_STATE_HOME', home / '.local/state')) / 'theme')
     parser.add_argument('--thumbnails', type=Path, default=Path(os.environ.get('XDG_CACHE_HOME', home / '.cache')) / 'wallpaper-thumbs')
-    parser.add_argument('--progress', action='store_true', help='thumbnails: one JSON line per thumbnail made')
+    parser.add_argument('--progress', action='store_true', help='thumbnails: one JSON line per wallpaper done')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args()
-    if (args.action in ('preview', 'apply')) != (args.path is not None):
-        parser.error('preview and apply take one wallpaper path; other actions take none')
+    if (args.action in ('preview', 'trash', 'apply')) != (args.path is not None):
+        parser.error('preview, trash and apply take one wallpaper path; other actions take none')
     for name in ('root', 'theme_state', 'thumbnails'):
         setattr(args, name, Path(os.path.abspath(getattr(args, name))))
     try:
@@ -261,13 +391,8 @@ def main():
             return select(args)
         if args.action == 'apply':
             return request(Path(os.path.abspath(args.path)))
-        if args.action == 'list':
-            result = listing(args)
-        elif args.action == 'thumbnails':
-            result = thumbnails(args)
-        else:
-            result = preview(args)
-        if args.json or args.action == 'preview':
+        result = {'list': listing, 'thumbnails': thumbnails, 'preview': preview, 'trash': trash}[args.action](args)
+        if args.json or args.action in ('preview', 'trash'):
             print(json.dumps(result, sort_keys=True))
         elif args.action == 'thumbnails':
             if result['failed']:

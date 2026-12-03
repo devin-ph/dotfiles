@@ -135,8 +135,12 @@ The glass card, centred on the screen, where you type to find something and open
 _Avoid_: Palette (that word means the colours), command palette, menu, runner, Rofi
 
 **Mode**:
-One kind of thing the launcher lists: apps (the default), the clipboard history or emoji. Each opens with its own key, and the search box names the one in use. Only the launcher has modes.
+One kind of thing the launcher lists: apps (the default), files, the clipboard history or emoji. Apps, the clipboard history and emoji each open with their own key, files with `/` typed first in apps; the search box names the one in use. Only the launcher has modes.
 _Avoid_: Tab, view, plugin
+
+**App action**:
+Something an app's desktop entry offers besides opening it, such as Zen's New Private Window. The launcher lists it among the apps, with the app's icon and the action's name, once the query names it.
+_Avoid_: Jump list, quick action, shortcut
 
 **Clipboard history**:
 The texts and images copied lately, newest first after its pinned entries, kept on disk up to 200 entries. An entry its source marks sensitive (a password) never enters it.

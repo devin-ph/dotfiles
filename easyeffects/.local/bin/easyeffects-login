@@ -21,6 +21,14 @@ failed() {
 # With no EasyEffects running, a socket and lock left behind are from one that crashed.
 if ! running; then
     rm -f "$socket" "$lock"
+    # Only the microphone goes through EasyEffects, as the default input (the UI host makes its
+    # filtered source the default). By default it pulls every app's recording into its filter, even
+    # from a microphone chosen to be used without it, and every app's playback through its own
+    # output chain, which is empty. EasyEffects reads this file as it starts and writes it back as
+    # it quits.
+    db=${XDG_CONFIG_HOME:-$HOME/.config}/easyeffects/db/easyeffectsrc
+    kwriteconfig6 --file "$db" --group EffectsPipelines --key processAllInputs false
+    kwriteconfig6 --file "$db" --group EffectsPipelines --key processAllOutputs false
     mkdir -p "${log%/*}"
     # --service-mode alone still shows the window; --hide-window keeps it closed.
     easyeffects --service-mode --hide-window >"$log" 2>&1 &

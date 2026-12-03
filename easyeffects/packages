@@ -1,2 +1,3 @@
 easyeffects
 lsp-plugins-lv2     # the preset's filter, equalizer, compressor and limiter
+kconfig             # kwriteconfig6: easyeffects-login keeps EasyEffects to the microphone

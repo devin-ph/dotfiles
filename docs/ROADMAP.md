@@ -194,8 +194,10 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S14c · Wallpaper picker: filmstrip
 
-- [ ] The picker as the prototype's filmstrip, newest first, with no favourites, no sort switch and no colour filter
-- [ ] Thumbnails and anything else computed per wallpaper made incrementally, keyed by path, size and modification time; removed files dropped, no full rescan when the picker opens
+- [x] The picker as the prototype's filmstrip, newest first, with no favourites, no sort switch and no colour filter
+- [x] Thumbnails and anything else computed per wallpaper made incrementally, keyed by path, size and modification time; removed files dropped, no full rescan when the picker opens
+- [x] The bar over the full-screen backdrop, drawn in the palette of the selected wallpaper's preview (asked for during the session)
+- [x] Return applies and closes; Delete moves the selected wallpaper to the Trash, the wallpaper in use after a dialog (Delete confirms, Escape cancels), and the next one is applied (asked for during the session)
 - [ ] Reviewed and checked on screen
 
 ## S15 · Launcher: files and app actions

@@ -1,4 +1,0 @@
-backend = "fastresize"
-color_space = "labmixed"
-palette = "dark"
-check_contrast = true

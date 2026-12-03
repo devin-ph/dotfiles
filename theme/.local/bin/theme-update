@@ -545,28 +545,11 @@ BUILD_ERRORS = (OSError, ValueError, KeyError, RuntimeError, configparser.Error,
 def build(wallpaper, directory, consumers):
     '''Build and validate every consumer. Returns (built consumers, warnings); an optional
     consumer that fails is dropped with a warning, a required one fails the request.'''
-    wallust = CONFIG / 'wallust'
-    raw_config = directory / 'wallust'
-    (raw_config / 'templates').mkdir(parents=True)
-    raw = directory / 'raw.env'
-    settings = tomllib.loads((wallust / 'wallust.toml').read_text())
-    settings.pop('templates', None)
-    settings.pop('hooks', None)
-    # Extraction must not run other user templates against live destinations.
-    # Current Wallust settings are scalar values; reject unsupported tables.
-    if any(isinstance(value, dict) for value in settings.values()):
-        raise RuntimeError('Wallust extraction expects flat settings')
-    source = '\n'.join(key + ' = ' + json.dumps(value, ensure_ascii=False)
-                       for key, value in settings.items())
-    source += '\n[templates]\nsemantic.template = "semantic.env"\n'
-    source += 'semantic.target = ' + json.dumps(str(raw), ensure_ascii=False) + '\n'
-    (raw_config / 'wallust.toml').write_text(source)
-    shutil.copyfile(wallust / 'templates/semantic.env', raw_config / 'templates/semantic.env')
-    # Uncached: about 0.25 s even for a 44 MB image, and the same palette every time. Wallust
-    # still makes an empty cache entry, so its cache home is the build dir.
-    run(['wallust', 'run', wallpaper, '--skip-sequences', '--no-hooks', '--no-cache',
-         '--config-dir', raw_config, '--quiet'], timeout=90, env={'XDG_CACHE_HOME': str(directory)})
-    run([sys.executable, BIN / 'palette-interpreter.py', raw, directory / 'semantic.env'], keep_output=True)
+    wallust = CONFIG / 'wallust'  # the theme's config dir, named for the extractor it once ran
+    # The interpreter reads the wallpaper itself (ADR-0012): about 0.2 s for a JPEG, under 1 s
+    # for an 8K PNG, and the same palette every time.
+    run([sys.executable, BIN / 'palette-interpreter.py', wallpaper, directory / 'semantic.env'],
+        timeout=90, keep_output=True)
     run([sys.executable, BIN / 'glass-policy.py', directory / 'semantic.env',
          wallust / 'glass-policy.conf', directory / 'glass.env'], keep_output=True)
     semantic, glass = environment(directory / 'semantic.env'), environment(directory / 'glass.env')

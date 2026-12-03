@@ -1,29 +1,35 @@
 #!/usr/bin/env python3
-"""Palette interpreter v2: Wallust raw palette -> semantic palette.
+"""Palette interpreter v3: wallpaper -> semantic palette (ADR-0001, ADR-0012).
 
-    palette-interpreter.py <raw.env> <semantic.env>
+    palette-interpreter.py <wallpaper> <semantic.env>
 
-Input is Wallust's __RAW__ line (color0..color15|background|foreground). Output is every role
-as ROLE="#rrggbb" plus ROLE_rgb, ROLE_strip and ROLE_hsl forms.
+The wallpaper is read as the screen shows it (cropped to 16:9 to cover, as awww does) and its
+pixels are grouped into hue families: pixels with chroma >= FAMILY_MIN_C whose hues lie within
+FAMILY_SPAN of each other. Each family carries its share of the image's area, a vivid chroma (the
+75th percentile of its pixels'), the lightness of its vivid pixels and its hue. Families are ranked
+by area x chroma, so a colour that covers the image outranks a vivid detail.
 
-All colour math is OKLCH/OKLab (ADR-0001), with no dependency beyond the standard library.
-The desktop is always dark (ADR-0002). Every readability pair is met by construction, so
-consumers' validators can never refuse a built palette:
+Output is every role as ROLE="#rrggbb" plus ROLE_rgb, ROLE_strip and ROLE_hsl forms. All colour
+math is OKLCH/OKLab; Pillow (a theme dependency already) only reads the image. The desktop is
+always dark (ADR-0002).
 
-  - background: L clamped to 0.16-0.24; background_alt, surface, surface_alt step up evenly by
-    GROUND_STEP at the background's chroma and hue.
+  - The seed is the first family (for a muted wallpaper with none, its strongest tint of
+    chroma >= TINT_MIN_C): accent is it, lifted to read. Grounds (background L 0.19,
+    then GROUND_STEP up) take its hue at a whisper of chroma; foreground is a near-white of it.
+  - accent_alt, border_active, selection and extracted_1..6 are the next families in rank, at
+    their own chroma (selection at L 0.68 for its fill). A wallpaper with fewer families falls
+    back to tones of the seed: an analogous hue for accent_alt, a darker accent for
+    border_active, a paler one for selection.
+  - status roles (error 25°, warning 80°, success 145°, info 235°): a family within ±20° of the
+    anchor with chroma >= 0.10 that is not already an accent, otherwise synthesised at L 0.74,
+    C = clamp(seed C, 0.11, 0.14) with the hue pulled up to 12° toward the seed; always OKLab
+    ΔE >= 0.08 from the accent.
+
+Readability is met by construction:
   - foreground, foreground_muted: >= 4.5:1 on every ground.
-  - coloured ink (accent*, border_active*, foreground_bright, status roles and their brights):
-    >= 4.5:1 on background and background_alt.
-  - on_accent, on_selection, on_error: >= 4.5:1 on their role.
-  - extracted_1..extracted_6: Wallust's distinct raw colours in its own order, lifted in
-    lightness only (hue and chroma kept) to read on background and background_alt. They name no
-    purpose: consumers that want more than the accents pick from them (the UI host's tones).
-    Fewer than six distinct colours repeat from the start, so the set always has six.
-  - status roles (error 25°, warning 80°, success 145°, info 235°): a raw colour within ±20° of
-    the anchor with chroma >= 0.10, otherwise synthesised at L 0.74, C = clamp(accent C, 0.11,
-    0.14) (raised from a first floor of 0.08) with the hue pulled up to 12°
-    toward the accent; always OKLab ΔE >= 0.08 from the accent.
+  - coloured ink (accent*, border_active*, foreground_bright, status roles and their brights,
+    extracted_*): >= 4.5:1 on background and background_alt.
+  - on_accent, on_selection, on_error: >= 4.5:1 on their role; selection >= 3:1 on background.
 
 The palette is checked against these guarantees before it is written; a violation is a bug in
 this file and exits 2 rather than shipping an unreadable palette.
@@ -32,25 +38,39 @@ import colorsys
 import math
 import sys
 
+from PIL import Image, ImageOps, UnidentifiedImageError
+
 MIN_CONTRAST = 4.5
 MIN_SELECTION_CONTRAST = 3.0
 MIN_ACCENT_DISTANCE = 0.08
 BACKGROUND_L = (0.16, 0.24)
-BACKGROUND_MARGIN = 0.004   # 8-bit rounding moves a dark grey by about 0.003 in L
+GROUND_L = 0.19
 GROUND_STEP = 0.03
-BACKGROUND_MAX_C = 0.035
-ACHROMATIC_C = 0.012        # below this a raw colour's hue is noise (Wallust drifts by one in a channel)
-RELIABLE_HUE_L = 0.12      # darker than this, a raw background's hue is noise too
-CHROMATIC_C = 0.03          # an accent at least this chromatic tints status hues and grounds
+GROUND_MAX_C = 0.016        # grounds take the seed's hue at most at this chroma (a third of it)
+CHROMATIC_C = 0.03          # a seed at least this chromatic tints status hues
 STATUS_ANCHORS = (('error', 25.0), ('warning', 80.0), ('success', 145.0), ('info', 235.0))
 STATUS_WINDOW = 20.0
 STATUS_PULL = 12.0
-STATUS_MIN_C = 0.10         # a raw candidate needs this much chroma to read as its state
+STATUS_MIN_C = 0.10         # a family needs this much chroma to read as its state
 STATUS_L = 0.74
 STATUS_C = (0.11, 0.14)     # first 0.08-0.14; below 0.11 red reads pink and amber beige
 STATUS_MAX_C = 0.18
+STATUS_TAKEN = 8.0          # degrees: a family this near an accent's hue is that accent
 BRIGHT_STEP = 0.08
 EXTRACTED = 6
+SELECTION_L = 0.68
+# Reading the wallpaper.
+SAMPLE = (320, 180)         # 16:9, cropped to cover, as awww shows the wallpaper
+FAMILY_MIN_C = 0.04         # a pixel with less chroma belongs to no family
+TINT_MIN_C = 0.015          # ...unless the image has no family: then its tint is the seed
+FAMILY_SPAN = 25.0          # degrees: pixels within this of a family's hue join it
+FAMILY_MIN_SHARE = 0.005    # a family smaller than 0.5% of the image is dropped
+FAMILY_C_QUANTILE = 0.75    # a family's chroma: its vivid pixels', not its average
+FAMILY_MAX_C = 0.20
+FULL_C = 0.16               # rank = share x min(1, C / FULL_C)
+SEED_MIN_SHARE = 0.02       # a seed covering less is a detail: its chroma is capped at SEED_DETAIL_C
+SEED_DETAIL_C = 0.05
+ANALOGOUS = 30.0            # degrees: accent_alt's hue offset when the image has no second family
 # Margins so the guarantees survive rounding to 8-bit channels.
 CONTRAST_TARGET = MIN_CONTRAST + 0.05
 DISTANCE_TARGET = MIN_ACCENT_DISTANCE + 0.005
@@ -79,8 +99,8 @@ def from_linear(c):
     return c * 255
 
 
-def lab_of(value):
-    r, g, b = (to_linear(c) for c in hex_rgb(value))
+def lab_rgb(rgb):
+    r, g, b = (to_linear(c) for c in rgb)
     l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
     m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
     s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
@@ -88,6 +108,10 @@ def lab_of(value):
     return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
             1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
             0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def lab_of(value):
+    return lab_rgb(hex_rgb(value))
 
 
 def lab_linear(L, a, b):
@@ -99,9 +123,12 @@ def lab_linear(L, a, b):
             -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
 
 
-def lch_of(value):
-    L, a, b = lab_of(value)
+def lch_lab(L, a, b):
     return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+
+def lch_of(value):
+    return lch_lab(*lab_of(value))
 
 
 def lch(L, C, h):
@@ -185,125 +212,165 @@ def brighter(value, grounds):
     return lift(lch(min(L + BRIGHT_STEP, 0.95), C, h), grounds)
 
 
-def parse(path):
-    raw = None
-    with open(path) as handle:
-        for line in handle:
-            if line.startswith('__RAW__='):
-                raw = line.strip().split('=', 1)[1].strip('"\'')
+# -- reading the wallpaper ------------------------------------------------------------------
+
+def pixels(path):
+    """[(share, L, C, h)] of the wallpaper as shown, its channels quantised to 6 bits."""
+    try:
+        with Image.open(path) as image:
+            image.draft('RGB', (SAMPLE[0] * 2, SAMPLE[1] * 2))  # JPEG: decode at a reduced scale
+            image = image.convert('RGB')
+            # Other formats decode whole: a box reduction first makes the resampling ~10x cheaper.
+            image = image.reduce(max(1, min(image.width // (SAMPLE[0] * 2), image.height // (SAMPLE[1] * 2))))
+            image = ImageOps.fit(image, SAMPLE, Image.Resampling.LANCZOS)
+    except (UnidentifiedImageError, Image.DecompressionBombError) as error:
+        raise ValueError(f'cannot read {path}: {error}') from None
+    counts = image.point(lambda v: v & 0xFC).getcolors(SAMPLE[0] * SAMPLE[1])
+    total = SAMPLE[0] * SAMPLE[1]
+    return [(n / total, *lch_lab(*lab_rgb((r + 2, g + 2, b + 2)))) for n, (r, g, b) in counts]
+
+
+def circular_mean(pairs):
+    x = sum(w * math.cos(math.radians(h)) for w, h in pairs)
+    y = sum(w * math.sin(math.radians(h)) for w, h in pairs)
+    return math.degrees(math.atan2(y, x)) % 360
+
+
+def weighted_quantile(pairs, q):
+    pairs = sorted(pairs, key=lambda p: p[1])
+    total, run = sum(w for w, _ in pairs), 0.0
+    for w, value in pairs:
+        run += w
+        if run >= q * total:
+            return value
+    return pairs[-1][1]
+
+
+def families(px, min_c=FAMILY_MIN_C):
+    """Hue families ranked by area x chroma: [{share, L, C, h}]. Pixels join the first family
+    (largest first) within FAMILY_SPAN; families are then recentred and merged three times."""
+    groups = []
+    for p in sorted((p for p in px if p[2] >= min_c), key=lambda p: -p[0]):
+        for group in groups:
+            if abs(hue_offset(p[3], group['h'])) <= FAMILY_SPAN:
+                group['px'].append(p)
                 break
-    if not raw:
-        raise ValueError('__RAW__ not found in input')
-    parts = raw.split('|')
-    if len(parts) < 18:
-        raise ValueError('invalid __RAW__ format (needs 18 colours)')
-    colours = [hex_rgb(c) and '#' + c.strip().lstrip('#').lower() for c in parts[:18]]
-    return colours[:16], colours[16], colours[17]
+        else:
+            groups.append({'h': p[3], 'px': [p]})
+    for _ in range(3):
+        for group in groups:
+            group['h'] = circular_mean([(p[0] * p[2], p[3]) for p in group['px']])
+        merged = []
+        for group in sorted(groups, key=lambda g: -sum(p[0] for p in g['px'])):
+            for other in merged:
+                if abs(hue_offset(group['h'], other['h'])) <= FAMILY_SPAN:
+                    other['px'] += group['px']
+                    break
+            else:
+                merged.append(group)
+        groups = merged
+    found = []
+    for group in groups:
+        share = sum(p[0] for p in group['px'])
+        if share < FAMILY_MIN_SHARE:
+            continue
+        C = min(weighted_quantile([(p[0], p[2]) for p in group['px']], FAMILY_C_QUANTILE), FAMILY_MAX_C)
+        vivid = [p for p in group['px'] if p[2] >= C * 0.8] or group['px']
+        L = sum(p[0] * p[1] for p in vivid) / sum(p[0] for p in vivid)
+        h = circular_mean([(p[0] * p[2], p[3]) for p in group['px']])
+        found.append({'share': share, 'L': L, 'C': C, 'h': h, 'rank': share * min(1.0, C / FULL_C)})
+    return sorted(found, key=lambda f: -f['rank'])
 
 
-def interpret(palette16, raw_background, raw_foreground):
+def wallpaper_families(path):
+    """The wallpaper's families; for a muted one (fog, a grey sea) its faint tints, so the theme
+    keeps the image's hue at the image's low chroma. Tints never become accent_alt and the like:
+    those take families of FAMILY_MIN_C."""
+    px = pixels(path)
+    return families(px) or families(px, TINT_MIN_C)
+
+
+# -- interpretation -------------------------------------------------------------------------
+
+def interpret(fams):
     roles, notes = {}, {}
-    # Distinct raw colours in Wallust's order (determinism), never the raw background itself.
-    candidates = []
-    for colour in palette16:
-        if all(delta_e(colour, other) >= 0.02 for other in candidates + [raw_background]):
-            candidates.append(colour)
+    if fams:
+        seed = dict(fams[0])
+        if seed['share'] < SEED_MIN_SHARE:
+            seed['C'] = min(seed['C'], SEED_DETAIL_C)
+    else:
+        seed = {'L': 0.7, 'C': 0.0, 'h': 250.0}
+    sL, sC, sh = seed['L'], seed['C'], seed['h']
+    others = [f for f in fams[1:] if f['C'] >= FAMILY_MIN_C]
 
-    # Accent: the most chromatic raw colour that is not near-black (it is lifted to read).
-    def accent_score(colour):
-        L, C, _ = lch_of(colour)
-        return C * min(1.0, L / 0.5)
-    pool = sorted(candidates, key=accent_score, reverse=True)
-    accent_raw = pool[0] if pool else raw_foreground
-    _, accent_c, accent_h = lch_of(accent_raw)
-    chromatic = accent_c >= CHROMATIC_C
-
-    # Grounds. The hue of a near-black or near-grey raw background is noise (one in a channel
-    # swings it), so it takes the accent's hue at a whisper of chroma instead; drift cannot
-    # swing the hue of every surface.
-    L, C, h = lch_of(raw_background)
-    if C < ACHROMATIC_C or L < RELIABLE_HUE_L:
-        C, h = (min(0.016, accent_c / 3), accent_h) if chromatic else (0.0, accent_h)
-    C = min(C, BACKGROUND_MAX_C)
-    L = max(BACKGROUND_L[0] + BACKGROUND_MARGIN, min(BACKGROUND_L[1] - BACKGROUND_MARGIN, L))
+    # Grounds and text: the seed's hue at a whisper of chroma.
+    C0 = min(GROUND_MAX_C, sC / 3)
     grounds = ('background', 'background_alt', 'surface', 'surface_alt')
     for step, name in enumerate(grounds):
-        roles[name] = lch(round(L + step * GROUND_STEP, 4), C, h)
-    roles['shadow'] = lch(0.06, min(C, 0.02), h)
+        roles[name] = lch(GROUND_L + step * GROUND_STEP, C0, sh)
+    roles['shadow'] = lch(0.06, min(C0, 0.02), sh)
     bg = roles['background']
     every_ground = [roles[g] for g in grounds]
     ink_grounds = [bg, roles['background_alt']]
-
-    # Text.
-    fL, fC, fh = lch_of(raw_foreground)
-    roles['foreground'] = lift(lch(max(0.88, min(0.96, fL)), min(fC, 0.03), fh), every_ground)
+    roles['foreground'] = lift(lch(0.93, min(0.012, sC * 0.1), sh), every_ground)
     fL, fC, fh = lch_of(roles['foreground'])
     roles['foreground_bright'] = lift(lch(min(fL + 0.05, 0.99), fC, fh), ink_grounds)
     roles['foreground_muted'] = lift(mix(roles['foreground'], bg, 0.35), every_ground)
 
-    # Accents.
-    roles['accent'] = lift(accent_raw, ink_grounds)
-    remaining = [c for c in pool[1:] if delta_e(c, accent_raw) >= MIN_ACCENT_DISTANCE]
-
-    def far_hue(colour):
-        _, C2, h2 = lch_of(colour)
-        return C2 >= CHROMATIC_C and (not chromatic or abs(hue_offset(h2, accent_h)) >= 40)
-    alternates = [c for c in remaining if far_hue(c)] or remaining
-    if alternates:
-        accent_alt_raw = alternates[0]
-        remaining.remove(accent_alt_raw)
+    # Accents: the seed, then the next families by rank, else tones of the seed.
+    roles['accent'] = lift(lch(sL, sC, sh), ink_grounds)
+    aL, aC, ah = lch_of(roles['accent'])
+    second = next((f for f in others if abs(hue_offset(f['h'], sh)) >= FAMILY_SPAN), None)
+    if second:
+        accent_alt = lch(second['L'], second['C'], second['h'])
     else:
-        aL, aC, ah = lch_of(roles['accent'])
-        accent_alt_raw = lch(aL + 0.12 if aL < 0.8 else aL - 0.12, aC, ah)
-    roles['accent_alt'] = lift(accent_alt_raw, ink_grounds)
-    remaining = [c for c in remaining if delta_e(c, roles['accent_alt']) >= 0.05]
-    border_active_raw = remaining.pop(0) if remaining else None
-    roles['border_active'] = (lift(border_active_raw, ink_grounds) if border_active_raw
-                              else brighter(roles['accent'], ink_grounds))
+        toward = others[0]['h'] if others else sh + ANALOGOUS
+        turn = ANALOGOUS if hue_offset(sh, toward) >= 0 else -ANALOGOUS
+        accent_alt = lch(min(0.85, aL + 0.06), sC * 0.8, (sh + turn) % 360)
+    roles['accent_alt'] = lift(accent_alt, ink_grounds)
+    rest = [f for f in others if f is not second]
+    if rest:
+        border_active = lch(rest[0]['L'], rest[0]['C'], rest[0]['h'])
+    else:
+        border_active = lch(aL - 0.06, aC * 0.9, ah)
+    roles['border_active'] = lift(border_active, ink_grounds)
+    selection = (lch(SELECTION_L, rest[1]['C'], rest[1]['h']) if len(rest) > 1
+                 else lch(SELECTION_L, sC * 0.55, sh))
+    roles['selection'] = lift(selection, [bg], MIN_SELECTION_CONTRAST + 0.05)
     for name in ('accent', 'accent_alt', 'border_active'):
         roles[name + '_bright'] = brighter(roles[name], ink_grounds)
-    border_c = min(0.04, max(C, accent_c * 0.3))
-    roles['border'] = lch(L + 0.24, border_c, accent_h if chromatic else h)
+    roles['border'] = lch(GROUND_L + 0.24, min(0.05, max(C0, sC * 0.3)), sh)
 
-    # Selection: a highlight behind selected rows, in the wallpaper's colours, with its own ink.
-    def selection_score(colour):
-        sL, sC, _ = lch_of(colour)
-        return sC - abs(sL - 0.68)
-    choices = sorted([c for c in remaining if delta_e(c, roles['accent']) >= 0.05], key=selection_score, reverse=True)
-    if choices:
-        selection = choices[0]
-    else:
-        aL, aC, ah = lch_of(roles['accent'])
-        selection = lch(min(0.85, max(0.6, aL - 0.06)), aC * 0.7, ah)
-    roles['selection'] = lift(selection, [bg], MIN_SELECTION_CONTRAST + 0.05)
-
-    # Status roles.
-    # A raw colour already serving as an accent is not reused for a state.
-    accent = roles['accent']
-    taken = {accent_raw, accent_alt_raw, border_active_raw}
-    for name, anchor in STATUS_ANCHORS:
-        near = [c for c in palette16 if c not in taken and lch_of(c)[1] >= STATUS_MIN_C
-                and abs(hue_offset(lch_of(c)[2], anchor)) <= STATUS_WINDOW]
-        if near:
-            pick = max(near, key=lambda c: (lch_of(c)[1], -abs(hue_offset(lch_of(c)[2], anchor))))
-            sL, sC, sh = lch_of(pick)
-            preferred = (sL, min(sC, STATUS_MAX_C), sh)
-            notes[name] = 'raw'
-        else:
-            pull = max(-STATUS_PULL, min(STATUS_PULL, hue_offset(anchor, accent_h))) if chromatic else 0.0
-            preferred = (STATUS_L, max(STATUS_C[0], min(STATUS_C[1], accent_c)), (anchor + pull) % 360)
-            notes[name] = 'synth'
-        roles[name] = status_colour(preferred, anchor, accent, ink_grounds)
-        roles[name + '_bright'] = brighter(roles[name], ink_grounds)
-
-    # Extracted colours: every distinct raw colour, readable, nothing else changed.
-    chromatic_raw = [c for c in candidates if delta_e(c, raw_foreground) >= 0.04] or [accent_raw]
+    # Extracted: the families in rank, readable, nothing else changed; tones of the seed when
+    # the wallpaper has none.
+    pool = [f for f in fams if f['C'] >= FAMILY_MIN_C][:EXTRACTED]
+    extracted = ([lch(f['L'], f['C'], f['h']) for f in pool] if pool else
+                 [lch(0.78, sC * 0.8, (sh + d) % 360) for d in (0, 40, -40, 20, -20)] + [roles['accent_alt']])
     for index in range(EXTRACTED):
-        roles[f'extracted_{index + 1}'] = lift(chromatic_raw[index % len(chromatic_raw)], ink_grounds)
+        roles[f'extracted_{index + 1}'] = lift(extracted[index % len(extracted)], ink_grounds)
+
+    # Status roles. A family already serving as an accent is not reused for a state.
+    taken = [sh] + [f['h'] for f in (second, rest[0] if rest else None) if f]
+    for name, anchor in STATUS_ANCHORS:
+        near = [f for f in fams if f['C'] >= STATUS_MIN_C
+                and all(abs(hue_offset(f['h'], t)) > STATUS_TAKEN for t in taken)
+                and abs(hue_offset(f['h'], anchor)) <= STATUS_WINDOW]
+        if near:
+            pick = max(near, key=lambda f: f['share'])
+            preferred = (pick['L'], min(pick['C'], STATUS_MAX_C), pick['h'])
+            notes[name] = 'family'
+        else:
+            pull = max(-STATUS_PULL, min(STATUS_PULL, hue_offset(anchor, sh))) if sC >= CHROMATIC_C else 0.0
+            preferred = (STATUS_L, max(STATUS_C[0], min(STATUS_C[1], sC)), (anchor + pull) % 360)
+            notes[name] = 'synth'
+        roles[name] = status_colour(preferred, anchor, roles['accent'], ink_grounds)
+        roles[name + '_bright'] = brighter(roles[name], ink_grounds)
 
     roles['on_accent'] = ink_on(roles['accent'])
     roles['on_selection'] = ink_on(roles['selection'])
     roles['on_error'] = ink_on(roles['error'])
+    notes['families'] = len(fams)
+    notes['seed'] = (sh, sC, fams[0]['share'] if fams else 0.0)
     return roles, notes
 
 
@@ -376,10 +443,10 @@ def format_role(name, value):
 
 def main():
     if len(sys.argv) != 3:
-        print('Usage: palette-interpreter.py <raw.env> <semantic.env>', file=sys.stderr)
+        print('Usage: palette-interpreter.py <wallpaper> <semantic.env>', file=sys.stderr)
         return 1
     try:
-        roles, notes = interpret(*parse(sys.argv[1]))
+        roles, notes = interpret(wallpaper_families(sys.argv[1]))
     except (OSError, ValueError) as error:
         print(f'Error: {error}', file=sys.stderr)
         return 1
@@ -388,8 +455,9 @@ def main():
         return 2
     with open(sys.argv[2], 'w') as handle:
         handle.write(''.join(format_role(name, roles[name]) for name in ORDER))
-    print('[palette-interpreter] background L {:.3f}, accent {}, status {}'.format(
-        lch_of(roles['background'])[0], roles['accent'],
+    seed_h, seed_c, seed_share = notes['seed']
+    print('[palette-interpreter] {} families, seed {:.0f}° C {:.3f} over {:.0%}, accent {}, status {}'.format(
+        notes['families'], seed_h, seed_c, seed_share, roles['accent'],
         ' '.join(f'{name}={notes[name]}' for name, _ in STATUS_ANCHORS)))
     return 0
 

@@ -22,7 +22,8 @@ failed() {
 if ! running; then
     rm -f "$socket" "$lock"
     mkdir -p "${log%/*}"
-    easyeffects --service-mode >"$log" 2>&1 &
+    # --service-mode alone still shows the window; --hide-window keeps it closed.
+    easyeffects --service-mode --hide-window >"$log" 2>&1 &
 fi
 for _ in {1..50}; do
     sleep 0.2

@@ -10,8 +10,7 @@ import Quickshell
 // - Clipboard: the entries as cards in three columns, newest across the top: a picture, a
 //   colour's swatch, or the text (code and paths in the mono face), over the kind's icon and, on
 //   the entry in use, its pin and remove buttons. A pinned entry shows its pin.
-// - Emoji: Recent, then each group under its name (no names while searching). An emoji that
-//   comes in skin tones spreads them over its row when the pointer is on it, or on Enter (Left/Right, Enter types one, Escape goes back).
+// - Emoji: Recent, then each group under its name (no names while searching).
 // The selection follows the pointer and the arrows, shown by a glow that comes up slowly behind
 // it (the icon or emoji itself blurred, a clipboard card's shape) and dies away as slowly after.
 // The arrows move in two dimensions everywhere, Return runs, Escape closes, Backspace in an empty
@@ -100,12 +99,6 @@ Item {
         root.pointerKnown = true;
         if (!moved) return;
         Launcher.selected = index;
-        // An emoji that comes in skin tones offers them as soon as the pointer is on it.
-        const row = Launcher.results[index];
-        if (Launcher.mode === "emoji" && row && row.skinTones && row.skinTones.length && Launcher.skinRow !== row) {
-            Launcher.skinRow = row;
-            Launcher.skinTone = 0;
-        }
     }
     Connections {
         target: Launcher
@@ -217,9 +210,8 @@ Item {
             const key = event.key, mode = Launcher.mode;
             const vertical = key === Qt.Key_Up ? -1 : key === Qt.Key_Down ? 1 : key === Qt.Key_PageUp ? -4 : key === Qt.Key_PageDown ? 4 : 0;
             const sideways = key === Qt.Key_Left || key === Qt.Key_Backtab ? -1 : key === Qt.Key_Right || key === Qt.Key_Tab ? 1 : 0;
-            if (key === Qt.Key_Escape) { if (Launcher.skinRow) Launcher.skinRow = null; else Launcher.close(); }
+            if (key === Qt.Key_Escape) Launcher.close();
             else if (key === Qt.Key_Return || key === Qt.Key_Enter) Launcher.activateSelected();
-            else if (Launcher.skinRow) { if (sideways) Launcher.move(sideways); }
             else if (key === Qt.Key_Backspace) Launcher.setMode("apps");
             else if (key === Qt.Key_Delete) Launcher.removeSelected();
             else if (mode === "apps") Launcher.move(vertical * root.columns + sideways);
@@ -544,7 +536,6 @@ Item {
                     id: erow
                     required property var modelData
                     required property int index
-                    readonly property Item active: ListView.isCurrentItem && cells.count > emojiRows.column && emojiRows.column >= 0 ? cells.itemAt(emojiRows.column) : null
                     width: emojiRows.width
                     height: modelData.header ? root.headerHeight : root.emojiCell
                     z: 1
@@ -602,75 +593,6 @@ Item {
                 visible: emojiRows.count === 0
                 text: Emoji.error || (Emoji.items.length ? "No emoji match" : "")
                 role: "supporting"
-            }
-        }
-    }
-
-    // An emoji's skin tones, over its cell: the emoji itself where the cell is, its five tones to
-    // the right (shifted left near the page's end). It opens when the pointer comes onto such an
-    // emoji, or on Enter; the pointer on a tone chooses it, a click (or Enter) types it, and the
-    // pointer leaving it closes it.
-    Rectangle {
-        id: skins
-        readonly property var row: Launcher.skinRow
-        readonly property Item cell: emojiRows.currentItem ? emojiRows.currentItem.active : null
-        readonly property real pad: Theme.tightGap
-        // mapToItem is not a binding of its own: the scroll and the cell's place are read here.
-        readonly property point at: cell && row ? (emojiRows.contentY, cell.x, cell.parent.y, stage.x, cell.mapToItem(root, 0, 0)) : Qt.point(0, 0)
-        visible: !!row && !!cell && Launcher.mode === "emoji"
-        width: strip.width + pad * 2; height: root.emojiCell + pad * 2
-        x: Math.max(Theme.inset, Math.min(root.width - width - Theme.inset, at.x - pad))
-        y: at.y - pad
-        z: 2
-        radius: Theme.cardRadius
-        color: Theme.palette.popup
-        border.width: 1
-        border.color: Theme.palette.edge
-        opacity: 0
-        NumberAnimation { id: skinsIn; target: skins; property: "opacity"; from: 0; to: 1; duration: Theme.motionFast; easing.type: Easing.OutCubic }
-        onVisibleChanged: if (visible) skinsIn.restart()
-        // It keeps the pointer from the cells under it, and goes when the pointer leaves it.
-        HoverHandler { blocking: true; onHoveredChanged: if (!hovered && skins.visible) Launcher.skinRow = null }
-        Row {
-            id: strip
-            x: skins.pad; y: skins.pad
-            Repeater {
-                model: skins.row ? [skins.row.glyph].concat(skins.row.skinTones) : []
-                delegate: Item {
-                    id: choice
-                    required property string modelData
-                    required property int index
-                    width: root.emojiCell; height: root.emojiCell
-                    readonly property bool current: !!Launcher.skinRow && Launcher.skinTone === index
-                    property real glow: 0
-                    property bool settled: false
-                    Behavior on glow { enabled: choice.settled; NumberAnimation { duration: Theme.motionGlow; easing.type: Easing.InOutSine } }
-                    Component.onCompleted: { glow = Qt.binding(() => choice.current ? 1 : 0); settled = true; }
-                    MultiEffect {
-                        anchors.fill: toneGlyph
-                        source: toneGlyph
-                        visible: choice.glow > 0
-                        opacity: choice.glow
-                        scale: 1.35
-                        blurEnabled: true; blur: 1; blurMax: 32
-                        saturation: .4; brightness: .15
-                        autoPaddingEnabled: true
-                    }
-                    Text {
-                        id: toneGlyph
-                        anchors.centerIn: parent
-                        text: choice.modelData
-                        font.family: "Noto Color Emoji"
-                        font.pixelSize: 30
-                        textFormat: Text.PlainText
-                    }
-                    HoverHandler { onHoveredChanged: if (hovered) Launcher.skinTone = choice.index }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { Launcher.skinTone = choice.index; Launcher.activateSelected(); }
-                    }
-                }
             }
         }
     }

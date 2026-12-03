@@ -15,8 +15,7 @@ import "Fuzzy.js" as Fuzzy
 // - clipboard (Super+V): the history (Clipboard), pinned entries first. Enter copies an entry
 //   again; its pin button keeps it; Shift+Delete removes it.
 // - emoji (Super+.): with no query, the most picked (Recent), then each Unicode group (`section`).
-//   Enter types the emoji into the window that had the keyboard. One that comes
-//   in skin tones offers them first (`skinRow`): Left/Right choose, Enter types it, Escape goes back.
+//   Enter types the emoji into the window that had the keyboard.
 // Backspace in an empty search box goes back to apps. LauncherView draws it in LauncherWindow
 // (layer q0-launcher). The `launcher` IPC target: toggle, open, close, toggleMode(mode),
 // search(query), activate(index), remove(index), pin(index), launch(id), inspect.
@@ -29,9 +28,6 @@ Singleton {
     property string mode: "apps"
     property string query: ""
     property int selected: 0
-    // The emoji row whose skin tones are offered, and the one chosen (0 is the emoji itself).
-    property var skinRow: null
-    property int skinTone: 0
     // Apps launched from the launcher, by desktop entry id: {id: count}.
     property var counts: ({})
     readonly property int maxResults: 60
@@ -42,15 +38,13 @@ Singleton {
     // The web row's browser: Zen, which searches with its default engine.
     readonly property var browser: apps.find(entry => entry.id === "zen") || null
     readonly property var results: build(mode, query.trim(), apps, counts, Emoji.items, Emoji.counts, Clipboard.items)
-    onQueryChanged: { selected = 0; skinRow = null; }
+    onQueryChanged: selected = 0
     onModeChanged: {
         selected = 0;
-        skinRow = null;
         if (mode === "emoji") Emoji.load();
         if (mode === "clipboard") Clipboard.refresh();
     }
     onResultsChanged: selected = Math.max(0, Math.min(selected, results.length - 1))
-    onSelectedChanged: skinRow = null
 
     function boost(id: string, table: var): real {
         return 14 * Math.log2(1 + (table[id] || 0));
@@ -82,7 +76,7 @@ Singleton {
     function build(mode: string, q: string, entries: var, table: var, emoji: var, emojiCounts: var, clips: var): var {
         if (mode === "emoji") {
             const row = (item, section, prefix) => ({kind: "emoji", key: prefix + item.glyph, section: section,
-                name: item.name, glyph: item.glyph, skinTones: item.skinTones});
+                name: item.name, glyph: item.glyph});
             // No query: the most picked first (Recent), then every emoji under its Unicode group.
             if (!q.length) {
                 const recent = emoji.filter(item => emojiCounts[item.glyph])
@@ -160,10 +154,8 @@ Singleton {
         if (!row) return false;
         if (row.kind === "app") return launch(row.entry);
         if (row.kind === "emoji") {
-            if (row.skinTones && row.skinTones.length && skinRow !== row) { skinRow = row; skinTone = 0; return true; }
-            const glyph = skinRow === row && skinTone > 0 ? row.skinTones[skinTone - 1] : row.glyph;
             Emoji.picked(row.glyph);
-            type(glyph);
+            type(row.glyph);
             return true;
         }
         if (row.kind === "clip") Clipboard.copy(row.item);
@@ -185,7 +177,6 @@ Singleton {
         return true;
     }
     function move(step: int): void {
-        if (skinRow) { skinTone = Math.max(0, Math.min(skinRow.skinTones.length, skinTone + step)); return; }
         if (results.length) selected = Math.max(0, Math.min(results.length - 1, selected + step));
     }
     function setQuery(text: string): void { query = text; }
@@ -215,7 +206,7 @@ Singleton {
         const out = {kind: row.kind, name: row.name};
         if (row.kind === "app") Object.assign(out, {id: row.entry.id, icon: row.icon, terminal: row.entry.runInTerminal, command: command(row.entry)});
         if (row.kind === "emoji" && row.section) out.section = row.section;
-        if (row.kind === "emoji") Object.assign(out, {glyph: row.glyph, skinTones: row.skinTones || []});
+        if (row.kind === "emoji") out.glyph = row.glyph;
         if (row.kind === "clip") Object.assign(out, {id: row.item.id, pinned: !!row.item.pinned});
         return out;
     }
@@ -257,7 +248,6 @@ Singleton {
         function launch(id: string): bool { return root.launch(root.find(id)); }
         function inspect(): string {
             return JSON.stringify({visible: root.visible, closing: root.closing, mode: root.mode, query: root.query, selected: root.selected,
-                skinRow: root.skinRow ? root.skinRow.glyph : null, skinTone: root.skinTone,
                 apps: root.apps.length, emoji: Emoji.items.length, clipboard: Clipboard.items.length, pins: Clipboard.pins.length,
                 results: root.results.slice(0, 10).map(row => root.describe(row))});
         }

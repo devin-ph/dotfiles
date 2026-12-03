@@ -21,13 +21,15 @@ ShellRoot {
     // Captures (`capture` target in Capture): the capture overlay, the annotator and the pins.
     CaptureWindow {}
     AnnotatorWindow {}
+    // Settings (`settings` target in Settings), a window of its own.
+    SettingsWindow {}
     Variants {
         model: Pins.items
         delegate: PinWindow {}
     }
     // Singletons are made on first use; night light must be up at login so its saved state and
     // schedule apply before the Control centre is ever opened.
-    Component.onCompleted: { void Mixer.ready; void Launcher.visible; void Picker.visible; void KeyGuide.visible; void Power.visible; void Capture.phase; void Annotator.visible; void NightLight.on; }
+    Component.onCompleted: { void Mixer.ready; void Launcher.visible; void Picker.visible; void KeyGuide.visible; void Power.visible; void Capture.phase; void Annotator.visible; void Settings.visible; void NightLight.on; }
     Variants {
         model: Quickshell.screens
         delegate: Bar {

@@ -5,11 +5,17 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 
 // The audio model (ADR-0005): output and input devices with the default of each, and
-// application streams, each with volume and mute; sound cards with their profiles and ports.
-// The bar's audio control and the control centre (its volume, the Output and Input panels) draw it; the `mixer` IPC target
-// exposes the same functions. Volumes are perceptual percentages, as
-// wpctl shows them, limited to 100. Setting a default writes PipeWire's configured default
-// (what wpctl set-default and pavucontrol write); the session manager then switches to it.
+// application streams, each with volume and mute; sound cards with their profiles and ports. The bar's audio control, the control centre (its volume, the Output and
+// Input panels) and Settings' Sound page draw it; the `mixer` IPC target exposes the same
+// functions. Volumes are perceptual percentages, as wpctl shows them, limited to 100. Setting a
+// default writes PipeWire's configured default (what wpctl set-default writes); the session
+// manager then switches to it. Everything is written to PipeWire and WirePlumber, nothing kept
+// here (repo docs/adr/0009).
+// The microphone's noise filter is EasyEffects' chain (the easyeffects config), always on: while
+// EasyEffects runs, its filtered source is the default input, and the filter listens to the
+// microphone with the highest priority (EasyEffects picks it itself, a USB or Bluetooth one over
+// the laptop's). `microphone` is that real microphone: its level and meter are what the person
+// speaks into, and muting mutes it with the filter (the microphone key comes here too).
 Singleton {
     id: root
     readonly property bool ready: Pipewire.ready
@@ -27,12 +33,64 @@ Singleton {
     readonly property var recording: nodes.filter(n => n.type === PwNodeType.AudioInStream)
     readonly property var streams: playback.concat(recording)
     readonly property var defaultSink: ready ? Pipewire.defaultAudioSink : null
+    // The output people mean: the default sink, or the one chosen while WirePlumber has moved the
+    // default to EasyEffects' own sink. It does that when the chosen port is unavailable, as the
+    // laptop's speakers are while headphones are in the jack: they still play, through that sink.
+    readonly property var output: defaultSink && !isDevice(defaultSink) && Pipewire.preferredDefaultAudioSink ? Pipewire.preferredDefaultAudioSink : defaultSink
     readonly property var defaultSource: ready ? Pipewire.defaultAudioSource : null
+    // EasyEffects' filtered microphone, while EasyEffects runs.
+    readonly property var filterSource: virtualSources.find(n => n.name === "easyeffects_source") || null
+    // Sources a person speaks into: hardware ones, not a filter's.
+    readonly property var microphones: sources.filter(n => isDevice(n))
+    // The one the filter listens to: EasyEffects' own pick, the highest priority.session (the
+    // newest on a tie).
+    readonly property var filterInput: microphones.reduce((best, n) => !best || outranks(n, best) ? n : best, null)
+    function outranks(a: var, b: var): bool {
+        const pa = a.properties || {}, pb = b.properties || {};
+        const ra = Number(pa["priority.session"]) || 0, rb = Number(pb["priority.session"]) || 0;
+        return ra > rb || ra === rb && (Number(pa["object.serial"]) || 0) > (Number(pb["object.serial"]) || 0);
+    }
+    readonly property bool filtered: !!filterSource && defaultSource === filterSource
+    readonly property var microphone: filtered ? filterInput : defaultSource
+    // Muting mutes the real microphone and the filter together, so an app moved to the real one
+    // hears nothing either.
+    readonly property bool micMuted: muted(microphone) || filtered && muted(filterSource)
+    function setMicMuted(mute: bool): void {
+        setMuted(microphone, mute);
+        if (filtered) setMuted(filterSource, mute);
+    }
+    function toggleMicMute(): void { setMicMuted(!micMuted); }
+    // The filter is the default input while it runs and takes the microphone the system would
+    // pick anyway. A lower microphone chosen on purpose stays the default, unfiltered.
+    function keepFilter(): void {
+        if (filterSource && defaultSource && defaultSource !== filterSource && defaultSource === filterInput) setDefault(filterSource);
+    }
+    Timer { id: filterLater; interval: 600; onTriggered: root.keepFilter() }
+    onDefaultSourceChanged: filterLater.restart()
+    onFilterSourceChanged: { filterLater.restart(); if (filterSource) filterStarting = false; }
+    onFilterInputChanged: filterLater.restart()
+    // Whether the easyeffects config is installed, and asking EasyEffects to start.
+    property bool filterInstalled: false
+    property bool filterStarting: false
+    Process {
+        running: true
+        command: ["sh", "-c", 'test -x "$HOME/.local/bin/easyeffects-login"']
+        onExited: code => root.filterInstalled = code === 0
+    }
+    function startFilter(): void {
+        if (filterSource || filterStarting) return;
+        filterStarting = true;
+        startGrace.restart();
+        Quickshell.execDetached(["sh", "-c", 'exec "$HOME/.local/bin/easyeffects-login"']);
+    }
+    Timer { id: startGrace; interval: 10000; onTriggered: root.filterStarting = false }
     PwObjectTracker { objects: root.sinks.concat(root.sources, root.streams) }
     PwObjectTracker { objects: root.untyped }
     // Virtual sources' levels by node id: {volume (perceptual 0..1, as wpctl), muted}.
     property var virtualLevels: ({})
     function isVirtual(node: var): bool { return !!node && virtualSources.includes(node); }
+    // A device sound can go to or come from: not a filter's own (EasyEffects' sink and source).
+    function isDevice(node: var): bool { return available(node) && !isVirtual(node) && String((node.properties || {})["node.virtual"]) !== "true"; }
     onVirtualSourcesChanged: virtualRefresh.restart()
     Timer { id: virtualRefresh; interval: 40; onTriggered: root.readVirtualLevels() }
     function readVirtualLevels(): void {
@@ -125,20 +183,24 @@ Singleton {
     // The bar's volume icon: muted, the speaker struck through; headphones or a headset as
     // themselves; speakers (the laptop's, a screen's) by their level.
     readonly property string outputIcon: {
-        if (!available(defaultSink) || muted(defaultSink)) return "local/speaker-slash";
-        const device = deviceIcon(defaultSink), v = volume(defaultSink);
+        if (!available(output) || muted(output)) return "local/speaker-slash";
+        const device = deviceIcon(output), v = volume(output);
         if (device === "local/headphones" || device === "local/headset") return device;
-        return v <= 0 ? "local/speaker-none" : v < 50 ? "local/speaker-low" : "local/speaker-high";
+        return speakerIcon(v, false);
     }
-    // Where a device plays or listens: its active port ("Headphones", "Internal Microphone"),
-    // which Quickshell's nodes do not carry, else its name.
+    // A speaker by its level, struck through while muted.
+    function speakerIcon(level: real, mute: bool): string {
+        return mute ? "local/speaker-slash" : level <= 0 ? "local/speaker-none" : level < 50 ? "local/speaker-low" : "local/speaker-high";
+    }
+    // Each device's active port by device name ("Headphones", "Internal Microphone"), which
+    // Quickshell's nodes do not carry.
     property var ports: ({})
     // The active port's type by device name: Speaker, Headphones, Headset, HDMI…
     property var portTypes: ({})
-    function place(node: var): string { return available(node) ? ports[node.name] || label(node) : ""; }
     // A device as people call it: a Bluetooth device by its name, a card by its active port
     // ("Speaker", "Headphones", "Internal Microphone"), else its description.
     function deviceName(node: var): string {
+        if (node && node === filterSource) return "Noise filter";
         const props = node && node.properties || {};
         return props["device.api"] === "bluez5" ? label(node) : ports[node ? node.name : ""] || label(node);
     }
@@ -162,6 +224,10 @@ Singleton {
             : /hdmi|displayport/.test(kind) ? "local/monitor" : /speaker/.test(kind) ? "local/laptop" : "local/speaker-hifi";
     }
     function readPorts(): void { if (!portReader.running) portReader.running = true; }
+    // A port built into the machine (its speakers, its own microphone) is always there to choose:
+    // ALSA calls the speakers unavailable while headphones are in the jack, yet they still play
+    // when chosen. A jack's port (headphones, a headset, HDMI) is hidden while nothing is plugged in.
+    function builtIn(port: var): bool { return /^speaker$/i.test(port.type || "") || /internal/i.test(port.name || ""); }
     Component.onCompleted: readPorts()
     Process {
         id: portReader
@@ -177,7 +243,7 @@ Singleton {
                         const port = (d.ports || []).find(p => p.name === d.active_port);
                         if (port) { found[d.name] = port.description; types[d.name] = port.type || ""; }
                         choices[d.name] = {active: d.active_port || "", card: (d.properties || {})["device.name"] || "",
-                            ports: (d.ports || []).filter(p => p.availability !== "not available").map(p => ({name: p.name, description: p.description, type: p.type || ""}))};
+                            ports: (d.ports || []).filter(p => p.availability !== "not available" || root.builtIn(p)).map(p => ({name: p.name, description: p.description, type: p.type || ""}))};
                     }
                 }
                 root.ports = found;
@@ -187,9 +253,9 @@ Singleton {
             }
         }
     }
-    // Sound cards and their profiles (the Output and Input panels' Bluetooth call profile): {name, description, bus, active, profiles:
-    // [{name, description}]}, the profiles a user would pick (available ones, Off last, no Pro
-    // Audio). A card shows only while it has one to pick besides Off, or is in use.
+    // Sound cards and their profiles, for a Bluetooth headset's call and music profiles in the input
+    // list: {name, description, bus, active, profiles: [{name, description}]} (available ones, Off
+    // last, no Pro Audio).
     property var cards: []
     // A device's ports to choose from, by device name: {active, card, ports: [{name, description, type}]}.
     property var portChoices: ({})
@@ -225,15 +291,15 @@ Singleton {
         portsLater.restart();
     }
     Timer { id: portsLater; interval: 400; onTriggered: root.readPorts() }
-    // The Output and Input panels' one list: each device in reach, or each of its ports when it
+    // The output and input lists (the Output and Input panels, Sound): each device in reach, or each of its ports when it
     // has two or more, as an entry of its own: {key, node, port, card, profile, label, icon, current}.
     // A Bluetooth headset playing in its music profile adds its microphone as an input entry:
     // choosing it switches the headset to its call profile, and choosing another input switches it
     // back.
     function choicesFor(input: bool): var {
         // A filter's own devices (EasyEffects' sink and source) are not places for sound to go.
-        const nodes = (input ? sources : sinks).filter(n => available(n) && !isVirtual(n) && String((n.properties || {})["node.virtual"]) !== "true");
-        const chosen = input ? defaultSource : defaultSink, out = [];
+        const nodes = input ? microphones : sinks.filter(n => isDevice(n));
+        const chosen = input ? microphone : output, out = [];
         for (const n of nodes) {
             const c = portChoices[n.name];
             if (c && c.ports.length > 1)
@@ -256,8 +322,13 @@ Singleton {
             if (music && !(item.node && item.node.name.includes(card.name.replace(/^bluez_card\./, "")))) setProfile(card, music);
         }
         if (item.card) { callCard = item.card.name; setProfile(item.card, item.profile); callSource.restart(); return; }
-        setDefault(item.node);
+        if (input) useMicrophone(item.node); else setDefault(item.node);
         if (item.port) setPort(item.node, item.port);
+    }
+    // A microphone to speak into: through the filter when the filter takes it, else on its own
+    // (keepFilter turns the filter on once a microphone left this one).
+    function useMicrophone(node: var): void {
+        setDefault(filterSource && node === filterInput ? filterSource : node);
     }
     // The headset's microphone appears a moment after its profile changes: make it the input then.
     Timer {
@@ -268,7 +339,7 @@ Singleton {
         onTriggered: {
             const address = root.callCard.replace(/^bluez_card\./, "");
             const source = root.sources.find(n => n.name.includes(address));
-            if (source) { root.setDefault(source); stop(); } else if (++tries > 20) stop();
+            if (source) { root.useMicrophone(source); stop(); } else if (++tries > 20) stop();
         }
     }
     // Apps recording from a microphone (Discord, a browser call), by name; the shell's own spectrum,
@@ -292,6 +363,8 @@ Singleton {
     function inspection(): var {
         const name = node => node ? node.name : null;
         return {ready: ready, defaultSink: name(defaultSink), defaultSource: name(defaultSource),
+            output: name(output), filter: {source: name(filterSource), input: name(filterInput), filtered: filtered, installed: filterInstalled},
+            microphone: entry(microphone), micMuted: micMuted,
             preferredSink: ready ? name(Pipewire.preferredDefaultAudioSink) : null,
             preferredSource: ready ? name(Pipewire.preferredDefaultAudioSource) : null,
             sinks: sinks.map(entry), sources: sources.map(entry),
@@ -307,5 +380,25 @@ Singleton {
         function setDefault(id: int): bool { return root.setDefault(root.find(id)); }
         function setVolume(id: int, percent: real): bool { return root.setVolume(root.find(id), percent); }
         function setMuted(id: int, muted: bool): bool { return root.setMuted(root.find(id), muted); }
+        // The volume and microphone keys (volume-control): up, down, mute or mic-mute on what the
+        // sheets show (the output, the real microphone with the filter), then the OSD.
+        function key(name: string): bool {
+            if (name === "mic-mute") {
+                const next = !root.micMuted;
+                root.setMicMuted(next);
+                return Osd.show("microphone", root.volume(root.microphone), next);
+            }
+            const sink = root.output;
+            if (!root.available(sink)) return false;
+            if (name === "mute") {
+                const next = !root.muted(sink);
+                root.setMuted(sink, next);
+                return Osd.show("volume", root.volume(sink), next);
+            }
+            if (name !== "up" && name !== "down") return false;
+            const level = Math.max(0, Math.min(100, root.volume(sink) + (name === "up" ? 5 : -5)));
+            root.setVolume(sink, level);
+            return Osd.show("volume", level, root.muted(sink));
+        }
     }
 }

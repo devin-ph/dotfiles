@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
 # volume-control {up|down|mute|mic-mute} - volume and mic keys (hypr/keybinds.lua).
-# Changes the level with wpctl, then shows it on the UI host's OSD (ui-host-osd).
+# The UI host changes the level its sheets show and shows the OSD (Mixer: the output chosen even
+# while the default is EasyEffects' sink, the real microphone muted with the noise filter).
+# Without it, wpctl changes the defaults and ui-host-osd shows the result.
 set -euo pipefail
 
 case "${1:-}" in
-    up)       wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ ;;
-    down)     wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
-    mute)     wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
-    mic-mute) wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
+    up|down|mute|mic-mute) ;;
     *)
         echo "Usage: $0 {up|down|mute|mic-mute}" >&2
         exit 1
         ;;
+esac
+"${BASH_SOURCE[0]%/*}/ui-host-call" mixer key "$1" && exit 0
+
+case "$1" in
+    up)       wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+    down)     wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+    mute)     wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+    mic-mute) wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
 esac
 
 if [ "$1" = mic-mute ]; then

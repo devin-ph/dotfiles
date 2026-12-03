@@ -10,7 +10,9 @@ import "Fuzzy.js" as Fuzzy
 // - apps (Super+R), the default: installed applications (the desktop entries Quickshell finds in
 //   the XDG data dirs, minus NoDisplay ones), ranked by a fuzzy match of the query against the
 //   name, generic name, keywords and id. An entry's actions (Zen's New Private Window) are ranked
-//   with them once a word of the query starts a word of the action's name ("zen private").
+//   with them once a word of the query starts a word of the action's name ("zen private"). Settings
+//   is listed as one of the apps, made here from Settings.pages, each page as one of its actions,
+//   named as a place in it ("sound" finds "Settings › Sound").
 //   Apps and actions launched often rank first among equals; with no query the apps are listed
 //   by launch count, then name. When nothing matches, one result searches the web with Zen.
 // - files: `/` typed first in apps. Files and folders under home (Files) whose path holds every
@@ -39,7 +41,11 @@ Singleton {
     readonly property int recentEmoji: 12
     readonly property var modes: ["apps", "files", "clipboard", "emoji"]
     readonly property string terminal: Quickshell.env("Q0_TERMINAL") || "kitty"
-    readonly property var apps: DesktopEntries.applications.values.filter(entry => !entry.noDisplay)
+    readonly property var apps: DesktopEntries.applications.values.filter(entry => !entry.noDisplay).concat([settings])
+    // Settings shaped like a desktop entry, its pages as actions.
+    readonly property var settings: ({id: "settings", name: "Settings", genericName: "", keywords: ["preferences", "system settings"],
+        icon: "preferences-system", runInTerminal: false, command: [], settings: true,
+        actions: Settings.pages.map(page => ({id: page.key, name: page.name, label: "Settings › " + page.name, command: []}))})
     // The web row's browser: Zen, which searches with its default engine.
     readonly property var browser: apps.find(entry => entry.id === "zen") || null
     readonly property var results: build(mode, query.trim(), apps, counts, Emoji.items, Emoji.counts, Clipboard.items, Files.items)
@@ -140,7 +146,7 @@ Singleton {
         }
         const found = rank(q, entries, table);
         const rows = found.map(({entry, action}) => action
-            ? {kind: "action", key: "action:" + countId(entry, action), entry: entry, action: action, name: action.name,
+            ? {kind: "action", key: "action:" + countId(entry, action), entry: entry, action: action, name: action.label || action.name,
                icon: entry.icon || "application-x-executable"}
             : {kind: "app", key: "app:" + entry.id, entry: entry, name: entry.name, icon: entry.icon || "application-x-executable"});
         if (q.length && !found.length && browser)
@@ -157,11 +163,14 @@ Singleton {
     }
     function launch(entry: var, action: var): bool {
         if (!entry) return false;
-        const argv = command(entry, action);
-        if (!argv.length) return false;
-        const context = {command: argv};
-        if (entry.workingDirectory) context.workingDirectory = entry.workingDirectory;
-        Quickshell.execDetached(context);
+        if (entry.settings) Settings.open(action ? action.id : "");
+        else {
+            const argv = command(entry, action);
+            if (!argv.length) return false;
+            const context = {command: argv};
+            if (entry.workingDirectory) context.workingDirectory = entry.workingDirectory;
+            Quickshell.execDetached(context);
+        }
         const id = countId(entry, action);
         const next = Object.assign({}, counts);
         next[id] = (next[id] || 0) + 1;

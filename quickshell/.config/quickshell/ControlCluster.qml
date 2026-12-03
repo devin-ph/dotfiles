@@ -97,8 +97,7 @@ Item {
                     id: micButton
                     visible: Mixer.listening.length > 0
                     compact: true; joined: true
-                    readonly property var source: Mixer.defaultSource
-                    readonly property bool off: Mixer.muted(source)
+                    readonly property bool off: Mixer.micMuted
                     accent: Theme.palette.toneAudio
                     symbol: off ? "local/microphone-slash" : "local/microphone"
                     ink: off ? Theme.palette.muted : Theme.palette.toneAudio
@@ -109,21 +108,21 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.RightButton
-                        onClicked: Mixer.toggleMute(micButton.source)
+                        onClicked: Mixer.toggleMicMute()
                     }
                 }
                 ControlButton {
                     id: audioButton
                     compact: true; joined: true
                     accent: Theme.palette.toneAudio
-                    readonly property var sink: Mixer.defaultSink
+                    readonly property var sink: Mixer.output
                     symbol: Mixer.outputIcon
                     ink: Mixer.muted(sink) ? Theme.palette.muted : Theme.palette.toneAudio
                     selected: cluster.open
                     // Where the sound plays and the microphone listens, with their levels (grey while muted).
                     hint: Mixer.available(sink) ? "" : "Audio unavailable"
-                    hintRows: !Mixer.available(sink) ? [] : [sink, Mixer.defaultSource].filter(n => Mixer.available(n))
-                        .map(n => ({label: Mixer.place(n), value: Mixer.volume(n) + "%", muted: Mixer.muted(n)}))
+                    hintRows: !Mixer.available(sink) ? [] : [sink, Mixer.microphone].filter(n => Mixer.available(n))
+                        .map(n => ({label: Mixer.deviceName(n), value: Mixer.volume(n) + "%", muted: n === sink ? Mixer.muted(n) : Mixer.micMuted}))
                     onHoveredChanged: if (hovered) Mixer.readPorts()
                     Accessible.name: "Audio · " + Mixer.reading(sink)
                     onClicked: root.requested("controlcentre")

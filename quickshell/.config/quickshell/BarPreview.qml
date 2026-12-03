@@ -179,7 +179,7 @@ Item {
                         visible: Mixer.listening.length > 0
                         width: Theme.barControlHeight; height: Theme.barControlHeight
                         anchors.verticalCenter: parent.verticalCenter
-                        readonly property bool off: Mixer.muted(Mixer.defaultSource)
+                        readonly property bool off: Mixer.micMuted
                         SymbolIcon {
                             anchors.centerIn: parent
                             width: Theme.barIconSize; height: Theme.barIconSize
@@ -194,7 +194,7 @@ Item {
                             anchors.centerIn: parent
                             width: Theme.barIconSize; height: Theme.barIconSize
                             name: Mixer.outputIcon
-                            ink: Mixer.muted(Mixer.defaultSink) ? root.c.muted : root.c.toneAudio
+                            ink: Mixer.muted(Mixer.output) ? root.c.muted : root.c.toneAudio
                         }
                     }
                     Item {

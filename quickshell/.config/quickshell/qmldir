@@ -105,3 +105,13 @@ Follow 1.0 Follow.qml
 RightSheet 1.0 RightSheet.qml
 ArtTone 1.0 ArtTone.qml
 singleton Fcitx 1.0 Fcitx.qml
+SoundOutput 1.0 SoundOutput.qml
+SoundInput 1.0 SoundInput.qml
+AppLevel 1.0 AppLevel.qml
+AppIcon 1.0 AppIcon.qml
+SoundPage 1.0 SoundPage.qml
+singleton Settings 1.0 Settings.qml
+SettingsWindow 1.0 SettingsWindow.qml
+SettingsView 1.0 SettingsView.qml
+SoundApps 1.0 SoundApps.qml
+NoiseFilterLine 1.0 NoiseFilterLine.qml

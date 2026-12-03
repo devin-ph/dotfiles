@@ -157,18 +157,18 @@ PopupSheet {
                 LevelRow {
                     width: stack.width; keyScope: root.keyScope
                     square.symbol: "local/speaker-hifi"
-                    square.hint: Mixer.deviceName(Mixer.defaultSink)
+                    square.hint: Mixer.deviceName(Mixer.output)
                     square.onClicked: root.openPanel("output")
                     LevelSlider {
                         id: volume
                         anchors.fill: parent
                         keyScope: root.keyScope
-                        readonly property var sink: Mixer.defaultSink
+                        readonly property var sink: Mixer.output
                         figureLeads: true
                         tone: Theme.palette.toneAudio
                         available: Mixer.available(sink)
                         level: Mixer.volume(sink); muted: Mixer.muted(sink); canMute: true; context: sink
-                        symbolFor: value => volume.muted ? "local/speaker-slash" : value <= 0 ? "local/speaker-none" : value < 50 ? "local/speaker-low" : "local/speaker-high"
+                        symbolFor: value => Mixer.speakerIcon(value, volume.muted)
                         Accessible.name: "Volume · " + Mixer.reading(sink)
                         onMoved: (value, target) => Mixer.setVolume(target, Math.round(value))
                         onMuteToggled: Mixer.toggleMute(sink)
@@ -177,21 +177,21 @@ PopupSheet {
                 LevelRow {
                     width: stack.width; keyScope: root.keyScope
                     square.symbol: "local/microphone"
-                    square.hint: Mixer.deviceName(Mixer.defaultSource)
+                    square.hint: Mixer.deviceName(Mixer.microphone)
                     square.onClicked: root.openPanel("input")
                     LevelSlider {
                         id: microphone
                         anchors.fill: parent
                         keyScope: root.keyScope
-                        readonly property var source: Mixer.defaultSource
+                        readonly property var source: Mixer.microphone
                         figureLeads: true
                         tone: Theme.palette.toneAudio
                         available: Mixer.available(source)
-                        level: Mixer.volume(source); muted: Mixer.muted(source); canMute: true; context: source
+                        level: Mixer.volume(source); muted: Mixer.micMuted; canMute: true; context: source
                         symbolFor: value => microphone.muted ? "local/microphone-slash" : "local/microphone"
-                        Accessible.name: "Microphone · " + Mixer.reading(source)
+                        Accessible.name: "Microphone · " + (Mixer.micMuted ? "Muted" : Mixer.reading(source))
                         onMoved: (value, target) => Mixer.setVolume(target, Math.round(value))
-                        onMuteToggled: Mixer.toggleMute(source)
+                        onMuteToggled: Mixer.toggleMicMute()
                     }
                 }
                 // Without a backlight the row stays for night light's way into Display.
@@ -247,12 +247,13 @@ PopupSheet {
                 // The panel this slot draws; it unloads once the slot has left.
                 property string name: ""
                 readonly property bool radio: name === "network" || name === "bluetooth"
-                // Every panel ends the same way: a hairline, then its full tool where one exists
-                // (Settings pages replace them in S16; Bluetooth, Display and Battery have none yet).
+                // Every panel ends the same way: a hairline, then its full tool where one exists:
+                // its Settings page (Sound), or nmtui for Wi-Fi until Settings has a Network page.
+                // Bluetooth, Display and Battery have none yet.
                 readonly property var settings: ({
                     network: {label: "Wi-Fi settings…", command: [Launcher.terminal, "-e", "nmtui"]},
-                    output: {label: "Device settings…", command: ["pavucontrol"]},
-                    input: {label: "Device settings…", command: ["pavucontrol"]}
+                    output: {label: "Sound settings…", page: "sound"},
+                    input: {label: "Sound settings…", page: "sound"}
                 })[name] || null
                 function focusBack(): void { backButton.forceActiveFocus(); }
                 // The panel's row for the sheet's opening: the page itself animates its own opacity.
@@ -313,7 +314,11 @@ PopupSheet {
                             width: parent.width; implicitHeight: Theme.controlHeight
                             Keys.forwardTo: [root.keyScope]
                             text: slot.settings ? slot.settings.label : ""
-                            onClicked: { const command = slot.settings.command; root.dismiss(); Quickshell.execDetached(command); }
+                            onClicked: {
+                                const settings = slot.settings;
+                                root.dismiss();
+                                if (settings.page) Settings.open(settings.page); else Quickshell.execDetached(settings.command);
+                            }
                         }
                     }
                 }

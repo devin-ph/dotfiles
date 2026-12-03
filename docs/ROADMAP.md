@@ -203,10 +203,10 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S15 · Launcher: files and app actions
 
-- [ ] `/` searches files in the home folder: Enter opens one in its default app, Shift+Enter shows it in yazi (Q98)
-- [ ] App actions found by name (Q97)
+- [x] `/` searches files in the home folder: Enter opens one in its default app, Shift+Enter shows it in yazi (Q98); folders too, accents ignored, `~/.config/fd/ignore` honoured
+- [x] App actions found by name, as tiles with the app's icon; a tile's name runs to two lines (Q97)
 - [x] ~~Currency conversion in the calculator (Q100)~~ (dropped: the calculator was removed in S14b)
-- [ ] Reviewed and checked on screen
+- [x] Reviewed and checked on screen
 
 ## S16 · Settings: the window and the Sound page
 

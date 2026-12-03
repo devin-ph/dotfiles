@@ -210,10 +210,10 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S16 · Settings: the window and the Sound page
 
-- [ ] Settings: a floating window in the theme's glass, with pages, opened from the launcher by name and from the sheets' settings buttons (Q84–Q87)
-- [ ] An ADR on where Settings writes (Q88)
-- [ ] Sound page: devices, profiles, app streams, the microphone's noise filter; pavucontrol no longer needed (Q89, Q92)
-- [ ] Reviewed and checked on screen
+- [x] Settings: a floating window in the theme's glass, with pages, opened from the launcher by name and from the sheets' settings buttons (Q84–Q87)
+- [x] An ADR on where Settings writes (Q88)
+- [x] Sound page: devices, app levels, the microphone's noise filter; pavucontrol no longer needed (Q89, Q92; card profiles and a device per app dropped by the user, Q217, Q220)
+- [x] Reviewed and checked on screen
 
 ## S17 · Settings: Network page
 

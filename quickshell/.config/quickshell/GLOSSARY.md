@@ -101,7 +101,7 @@ The sheet for quick controls, opened from the control cluster (audio, network an
 _Avoid_: Quick settings, control panel
 
 **Panel**:
-An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its full tool where one exists (Wi-Fi settings…, Device settings…). Its ← (or Escape) leads back to the main page. A Settings window has pages, not panels.
+An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its full tool where one exists (Wi-Fi settings…, or Sound settings…, which opens Settings' Sound page). Its ← (or Escape) leads back to the main page. Settings has pages, not panels.
 _Avoid_: Page, subpage, submenu
 
 **Notification centre**:
@@ -128,6 +128,20 @@ _Avoid_: Power menu, logout screen, wlogout
 The way a destructive switch in the power overlay runs: only after it has been held, while a ring fills around it.
 _Avoid_: Confirmation dialog, double click
 
+### Settings
+
+**Settings**:
+The window, floating in the theme's glass, that holds everything about an area of the system, one page per area, and stays open on its workspace while other windows are used. It writes straight into the system's own stores and keeps nothing itself. The launcher finds it, and each page by its name; a panel's settings button opens its page.
+_Avoid_: Control centre (the quick-controls sheet), control panel, preferences, system settings app
+
+**Page**:
+One area of Settings, listed in the window's column: Sound so far. A page holds everything about its area; the control centre's panel for it holds the same for its side (Output, Input). The Sound page: the output and where it plays, the microphone and where it listens, and the apps playing (each with its level) and listening.
+_Avoid_: Panel (that is the control centre's), tab, pane, section
+
+**Noise filter**:
+EasyEffects' chain on the microphone, always on: while EasyEffects runs, its filtered microphone is the default input, and it listens to the microphone with the highest priority (a headset's or a USB one over the laptop's). Choosing a lower microphone uses it without the filter, and Sound says so. Nothing else goes through EasyEffects.
+_Avoid_: Noise suppression, EasyEffects (the program), mic effects
+
 ### Keyboard
 
 **Launcher**:
@@ -139,7 +153,7 @@ One kind of thing the launcher lists: apps (the default), files, the clipboard h
 _Avoid_: Tab, view, plugin
 
 **App action**:
-Something an app's desktop entry offers besides opening it, such as Zen's New Private Window. The launcher lists it among the apps, with the app's icon and the action's name, once the query names it.
+Something an app's desktop entry offers besides opening it, such as Zen's New Private Window. The launcher lists it among the apps, with the app's icon and the action's name, once the query names it. Settings is listed like an app, each page as one of its actions, named as a place in it ("Settings › Sound").
 _Avoid_: Jump list, quick action, shortcut
 
 **Clipboard history**:

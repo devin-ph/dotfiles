@@ -15,7 +15,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | Config | What it is |
 | --- | --- |
 | `hypr` | Hyprland, written in Lua; hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
-| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), a media sheet with synced lyrics, screen capture with annotation, screen recording |
+| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), Settings (a window with a page per area; Sound so far), a media sheet with synced lyrics, screen capture with annotation, screen recording |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |
@@ -28,8 +28,8 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `fontconfig` | The typefaces: Inter for the interface, JetBrains Mono for monospace, Noto for emoji and the scripts those two lack |
 | `gtk`, `xdg` | GTK settings, portals, default applications (code in VSCodium, other text in Neovim) |
 | `fcitx5` | Vietnamese input (Unikey); its candidate panel is the theme's glass |
-| `pipewire` | A low-latency quantum override |
-| `easyeffects` | The microphone's effects (a high-pass filter, noise removal, EQ, compressor, limiter), a preset loaded at every login |
+| `pipewire` | A low-latency quantum override; Bluetooth headsets keep their music profile until their microphone is chosen as the input |
+| `easyeffects` | The microphone's effects (a high-pass filter, noise removal, EQ, compressor, limiter), a preset loaded at every login; the filtered microphone is the default input, and nothing else goes through EasyEffects |
 | `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, a charge limit the shell may set, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU, a boot-time re-probe that lets the NVIDIA GPU sleep |
 
 `GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does. `docs/adr/` records the decisions about the repo as a whole (numbered separately from the theme's), and `docs/ROADMAP.md` tracks the work in progress.
@@ -130,7 +130,7 @@ Everything adapts to the machine it runs on, or does nothing where its hardware 
 | `Super + /` | Key guide: every bind, filtered as you type |
 | `Print` / `Shift + Print` | Capture / record a region, window or screen; `Shift + Print` again stops the recording |
 
-The bar's sheets have no keys: they open from the bar (`docs/adr/0006`). In the launcher, an app's actions are found by name ("zen private" finds Zen's New Private Window), when nothing matches the last row searches the web with Zen, and Backspace in the empty box goes back to apps. `/` typed first searches the files and folders in your home folder, leaving out hidden ones, what a git repo ignores and what `~/.config/fd/ignore` lists: Enter opens one in its default app, `Shift + Enter` shows a file in yazi. In the clipboard history, Enter copies an entry again, its pin keeps it at the top and past the 200-entry limit, and `Shift + Delete` removes it. In emoji, Enter types the emoji into the window you were in (with `wtype`; without it, the emoji is copied); emoji are listed in their default colour only, without skin tones.
+The bar's sheets have no keys: they open from the bar (`docs/adr/0006`). In the launcher, an app's actions are found by name ("zen private" finds Zen's New Private Window, "sound" Settings' Sound page), when nothing matches the last row searches the web with Zen, and Backspace in the empty box goes back to apps. `/` typed first searches the files and folders in your home folder, leaving out hidden ones, what a git repo ignores and what `~/.config/fd/ignore` lists: Enter opens one in its default app, `Shift + Enter` shows a file in yazi. In the clipboard history, Enter copies an entry again, its pin keeps it at the top and past the 200-entry limit, and `Shift + Delete` removes it. In emoji, Enter types the emoji into the window you were in (with `wtype`; without it, the emoji is copied); emoji are listed in their default colour only, without skin tones.
 
 The capture overlay's toolbar switches between capturing and recording. A recording has no sound unless the switches that slide out beside the toolbar turn on the system audio, the microphone or both, and is saved to `~/Videos/Recordings/` when it stops: from the red dot on the bar or `Shift + Print`. The keyboard backlight and performance profile keys (`Fn`) are handled by the firmware; the OSD shows what they changed.
 

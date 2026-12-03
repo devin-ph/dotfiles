@@ -14,15 +14,18 @@ Item {
     property color ink: Theme.palette.text
     property string category: "status"
     property bool filled: false
-    readonly property string bare: name.replace(/^[a-z]+\//, "")
     // `local/<name>` falls through to the Phosphor file of that name when the table has no entry.
-    readonly property string glyph: name.startsWith("local/") ? (map(name.slice(6)) || name.slice(6)) : map(bare)
+    readonly property string glyph: glyphOf(name)
+    function glyphOf(n: string): string { return n.startsWith("local/") ? (map(n.slice(6)) || n.slice(6)) : map(n.replace(/^[a-z]+\//, "")); }
     readonly property bool level: /^(wifi|battery|speaker)-/.test(glyph)
     property string weight: Math.min(width, height) <= 18 ? "bold" : "regular"
     readonly property bool showFill: filled && !level && glyph.length > 0
+    // The glyph worked out again here: read as a property, it can still hold the last name's while
+    // the name changes, and an empty one briefly points at Adwaita.
     function path(w: string): string {
         if (!name.length) return "";
-        if (glyph.length) return "file://" + Quickshell.shellPath("icons/phosphor/" + w + "/" + glyph + ".svg");
+        const g = glyphOf(name);
+        if (g.length) return "file://" + Quickshell.shellPath("icons/phosphor/" + w + "/" + g + ".svg");
         return "file:///usr/share/icons/Adwaita/symbolic/" + (name.includes("/") ? name : category + "/" + name) + "-symbolic.svg";
     }
     function map(n: string): string {

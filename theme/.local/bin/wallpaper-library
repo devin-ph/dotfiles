@@ -8,7 +8,8 @@ for PATH and `random` one for a random wallpaper.
 What is worked out per wallpaper (that it is a whole image, its thumbnail, its colours) is kept in
 an index beside the thumbnails, keyed by path, size and modification time. Listing only reads the
 library's directory entries: a new or changed file is checked once, and a removed one leaves the
-index with its thumbnail."""
+index with its thumbnail. A link to an image counts as that image (the dotfiles link their sample
+wallpapers into the library); a linked folder is not entered."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import contextlib
@@ -36,6 +37,8 @@ THUMB_WORKERS = 4
 # A wallpaper's colours: its thumbnail reduced to this many, with the share each covers.
 COLOURS = 6
 INDEX_VERSION = 1
+# Files that came into the library less than this apart (a folder copied in) are one batch.
+BATCH_GAP_NS = 300 * 10**9
 
 
 class Incomplete(RuntimeError):
@@ -66,6 +69,7 @@ def open_file(path):
 
 
 def eligible(path, full=False):
+    path = Path(os.path.realpath(path))  # a linked wallpaper is checked where it lies
     before = witness(path)
     with open_file(path) as f:
         if before[2] == 0:
@@ -92,8 +96,11 @@ def eligible(path, full=False):
 
 
 def scan(root):
-    """Every candidate under ROOT (relative name -> (size, mtime_ns)) from its directory entries
-    alone, and the folders that could not be read. No file is opened."""
+    """Every candidate under ROOT (relative name -> (size, mtime_ns, added)) from its directory
+    entries alone, and the folders that could not be read. No file is opened. Size and mtime are
+    the image's (a link's target's); `added` is the entry's own change time, when it was copied,
+    moved or linked into the library (or last edited or renamed there), which orders the strip,
+    since copies keep their old mtime."""
     no_links(root)
     found, errors = {}, []
 
@@ -101,13 +108,12 @@ def scan(root):
         try:
             with os.scandir(folder) as entries:
                 for entry in entries:
-                    if entry.is_symlink():
-                        continue
                     if entry.is_dir(follow_symlinks=False):
                         visit(entry.path)
-                    elif entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.lower() in EXTENSIONS:
-                        s = entry.stat(follow_symlinks=False)
-                        found[os.path.relpath(entry.path, root)] = (s.st_size, s.st_mtime_ns)
+                    elif entry.is_file() and Path(entry.name).suffix.lower() in EXTENSIONS:
+                        s = entry.stat()
+                        added = entry.stat(follow_symlinks=False).st_ctime_ns
+                        found[os.path.relpath(entry.path, root)] = (s.st_size, s.st_mtime_ns, added)
         except OSError as error:
             errors.append(f'{str(folder)!r}: {error}')
 
@@ -161,8 +167,8 @@ def discover(args):
     found, errors = scan(args.root)
     with index_lock(args):
         known = load_index(args)
-        entries = {}
-        for name, (size, mtime) in found.items():
+        entries, reordered = {}, False
+        for name, (size, mtime, added) in found.items():
             entry = known.get(name)
             if not same(entry, size, mtime):
                 entry = {'size': size, 'mtime': mtime}
@@ -171,10 +177,13 @@ def discover(args):
                     entry.update(size=meta[2], mtime=meta[3])
                 except (OSError, ValueError, SyntaxError, Incomplete, UnidentifiedImageError, Image.DecompressionBombError) as error:
                     entry['error'] = str(error)
+            if entry.get('added') != added:
+                entry['added'] = added
+                reordered = True
             entries[name] = entry
         gone = [(name, entry) for name, entry in known.items()
                 if isinstance(entry, dict) and entries.get(name) is not entry]
-        if gone or any(entry is not known.get(name) for name, entry in entries.items()):
+        if gone or reordered or any(entry is not known.get(name) for name, entry in entries.items()):
             save_index(args, entries)
     for name, entry in gone:
         if 'error' not in entry and isinstance(entry.get('size'), int) and isinstance(entry.get('mtime'), int):
@@ -185,9 +194,16 @@ def discover(args):
 
 
 def wallpapers(entries):
-    """The whole images among ENTRIES, newest first."""
-    return sorted((name for name, entry in entries.items() if 'error' not in entry),
-                  key=lambda name: (-entries[name]['mtime'], name))
+    """The whole images among ENTRIES, the newest batch first (BATCH_GAP_NS), each by name."""
+    names = sorted((name for name, entry in entries.items() if 'error' not in entry),
+                   key=lambda name: -entries[name]['added'])
+    batch, last, batches = 0, None, {}
+    for name in names:
+        added = entries[name]['added']
+        if last is not None and last - added > BATCH_GAP_NS:
+            batch += 1
+        batches[name], last = batch, added
+    return sorted(names, key=lambda name: (batches[name], name))
 
 
 def theme_update():
@@ -220,7 +236,9 @@ def listing(args):
     for name in wallpapers(entries):
         path = args.root / name
         thumb = thumbnail(args, path, entries[name])
-        items.append({'name': name, 'path': str(path), 'thumbnail': str(thumb), 'ready': thumb.is_file(),
+        # A link is given by its target, the path a theme request records as the wallpaper.
+        items.append({'name': name, 'path': os.path.realpath(path) if path.is_symlink() else str(path),
+                      'thumbnail': str(thumb), 'ready': thumb.is_file(),
                       'colours': entries[name].get('colours')})
     return {'errors': errors, 'root': str(args.root), 'current': current_wallpaper(args), 'items': items}
 
@@ -338,12 +356,14 @@ def preview(args):
 
 def trash(args):
     """Moves PATH, a wallpaper of the library, to the Trash (`gio trash`, so it can be restored),
-    and drops it from the index with its thumbnail."""
-    path = Path(os.path.abspath(args.path))
+    and drops it from the index with its thumbnail. A linked wallpaper is named by the link or its
+    target; only the link goes."""
+    target = os.path.realpath(args.path)
     entries, _ = discover(args)
-    name = os.path.relpath(path, args.root) if path.is_relative_to(args.root) else None
-    if name not in wallpapers(entries):
-        raise Incomplete(f'Not a wallpaper of the library: {path}')
+    name = next((name for name in wallpapers(entries) if os.path.realpath(args.root / name) == target), None)
+    if name is None:
+        raise Incomplete(f'Not a wallpaper of the library: {args.path}')
+    path = args.root / name
     result = subprocess.run(['gio', 'trash', '--', str(path)], stdin=subprocess.DEVNULL,
                             capture_output=True, text=True, timeout=30)
     if result.returncode:
@@ -366,7 +386,8 @@ def select(args):
     if not paths:
         raise Incomplete('No valid wallpapers found')
     active = current_wallpaper(args)
-    return request(random.choice([p for p in paths if str(p) != active] or paths))
+    active = active and os.path.realpath(active)  # recorded as the target of a link
+    return request(random.choice([p for p in paths if os.path.realpath(p) != active] or paths))
 
 
 def main():

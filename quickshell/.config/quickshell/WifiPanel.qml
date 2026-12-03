@@ -21,7 +21,9 @@ Column {
     property var passwordNetwork: null
     property bool pskTried: false
     spacing: Theme.gap
-    Component.onCompleted: Connectivity.scanRequested = true
+    // It looks for networks as it opens, the way ↻ does: until that scan ends the list is the one
+    // NetworkManager kept from its last scan, which can be minutes old and name networks gone.
+    Component.onCompleted: { Connectivity.scanRequested = true; Connectivity.rescanWifi(); }
     Component.onDestruction: Connectivity.scanRequested = false
     function canUsePassword(network: var): bool { return !!network && [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(network.security); }
     function openNetwork(network: var): bool { return !!network && (network.security === WifiSecurityType.Open || network.security === WifiSecurityType.Owe); }

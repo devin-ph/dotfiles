@@ -96,8 +96,9 @@ Singleton {
         if (discoveryAdapter) discoveryAdapter.discovering = true;
     }
     function stopDiscovery(): void { scanRequested = false; discoveryRequested = false; }
-    // The panels' ↻: Wi-Fi asks NetworkManager for a scan now; Bluetooth starts its discovery
-    // again. Each reads as busy for a few seconds, as long as results take to come in.
+    // The panels' ↻, and the Wi-Fi panel as it opens: Wi-Fi asks NetworkManager for a scan now;
+    // Bluetooth starts its discovery again. Each reads as busy for a few seconds, as long as
+    // results take to come in.
     property bool rescanning: false
     property bool rediscovering: false
     function rescanWifi(): void {

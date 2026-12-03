@@ -10,12 +10,16 @@ The system that derives one coherent look for the whole Hyprland desktop from th
 The image the user has chosen as the desktop background; the sole input from which a theme is derived.
 _Avoid_: background (that word is a role), image
 
-**Raw palette**:
-The colours extracted from the wallpaper by Wallust, before any interpretation. Never shown to a consumer.
-_Avoid_: wallust colours, colour16, scheme
+**Hue family**:
+The wallpaper's pixels of one hue, with the share of the image they cover. Families, ranked by area × chroma, are all that is read from the wallpaper; never shown to a consumer.
+_Avoid_: raw palette, wallust colours, colour16, dominant colour
+
+**Seed**:
+The first-ranked hue family: the accent, and the hue the background and foreground roles lean toward.
+_Avoid_: source colour, main colour, primary
 
 **Semantic palette**:
-The complete set of roles derived from one raw palette, with its readability guarantees already met.
+The complete set of roles derived from one wallpaper's hue families, with its readability guarantees already met.
 _Avoid_: theme, colorscheme, colours
 
 **Role**:

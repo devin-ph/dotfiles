@@ -6,3 +6,5 @@ Wallust's raw palette is never handed to a consumer; an interpreter turns it int
 
 - Keep picking status colours from the raw palette with fallbacks: rejected, the fallback *was* the accent.
 - Hardcode status colours per consumer (what Waybar/Quickshell did): rejected, the same state looked different in every app.
+
+Since ADR-0012 the interpreter's input is the wallpaper's hue families, not Wallust's palette.

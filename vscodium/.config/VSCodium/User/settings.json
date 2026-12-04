@@ -12,5 +12,6 @@
     // The AUR helper updates VSCodium; its own updater cannot replace a system package.
     "update.mode": "none",
     "claudeCode.preferredLocation": "panel",
-    "claudeCode.useTerminal": true
+    "claudeCode.useTerminal": true,
+    "redhat.telemetry.enabled": false
 }

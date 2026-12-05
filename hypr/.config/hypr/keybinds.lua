@@ -2,7 +2,7 @@
 ---- KEYBINDINGS ----
 ---------------------
 
--- Every bind has a description, "Group: what it does". The UI host's Key guide (Super+/) reads
+-- Every key bind has a description, "Group: what it does". The UI host's Key guide (Super+/) reads
 -- them live from `hyprctl binds -j` and lists each under its group: Launch, Windows, Workspaces,
 -- Capture & recording or System. Binds of one group with the same modifiers and description
 -- make one row of the guide (H J K L, 1…0), so related keys share a description.
@@ -125,3 +125,12 @@ system("XF86AudioPlay",  "Play or pause",           hl.dsp.exec_cmd("playerctl p
 system("XF86AudioPause", "Play or pause",           hl.dsp.exec_cmd("playerctl play-pause"), media)
 system("XF86AudioPrev",  "Previous or next track",  hl.dsp.exec_cmd("playerctl previous"),   media)
 system("XF86AudioNext",  "Previous or next track",  hl.dsp.exec_cmd("playerctl next"),       media)
+
+-- The power button and the lid are not keys, so they have no description and stay out of the Key
+-- guide. Settings' Power page chooses what they do; the UI host takes them from logind only while
+-- that differs from logind's own (power off, sleep), so with the UI host down these do nothing and
+-- logind acts.
+local call = bin .. "ui-host-call power "
+hl.bind("XF86PowerOff",          hl.dsp.exec_cmd(call .. "button"),     { locked = true })
+hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd(call .. "lid true"),   { locked = true })
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(call .. "lid false"),  { locked = true })

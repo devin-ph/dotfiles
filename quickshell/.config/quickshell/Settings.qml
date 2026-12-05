@@ -18,7 +18,8 @@ Singleton {
         {key: "sound", name: "Sound", symbol: "local/speaker-hifi"},
         {key: "network", name: "Network", symbol: "local/wifi-high"},
         {key: "bluetooth", name: "Bluetooth", symbol: "local/bluetooth"},
-        {key: "power", name: "Power", symbol: "local/battery-charging", shown: Battery.available || Performance.available}
+        {key: "power", name: "Power", symbol: "local/battery-charging", shown: Battery.available || Performance.available},
+        {key: "input", name: "Input", symbol: "local/keyboard"}
     ].filter(p => p.shown !== false)
     property string page: pages[0].key
     onPagesChanged: if (!pages.some(p => p.key === page)) page = pages[0].key

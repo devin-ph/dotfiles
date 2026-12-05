@@ -43,6 +43,25 @@ Singleton {
         if (available && !toggler.running) toggler.running = true;
     }
     function configure(): void { Quickshell.execDetached(["fcitx5-configtool"]); }
+    // The input methods of fcitx5's first group, by their names (Ngó Sen, English (US)), for
+    // Settings' Input page: read when asked, as only fcitx5's own settings change them.
+    property var methods: []
+    function readMethods(): void { if (!methodReader.running) methodReader.running = true; }
+    Process {
+        id: methodReader
+        command: ["sh", "-c", 'awk \'/^\\[Groups\\/0\\/Items\\/[0-9]+\\]/ { item = 1; next } /^\\[/ { item = 0 } '
+            + 'item && sub(/^Name=/, "")\' "${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/profile" 2>/dev/null | while read -r im; do '
+            + 'case $im in keyboard-*) name=$(awk -v l="${im#keyboard-}" \'/^! / { s = $2; next } s == "layout" && $1 == l '
+            + '{ sub(/^ *[^ ]+ +/, ""); print; exit }\' /usr/share/X11/xkb/rules/evdev.lst 2>/dev/null) ;; '
+            + '*) name=$(sed -n "s/^Name=//p" "/usr/share/fcitx5/inputmethod/$im.conf" 2>/dev/null) ;; esac; '
+            + 'echo "${name:-$im}"; done']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const names = text.split("\n").filter(Boolean);
+                if (JSON.stringify(names) !== JSON.stringify(root.methods)) root.methods = names;
+            }
+        }
+    }
     Process {
         id: toggler
         command: ["sh", "-c", root.helpers + 'fcitx5-remote -t; describe "$(now)"']

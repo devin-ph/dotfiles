@@ -140,3 +140,6 @@ BatteryChart 1.0 BatteryChart.qml
 Inhibitor 1.0 Inhibitor.qml
 singleton PowerButtons 1.0 PowerButtons.qml
 PowerPage 1.0 PowerPage.qml
+singleton InputDevices 1.0 InputDevices.qml
+InputPage 1.0 InputPage.qml
+SettingsSlider 1.0 SettingsSlider.qml

@@ -217,8 +217,8 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S17 · Settings: Network page
 
-- [ ] Saved and hidden networks, wired, addresses and a DNS choice per network; the sheet's *Network settings* opens it (Q89, Q93)
-- [ ] Reviewed and checked on screen
+- [x] Saved and hidden networks, wired, addresses and a DNS choice per network; the sheet's *Network settings* opens it (Q89, Q93; hidden networks dropped by the user, Q238; settings only for the network in use, IP and DNS edited as on Windows, Q247, Q248)
+- [x] Reviewed and checked on screen
 
 ## S18 · Settings: Bluetooth page
 

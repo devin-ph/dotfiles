@@ -131,3 +131,7 @@ SettingsDialog 1.0 SettingsDialog.qml
 DialogField 1.0 DialogField.qml
 IpSettingsDialog 1.0 IpSettingsDialog.qml
 DnsSettingsDialog 1.0 DnsSettingsDialog.qml
+BluetoothPairing 1.0 BluetoothPairing.qml
+BluetoothPage 1.0 BluetoothPage.qml
+BluetoothDetails 1.0 BluetoothDetails.qml
+BluetoothNameDialog 1.0 BluetoothNameDialog.qml

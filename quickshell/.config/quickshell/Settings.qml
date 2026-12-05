@@ -16,7 +16,8 @@ Singleton {
     // The pages that exist, in the column's order.
     readonly property var pages: [
         {key: "sound", name: "Sound", symbol: "local/speaker-hifi"},
-        {key: "network", name: "Network", symbol: "local/wifi-high"}
+        {key: "network", name: "Network", symbol: "local/wifi-high"},
+        {key: "bluetooth", name: "Bluetooth", symbol: "local/bluetooth"}
     ]
     property string page: pages[0].key
     readonly property var current: pages.find(p => p.key === page) || pages[0]

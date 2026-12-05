@@ -4,8 +4,9 @@ import QtQuick.Controls
 
 // Settings' content, filling its window: the column of pages on the left (icon and name, the
 // page shown selected), the page on the right under its name, scrolling. A page showing a page of
-// its own (the Network page's network in use) gives that one's name as `crumb`: the title reads
-// ‹ Page › crumb, and ‹ or Escape call the page's back(). Escape on a page closes the window.
+// its own (the Network page's network in use, a Bluetooth device) gives that one's name as
+// `crumb`: the title reads ‹ Page › crumb, and ‹ or Escape call the page's back(). Escape on a
+// page closes the window.
 FocusScope {
     id: root
     focus: true
@@ -83,14 +84,16 @@ FocusScope {
                     id: page
                     // A page of its own opening or closing starts at its top.
                     readonly property string crumb: item && item.crumb ? item.crumb : ""
-                    onCrumbChanged: scroll.contentItem.contentY = 0
+                    readonly property bool deeper: crumb.length > 0
+                    onDeeperChanged: scroll.contentItem.contentY = 0
                     x: 28
                     width: content.pageWidth
-                    sourceComponent: ({sound: soundPage, network: networkPage})[Settings.page] || null
+                    sourceComponent: ({sound: soundPage, network: networkPage, bluetooth: bluetoothPage})[Settings.page] || null
                 }
             }
         }
     }
     Component { id: soundPage; SoundPage { keyScope: root } }
     Component { id: networkPage; NetworkPage { keyScope: root } }
+    Component { id: bluetoothPage; BluetoothPage { keyScope: root } }
 }

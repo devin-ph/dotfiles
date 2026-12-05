@@ -99,25 +99,44 @@ Singleton {
     readonly property int bluetoothConnected: bluetoothDevices.filter(d => d.connected).length
     readonly property bool bluetoothOn: !!adapter && adapter.enabled
     readonly property string bluetoothIcon: !bluetoothOn ? "bluetooth-disabled" : bluetoothConnected ? "local/bluetooth-connected" : "bluetooth-active"
+    // A device connecting or disconnecting; what a device is doing, if anything.
+    function bluetoothSwitching(d: var): bool { return !!d && (d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting); }
+    function bluetoothActivity(d: var): string {
+        return !d ? "" : d.pairing ? "Pairing…" : d.state === BluetoothDeviceState.Connecting ? "Connecting…"
+            : d.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…" : "";
+    }
+    function bluetoothBattery(d: var): string { return d && d.batteryAvailable ? Math.round(d.battery * 100) + "%" : ""; }
     // A device pairing, connecting or disconnecting.
-    readonly property var bluetoothChanging: bluetoothDevices.find(d => d.pairing || d.state === BluetoothDeviceState.Connecting
-        || d.state === BluetoothDeviceState.Disconnecting) || null
+    readonly property var bluetoothChanging: bluetoothDevices.find(d => bluetoothActivity(d).length > 0) || null
     readonly property bool bluetoothBusy: bluetoothOn && !!bluetoothChanging
     readonly property string bluetoothDetail: !adapter ? "Unavailable" : !adapter.enabled ? "Off"
-        : bluetoothChanging ? (bluetoothChanging.pairing ? "Pairing…" : bluetoothChanging.state === BluetoothDeviceState.Connecting ? "Connecting…" : "Disconnecting…")
-        : bluetoothConnected ? bluetoothDevices.filter(d => d.connected).map(d => (d.name || d.deviceName) + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "%" : "")).join(", ") : "No devices"
+        : bluetoothChanging ? bluetoothActivity(bluetoothChanging)
+        : bluetoothConnected ? bluetoothDevices.filter(d => d.connected).map(d => bluetoothName(d) + (d.batteryAvailable ? " · " + bluetoothBattery(d) : "")).join(", ") : "No devices"
     function setBluetooth(on: bool): void { if (adapter) adapter.enabled = on; }
     // A bluetooth device worth listing: anything paired, or a nearby device that announces a
     // name (anonymous BLE beacons only show their address and are left out).
     function listedDevice(d: var): bool { return d.paired || d.connected || (!!d.deviceName && d.deviceName.replace(/[-:]/g, "") !== d.address.replace(/[-:]/g, "")); }
     readonly property var bluetoothListed: bluetoothDevices.filter(d => listedDevice(d))
-    // The Wi-Fi and Bluetooth panels ask for a scan / discovery while their lists are on screen (Wi-Fi
-    // counts its lists: the panel and the Network page may both show); the radio is released as
-    // soon as nobody asks, or when the radio or device goes away.
+    // A device's icon from the kind BlueZ reports; the Bluetooth mark for any other.
+    function bluetoothSymbol(device: var): string {
+        if (!device) return "status/bluetooth-active";
+        if (device.icon === "audio-card") return "local/speaker-hifi";
+        return ["audio-headphones", "audio-headset", "input-keyboard", "input-mouse", "phone", "computer"].includes(device.icon) ? "devices/" + device.icon : "status/bluetooth-active";
+    }
+    function bluetoothName(device: var): string { return device ? device.name || device.deviceName || "Bluetooth device" : ""; }
+    // A paired device's state on Settings' Bluetooth page: what it is doing, else connected (with
+    // its battery) or not.
+    function bluetoothStatus(d: var): string {
+        if (!d) return "";
+        return bluetoothActivity(d) || (d.connected ? "Connected" + (d.batteryAvailable ? " · " + bluetoothBattery(d) : "") : "Not connected");
+    }
+    // The Wi-Fi and Bluetooth panels and Settings' Network and Bluetooth pages ask for a scan /
+    // discovery while their lists are on screen (each counts: a panel and its page may both
+    // show); the radio is released as soon as nobody asks, or when the radio or device goes away.
     property int scanWatchers: 0
-    property bool discoveryRequested: false
+    property int discoveryWatchers: 0
     readonly property var scanTarget: scanWatchers > 0 && wifiEnabled ? wifi : null
-    readonly property var discoveryTarget: discoveryRequested && adapter && adapter.enabled ? adapter : null
+    readonly property var discoveryTarget: discoveryWatchers > 0 && adapter && adapter.enabled ? adapter : null
     property var scanDevice: null
     property var discoveryAdapter: null
     readonly property bool scanning: !!scanDevice && scanDevice.scannerEnabled
@@ -132,7 +151,7 @@ Singleton {
         discoveryAdapter = discoveryTarget;
         if (discoveryAdapter) discoveryAdapter.discovering = true;
     }
-    function stopDiscovery(): void { if (scanDevice) scanDevice.scannerEnabled = false; discoveryRequested = false; }
+    function releaseRadios(): void { if (scanDevice) scanDevice.scannerEnabled = false; if (discoveryAdapter) discoveryAdapter.discovering = false; }
     // The panels' ↻, and the Wi-Fi panel as it opens: Wi-Fi asks NetworkManager for a scan now;
     // Bluetooth starts its discovery again. Each reads as busy for a few seconds, as long as
     // results take to come in.
@@ -150,5 +169,5 @@ Singleton {
     Timer { id: rescanEnd; interval: 3000; onTriggered: root.rescanning = false }
     Timer { id: discoveryAgain; interval: 300; onTriggered: { if (root.discoveryAdapter) root.discoveryAdapter.discovering = true; rediscoverEnd.restart(); } }
     Timer { id: rediscoverEnd; interval: 3000; onTriggered: root.rediscovering = false }
-    Component.onDestruction: stopDiscovery()
+    Component.onDestruction: releaseRadios()
 }

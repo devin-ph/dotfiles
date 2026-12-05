@@ -248,9 +248,10 @@ PopupSheet {
                 property string name: ""
                 readonly property bool radio: name === "network" || name === "bluetooth"
                 // Every panel ends the same way: a hairline, then its Settings page where one exists.
-                // Bluetooth, Display and Battery have none yet.
+                // Display and Battery have none yet.
                 readonly property var settings: ({
                     network: {label: "Network settings…", page: "network"},
+                    bluetooth: {label: "Bluetooth settings…", page: "bluetooth"},
                     output: {label: "Sound settings…", page: "sound"},
                     input: {label: "Sound settings…", page: "sound"}
                 })[name] || null

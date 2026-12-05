@@ -30,6 +30,9 @@ Singleton {
     // its login page.
     property string checkUri: "http://ping.archlinux.org/nm-check.txt"
     function signIn(): void { Quickshell.execDetached(["xdg-open", checkUri]); }
+    // The Wi-Fi panel asks the Network page to open the page of the Wi-Fi network in use (the
+    // page finds which saved network that is, as one name can have several).
+    property bool inUsePageRequested: false
     Process {
         command: ["sh", "-c", "NetworkManager --print-config 2>/dev/null | sed -n 's/^uri=//p' | head -n 1"]
         running: true
@@ -58,6 +61,39 @@ Singleton {
     onConnectedChanged: if (connected) joining = false
     onWifiEnabledChanged: if (!wifiEnabled) joining = false
     Timer { id: joinTimeout; interval: 12000; onTriggered: root.joining = false }
+    // The connection's speed down and up (bytes/s) on the device in use, read every second from
+    // /proc/net/dev while connected, so the bar's hint and the Wi-Fi panel show it at once.
+    readonly property string activeDevice: !connected ? "" : wired ? wired.name : wifi ? wifi.name : ""
+    property real download: 0
+    property real upload: 0
+    property var lastCount: null
+    readonly property bool measured: speedSampler.running && lastCount !== null && lastCount.measured
+    readonly property string speed: measured ? "↓ " + Metrics.rate(download) + "   ↑ " + Metrics.rate(upload) : ""
+    FileView {
+        id: netdev
+        path: "/proc/net/dev"
+        onLoaded: {
+            const line = text().split("\n").find(l => l.trim().startsWith(root.activeDevice + ":"));
+            if (!line) { root.lastCount = null; return; }
+            const f = line.split(":")[1].trim().split(/\s+/);
+            const now = {device: root.activeDevice, at: Date.now(), rx: Number(f[0]), tx: Number(f[8]), measured: false};
+            const last = root.lastCount;
+            if (last && last.device === now.device && now.at > last.at) {
+                const seconds = (now.at - last.at) / 1000;
+                root.download = Math.max(0, now.rx - last.rx) / seconds;
+                root.upload = Math.max(0, now.tx - last.tx) / seconds;
+                now.measured = true;
+            }
+            root.lastCount = now;
+        }
+    }
+    Timer {
+        id: speedSampler
+        interval: 1000; repeat: true; triggeredOnStart: true
+        running: root.activeDevice.length > 0
+        onTriggered: netdev.reload()
+        onRunningChanged: if (!running) root.lastCount = null
+    }
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var bluetoothDevices: adapter ? adapter.devices.values.slice().sort((a,b) => Number(b.connected)-Number(a.connected) || Number(b.paired)-Number(a.paired) || a.name.localeCompare(b.name)) : []
     readonly property int bluetoothConnected: bluetoothDevices.filter(d => d.connected).length
@@ -75,11 +111,12 @@ Singleton {
     // name (anonymous BLE beacons only show their address and are left out).
     function listedDevice(d: var): bool { return d.paired || d.connected || (!!d.deviceName && d.deviceName.replace(/[-:]/g, "") !== d.address.replace(/[-:]/g, "")); }
     readonly property var bluetoothListed: bluetoothDevices.filter(d => listedDevice(d))
-    // The Wi-Fi and Bluetooth panels ask for a scan / discovery while their lists are on screen; the
-    // radio is released as soon as nobody asks, or when the radio or device goes away.
-    property bool scanRequested: false
+    // The Wi-Fi and Bluetooth panels ask for a scan / discovery while their lists are on screen (Wi-Fi
+    // counts its lists: the panel and the Network page may both show); the radio is released as
+    // soon as nobody asks, or when the radio or device goes away.
+    property int scanWatchers: 0
     property bool discoveryRequested: false
-    readonly property var scanTarget: scanRequested && wifiEnabled ? wifi : null
+    readonly property var scanTarget: scanWatchers > 0 && wifiEnabled ? wifi : null
     readonly property var discoveryTarget: discoveryRequested && adapter && adapter.enabled ? adapter : null
     property var scanDevice: null
     property var discoveryAdapter: null
@@ -95,7 +132,7 @@ Singleton {
         discoveryAdapter = discoveryTarget;
         if (discoveryAdapter) discoveryAdapter.discovering = true;
     }
-    function stopDiscovery(): void { scanRequested = false; discoveryRequested = false; }
+    function stopDiscovery(): void { if (scanDevice) scanDevice.scannerEnabled = false; discoveryRequested = false; }
     // The panels' ↻, and the Wi-Fi panel as it opens: Wi-Fi asks NetworkManager for a scan now;
     // Bluetooth starts its discovery again. Each reads as busy for a few seconds, as long as
     // results take to come in.

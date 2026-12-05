@@ -69,7 +69,9 @@ Item {
         display: AbstractButton.IconOnly
         background: null
         padding: 0
+        // Only a picture: the pointer goes to what lies under it (a row's › would take the row's hover).
         enabled: false
+        hoverEnabled: false
         Behavior on opacity { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutQuint } }
     }
     IconLayer { icon.source: root.path(root.weight); opacity: root.showFill ? 0 : 1 }

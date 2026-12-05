@@ -27,11 +27,12 @@ jq                  # pins find their window in hyprctl's clients
 gtk3                # gtk-launch: a toast starts its app when no window has it
 upower              # battery, and its charge history (the Battery panel)
 power-profiles-daemon  # performance profiles (enable its service: see hook)
-networkmanager      # the Wi-Fi panel, the sign-in check behind a captive portal
+networkmanager      # the Wi-Fi panel, the sign-in check behind a captive portal, the Network page
 bluez
 bluez-utils
 python
 python-pillow       # the media tone from the artwork (scripts/art-tone.py)
+python-gobject      # the Network page reads and writes NetworkManager through libnm (scripts/network.py)
 fcitx5              # the input method on the bar (fcitx5-remote)
 fcitx5-configtool   # its settings, from a right click on it
 inter-font

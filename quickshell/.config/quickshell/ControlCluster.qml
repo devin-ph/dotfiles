@@ -152,8 +152,9 @@ Item {
                     ink: Connectivity.connected || connecting ? Theme.palette.toneConnectivity : Theme.palette.muted
                     selected: cluster.open
                     hint: connecting ? "Connecting…" : Connectivity.portal ? Connectivity.name + " · Sign in to the network"
-                        : Connectivity.limited ? Connectivity.name + " · No internet" : Connectivity.name
-                    Accessible.name: "Network · " + hint
+                        : Connectivity.limited ? Connectivity.name + " · No internet"
+                        : Connectivity.name + (Connectivity.speed ? "\n" + Connectivity.speed : "")
+                    Accessible.name: "Network · " + hint.replace("\n", " · ")
                     onClicked: root.requested("controlcentre")
                     Rectangle {
                         visible: networkButton.blocked

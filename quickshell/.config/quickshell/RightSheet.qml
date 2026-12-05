@@ -247,11 +247,10 @@ PopupSheet {
                 // The panel this slot draws; it unloads once the slot has left.
                 property string name: ""
                 readonly property bool radio: name === "network" || name === "bluetooth"
-                // Every panel ends the same way: a hairline, then its full tool where one exists:
-                // its Settings page (Sound), or nmtui for Wi-Fi until Settings has a Network page.
+                // Every panel ends the same way: a hairline, then its Settings page where one exists.
                 // Bluetooth, Display and Battery have none yet.
                 readonly property var settings: ({
-                    network: {label: "Wi-Fi settings…", command: [Launcher.terminal, "-e", "nmtui"]},
+                    network: {label: "Network settings…", page: "network"},
                     output: {label: "Sound settings…", page: "sound"},
                     input: {label: "Sound settings…", page: "sound"}
                 })[name] || null
@@ -317,7 +316,7 @@ PopupSheet {
                             onClicked: {
                                 const settings = slot.settings;
                                 root.dismiss();
-                                if (settings.page) Settings.open(settings.page); else Quickshell.execDetached(settings.command);
+                                Settings.open(settings.page);
                             }
                         }
                     }

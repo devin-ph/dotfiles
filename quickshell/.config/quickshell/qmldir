@@ -88,7 +88,6 @@ LevelSlider 1.0 LevelSlider.qml
 SwitchTile 1.0 SwitchTile.qml
 BatteryCard 1.0 BatteryCard.qml
 ProfileCard 1.0 ProfileCard.qml
-WifiPanel 1.0 WifiPanel.qml
 BluetoothPanel 1.0 BluetoothPanel.qml
 BatteryPanel 1.0 BatteryPanel.qml
 ChoiceList 1.0 ChoiceList.qml
@@ -111,7 +110,24 @@ AppLevel 1.0 AppLevel.qml
 AppIcon 1.0 AppIcon.qml
 SoundPage 1.0 SoundPage.qml
 singleton Settings 1.0 Settings.qml
+singleton SavedNetworks 1.0 SavedNetworks.qml
+NetworkRow 1.0 NetworkRow.qml
+NetworkPage 1.0 NetworkPage.qml
+NetworkDetails 1.0 NetworkDetails.qml
+InputField 1.0 InputField.qml
+TonalButton 1.0 TonalButton.qml
 SettingsWindow 1.0 SettingsWindow.qml
 SettingsView 1.0 SettingsView.qml
 SoundApps 1.0 SoundApps.qml
 NoiseFilterLine 1.0 NoiseFilterLine.qml
+Reveal 1.0 Reveal.qml
+WifiPanel 1.0 WifiPanel.qml
+WifiJoin 1.0 WifiJoin.qml
+WifiSignal 1.0 WifiSignal.qml
+SettingsCard 1.0 SettingsCard.qml
+SettingsRow 1.0 SettingsRow.qml
+NetworkSummary 1.0 NetworkSummary.qml
+SettingsDialog 1.0 SettingsDialog.qml
+DialogField 1.0 DialogField.qml
+IpSettingsDialog 1.0 IpSettingsDialog.qml
+DnsSettingsDialog 1.0 DnsSettingsDialog.qml

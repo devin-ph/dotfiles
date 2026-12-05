@@ -101,7 +101,7 @@ The sheet for quick controls, opened from the control cluster (audio, network an
 _Avoid_: Quick settings, control panel
 
 **Panel**:
-An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its full tool where one exists (Wi-Fi settings…, or Sound settings…, which opens Settings' Sound page). Its ← (or Escape) leads back to the main page. Settings has pages, not panels.
+An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its Settings page where one exists (Network settings…, Sound settings…). Its ← (or Escape) leads back to the main page. Settings has pages, not panels.
 _Avoid_: Page, subpage, submenu
 
 **Notification centre**:
@@ -135,8 +135,12 @@ The window, floating in the theme's glass, that holds everything about an area o
 _Avoid_: Control centre (the quick-controls sheet), control panel, preferences, system settings app
 
 **Page**:
-One area of Settings, listed in the window's column: Sound so far. A page holds everything about its area; the control centre's panel for it holds the same for its side (Output, Input). The Sound page: the output and where it plays, the microphone and where it listens, and the apps playing (each with its level) and listening.
+One area of Settings, listed in the window's column: Sound and Network so far. A page holds everything about its area. The control centre's panels for Sound hold the same for their side (Output, Input); the Wi-Fi panel keeps only the quick part (the networks nearby, the connection's speed, Disconnect; a click on the network in use opens its page in Settings). A page shows its content in cards of rows, as other systems' settings do; one may push a page of its own for one thing in it, named after the page in the title (Network › the network's name). The Sound page: the output and where it plays, the microphone and where it listens, and the apps playing (each with its level) and listening. The Network page: Ethernet while a cable is plugged in, Wi-Fi with the network in use, the available networks (nearby, strongest first) and the saved networks out of range, faded; the network in use opens its own page.
 _Avoid_: Panel (that is the control centre's), tab, pane, section
+
+**Saved network**:
+A network NetworkManager keeps a profile for, joined once: Wi-Fi ones and the wired one. The one in use has its own page under the Network page: what it has (on Wi-Fi its security, band, channel, link speed and signal; its addresses, router, DNS and MAC address), whether it connects by itself, its IP assignment and DNS server assignment (Automatic or Manual, each edited in a dialog as on Windows, IPv4 and IPv6 apart), Disconnect, and Forget (Wi-Fi). A saved Wi-Fi network out of range can only be forgotten, from its faded row; one nearby is joined from its row, and forgotten from its page once in use.
+_Avoid_: Connection, profile (NetworkManager's words), known network
 
 **Noise filter**:
 EasyEffects' chain on the microphone, always on: while EasyEffects runs, its filtered microphone is the default input, and it listens to the microphone with the highest priority (a headset's or a USB one over the laptop's). Choosing a lower microphone uses it without the filter, and Sound says so. Nothing else goes through EasyEffects.
@@ -227,7 +231,7 @@ A thing that is enabled or running: a switch, a connection tile, today, playback
 _Avoid_: Active, checked
 
 **Hover**:
-The pointer resting on a control. Neutral: it never uses an accent, so colour keeps meaning selected or on.
+The pointer resting on a control. Neutral: it never uses an accent, so colour keeps meaning selected or on. One exception, asked for: the Wi-Fi panel's rows tint in the tone under the pointer, and the network in use slides in a ›, to say a click there does something (joins, or opens its page).
 _Avoid_: Highlight
 
 **Muted**:

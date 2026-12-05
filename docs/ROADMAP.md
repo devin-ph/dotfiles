@@ -222,8 +222,8 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S18 · Settings: Bluetooth page
 
-- [ ] Paired devices (forget, rename, connect automatically) and pairing (Q89)
-- [ ] Reviewed and checked on screen
+- [x] Paired devices (forget, rename, connect automatically) and pairing (Q89; each device on a page of its own, the panel keeps the quick part, Q249–Q251; Forget named Remove by the user, Q253)
+- [x] Reviewed and checked on screen
 
 ## S19 · Settings: Power page
 

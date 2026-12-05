@@ -39,8 +39,16 @@ How alarming a reading is: normal, warning or critical. It is the only thing tha
 _Avoid_: Level, alert state
 
 **Charge limit**:
-An option, off by default, that stops charging at 80% instead of 100%; the choice is remembered across boots. On the charger at that charge the battery reads "Held at 80%", which is not a fault.
+An option, off by default, that stops charging at 80% instead of 100%, switched in the Battery panel and on the Power page; the choice is remembered across boots. On the charger at that charge the battery reads "Held at 80%", which is not a fault; turned on above 80%, it holds the charge where it is, since the battery is not drained down to the limit.
 _Avoid_: Battery threshold, conservation mode
+
+**Power source profile**:
+The performance profile chosen for each power source, Plugged in and On battery, applied at login and whenever the charger goes in or out. A profile changed by hand (the Fn key, the control centre) lasts until then. On battery at 20% or less, Power saver takes over while *Power saver when low* is on.
+_Avoid_: Power plan, battery mode
+
+**Low battery notification**:
+One notification as the battery falls to 20%, 10% and 5% on battery, each replacing the last, gone once the charger is in.
+_Avoid_: Battery alert
 
 **Night light**:
 The screen's colours warmed to about 4500 K, with no warmth to set: on by hand, or from sunset to sunrise, worked out from the time zone's place. A change by hand lasts until the next sunset or sunrise. Both choices are remembered across logins.
@@ -101,7 +109,7 @@ The sheet for quick controls, opened from the control cluster (audio, network an
 _Avoid_: Quick settings, control panel
 
 **Panel**:
-An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its Settings page where one exists (Network settings…, Bluetooth settings…, Sound settings…). Its ← (or Escape) leads back to the main page. Settings has pages, not panels.
+An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its Settings page where one exists (Network settings…, Bluetooth settings…, Sound settings…, Power settings…). Its ← (or Escape) leads back to the main page. Settings has pages, not panels.
 _Avoid_: Page, subpage, submenu
 
 **Notification centre**:
@@ -135,7 +143,7 @@ The window, floating in the theme's glass, that holds everything about an area o
 _Avoid_: Control centre (the quick-controls sheet), control panel, preferences, system settings app
 
 **Page**:
-One area of Settings, listed in the window's column: Sound, Network and Bluetooth so far. A page holds everything about its area. The control centre's panels for Sound hold the same for their side (Output, Input); the Wi-Fi panel keeps only the quick part (the networks nearby, the connection's speed, Disconnect; a click on the network in use opens its page in Settings), and so does the Bluetooth panel (connect, disconnect, pair). A page shows its content in cards of rows, as other systems' settings do; one may push a page of its own for one thing in it, named after the page in the title (Network › the network's name). The Sound page: the output and where it plays, the microphone and where it listens, and the apps playing (each with its level) and listening. The Network page: Ethernet while a cable is plugged in, Wi-Fi with the network in use, the available networks (nearby, strongest first) and the saved networks out of range, faded; the network in use opens its own page. The Bluetooth page: its switch, the paired devices (each opens its own page) and the devices nearby, paired from their row.
+One area of Settings, listed in the window's column: Sound, Network, Bluetooth and Power so far. A page holds everything about its area. The control centre's panels for Sound hold the same for their side (Output, Input); the Wi-Fi panel keeps only the quick part (the networks nearby, the connection's speed, Disconnect; a click on the network in use opens its page in Settings), and so does the Bluetooth panel (connect, disconnect, pair). A page shows its content in cards of rows, as other systems' settings do; one may push a page of its own for one thing in it, named after the page in the title (Network › the network's name). The Sound page: the output and where it plays, the microphone and where it listens, and the apps playing (each with its level) and listening. The Network page: Ethernet while a cable is plugged in, Wi-Fi with the network in use, the available networks (nearby, strongest first) and the saved networks out of range, faded; the network in use opens its own page. The Bluetooth page: its switch, the paired devices (each opens its own page) and the devices nearby, paired from their row. The Power page: the battery's charge over a day or a week, its health, capacity and model; the charge limit; a performance profile for each power source and Power saver when the battery is low; what closing the lid does, plugged in and on battery; what the power button does. A machine with neither a battery nor performance profiles has no Power page.
 _Avoid_: Panel (that is the control centre's), tab, pane, section
 
 **Saved network**:

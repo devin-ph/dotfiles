@@ -10,3 +10,4 @@ Each surface has one obvious way in, and the key set stays small enough to remem
 - The launcher's log out, reboot and power off commands open the power overlay at that switch. They do not act directly, so hold to confirm still applies.
 - _Amended 2026-12-02:_ the launcher has no commands any more (theme ADR-0010): its modes are apps, the clipboard history and emoji. What a sheet does is reached from its bar control only, and the power overlay's switches from the overlay itself (`Super+Escape`). The rule on keys is unchanged.
 - _Amended 2026-12-03:_ the launcher also has a files mode, reached by typing `/` in apps, with no key of its own.
+- _Amended 2026-12-05:_ the power button opens the power overlay too, by default; Settings' Power page may make it sleep, power off or do nothing instead. It is a button, not a key, so it stays out of the Key guide.

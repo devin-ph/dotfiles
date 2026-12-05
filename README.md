@@ -15,7 +15,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | Config | What it is |
 | --- | --- |
 | `hypr` | Hyprland, written in Lua; hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
-| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), Settings (a window with a page per area: Sound, Network, Bluetooth), a media sheet with synced lyrics, screen capture with annotation, screen recording |
+| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), Settings (a window with a page per area: Sound, Network, Bluetooth, Power), a media sheet with synced lyrics, screen capture with annotation, screen recording |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |
@@ -76,7 +76,7 @@ An edit in the repo reaches `/` only when `./install system` runs again. It sets
 - **`/dev/dri/igpu`**, a udev name for the integrated GPU's card that stays the same across boots, for Hyprland's `AQ_DRM_DEVICES` (`docs/adr/0003`).
 - **A re-probe of the NVIDIA GPU** at boot, before the login screen: since Linux 7.3 the driver otherwise keeps it awake (`docs/adr/0003`). It does nothing once the driver enables runtime D3 by itself.
 - **No service watchdogs.** This machine's suspend keeps the clock running, so on wake systemd would kill logind, udevd and journald for missing their pings (`docs/adr/0007`).
-- **An optional charge limit.** A udev rule lets members of `wheel` change the battery's charge limit, and set the keyboard's colour. The Battery panel's *Charge limit* switch stops charging at 80%; it is off by default (charge to 100%), and the shell applies the choice at every login, since the firmware forgets it at boot.
+- **An optional charge limit.** A udev rule lets members of `wheel` change the battery's charge limit, and set the keyboard's colour. The *Charge limit* switch, in the Battery panel and on Settings' Power page, stops charging at 80%; it is off by default (charge to 100%), and the shell applies the choice at every login, since the firmware forgets it at boot.
 - **Maintenance**: `fstrim.timer`, and `paccache.timer` keeping two versions of each package.
 - **Restore points** (`docs/adr/0004`): a Timeshift snapshot of `/` before every pacman upgrade (the newest 5 are kept) and every week (3 kept), without `/home` and the package cache. A systemd timer takes the weekly one, because Timeshift's own schedule needs cron, which stays disabled. Snapshots taken by hand are never pruned.
 

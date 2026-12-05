@@ -227,8 +227,8 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S19 · Settings: Power page
 
-- [ ] A charge limit to choose, Full charge and the performance profile; idle timings stay out (Q89)
-- [ ] Reviewed and checked on screen
+- [x] A charge limit to choose, Full charge and the performance profile; idle timings stay out (Q89; the limit stays one 80% switch, and the page adds a profile per power source, Power saver when low, what the lid and the power button do, the battery's health and a week's chart, and low battery notifications, the user's call, Q257–Q261)
+- [x] Reviewed and checked on screen
 
 ## S20 · Settings: Input page
 

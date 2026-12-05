@@ -232,8 +232,8 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S20 · Settings: Input page
 
-- [ ] Key repeat, touchpad, mouse speed and acceleration through a generated `settings.lua` that `local.lua` still overrides; the input method opens its own tool (Q88, Q89)
-- [ ] Reviewed and checked on screen
+- [x] Key repeat, touchpad, mouse speed and acceleration through a generated `settings.lua` that `local.lua` still overrides; the input method opens its own tool (Q88, Q89; the user added scroll speed, the mouse's natural scrolling and a switch for the touchpad, Q264)
+- [x] Reviewed and checked on screen
 
 ## S21 · Settings: About & updates page
 

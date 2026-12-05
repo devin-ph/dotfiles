@@ -15,7 +15,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | Config | What it is |
 | --- | --- |
 | `hypr` | Hyprland, written in Lua; hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
-| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), Settings (a window with a page per area: Sound, Network, Bluetooth, Power), a media sheet with synced lyrics, screen capture with annotation, screen recording |
+| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), Settings (a window with a page per area: Sound, Network, Bluetooth, Power, Input), a media sheet with synced lyrics, screen capture with annotation, screen recording |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |
@@ -102,7 +102,7 @@ The first Hyprland login activates one of the sample wallpapers, which themes ev
 
 Everything adapts to the machine it runs on, or does nothing where its hardware is missing. Only the last item needs a change by hand:
 
-- **Outputs.** `monitor.lua` starts every output at its preferred mode. `hypr/hook` writes `~/.config/hypr/local.lua` once, with each output at its largest resolution and highest refresh rate. That file is yours and never in the repo: change modes, scale or layout there, and add anything else only this machine needs. It is loaded last, so it can override everything.
+- **Outputs.** `monitor.lua` starts every output at its preferred mode. `hypr/hook` writes `~/.config/hypr/local.lua` once, with each output at its largest resolution and highest refresh rate. That file is yours and never in the repo: change modes, scale or layout there, and add anything else only this machine needs. It is loaded last, so it can override everything, also `settings.lua`, which Settings' Input page writes (key repeat, the touchpad, the mouse).
 - **GPU.** On an NVIDIA-only machine `local.lua` gets the VA-API and GLX variables NVIDIA needs. On a hybrid laptop Hyprland drives only the integrated GPU, and OpenGL apps on Wayland load only Mesa's EGL, so the NVIDIA GPU can sleep; the outputs wired to it stay dark until you comment that block out (`docs/adr/0003`). It needs the system config's `/dev/dri/igpu`, and is skipped without it; since Linux 7.3 the GPU also sleeps only with that config's re-probe. If an NVIDIA GPU has no driver, the hook says so; it does not pick one for you.
 - **The bar.** Battery, backlight and performance profiles hide when the machine has none; the GPU metric reads AMD, Intel or NVIDIA. Performance profiles go through `power-profiles-daemon` (`sudo systemctl enable --now power-profiles-daemon`; the quickshell hook reminds you).
 - **The theme.** The wallpaper transition runs at the fastest output's refresh rate, and the login screen is rendered at the largest output's size.

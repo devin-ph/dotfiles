@@ -68,6 +68,19 @@ require("rules")
 require("misc")
 
 
+------------------
+---- SETTINGS ----
+------------------
+
+-- What Settings' Input page changes (key repeat, the touchpad, the mouse), written by the UI host
+-- and kept out of the repo (docs/adr/0009). A broken file must not keep local.lua from loading:
+-- its error is raised once local.lua has run.
+local settings_ok, settings_error = true, nil
+if package.searchpath("settings", package.path) then
+    settings_ok, settings_error = pcall(require, "settings")
+end
+
+
 ---------------
 ---- LOCAL ----
 ---------------
@@ -77,4 +90,6 @@ require("misc")
 if package.searchpath("local", package.path) then
     require("local")
 end
+
+if not settings_ok then error(settings_error, 0) end
 

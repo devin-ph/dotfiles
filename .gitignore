@@ -1,5 +1,7 @@
 # Per-machine overrides, never shared (see README: Hardware).
 **/.config/hypr/local.lua
+# Written by Settings' Input page (docs/adr/0009).
+**/.config/hypr/settings.lua
 
 # Python bytecode next to scripts.
 __pycache__/

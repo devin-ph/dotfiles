@@ -27,9 +27,10 @@ ShellRoot {
         model: Pins.items
         delegate: PinWindow {}
     }
-    // Singletons are made on first use; night light must be up at login so its saved state and
-    // schedule apply before the Control centre is ever opened.
-    Component.onCompleted: { void Mixer.ready; void Launcher.visible; void Picker.visible; void KeyGuide.visible; void Power.visible; void Capture.phase; void Annotator.visible; void Settings.visible; void NightLight.on; }
+    // Singletons are made on first use. These must be up at login, before anything shows them:
+    // night light's saved state and schedule, the charge limit and the low battery notifications,
+    // the profile for the power source, and what the power button and the lid do.
+    Component.onCompleted: { void Mixer.ready; void Launcher.visible; void Picker.visible; void KeyGuide.visible; void Power.visible; void Capture.phase; void Annotator.visible; void Settings.visible; void NightLight.on; void Battery.available; void Performance.available; void PowerButtons.button; }
     Variants {
         model: Quickshell.screens
         delegate: Bar {

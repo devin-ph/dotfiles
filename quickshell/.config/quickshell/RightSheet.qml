@@ -248,13 +248,11 @@ PopupSheet {
                 property string name: ""
                 readonly property bool radio: name === "network" || name === "bluetooth"
                 // Every panel ends the same way: a hairline, then its Settings page where one exists.
-                // Display and Battery have none yet.
-                readonly property var settings: ({
-                    network: {label: "Network settings…", page: "network"},
-                    bluetooth: {label: "Bluetooth settings…", page: "bluetooth"},
-                    output: {label: "Sound settings…", page: "sound"},
-                    input: {label: "Sound settings…", page: "sound"}
-                })[name] || null
+                // Display has none yet.
+                readonly property var settings: {
+                    const key = ({network: "network", bluetooth: "bluetooth", output: "sound", input: "sound", battery: "power"})[name];
+                    return Settings.pages.find(p => p.key === key) || null;
+                }
                 function focusBack(): void { backButton.forceActiveFocus(); }
                 // The panel's row for the sheet's opening: the page itself animates its own opacity.
                 readonly property var rows: [column]
@@ -313,11 +311,11 @@ PopupSheet {
                         ActionRow {
                             width: parent.width; implicitHeight: Theme.controlHeight
                             Keys.forwardTo: [root.keyScope]
-                            text: slot.settings ? slot.settings.label : ""
+                            text: slot.settings ? slot.settings.name + " settings…" : ""
                             onClicked: {
                                 const settings = slot.settings;
                                 root.dismiss();
-                                Settings.open(settings.page);
+                                Settings.open(settings.key);
                             }
                         }
                     }

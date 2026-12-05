@@ -9,7 +9,7 @@ NAMES=(
   speaker-high speaker-low speaker-none speaker-slash microphone microphone-slash
   bell bell-slash wifi-high wifi-medium wifi-low wifi-none wifi-slash wifi-x network
   bluetooth bluetooth-slash bluetooth-connected battery-full battery-high battery-medium battery-low battery-empty
-  battery-charging battery-plus battery-warning heart power arrow-clockwise sign-out lock
+  battery-charging battery-plus battery-warning heart plug power arrow-clockwise sign-out lock
   magnifying-glass sun sun-dim sun-horizon arrow-left arrows-left-right laptop speaker-hifi play pause skip-back skip-forward music-note x caret-left caret-right caret-up
   caret-down warning headphones headset keyboard mouse device-mobile desktop
   moon cpu monitor memory hard-drives leaf scales gauge shuffle repeat repeat-once

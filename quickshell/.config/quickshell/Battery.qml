@@ -11,6 +11,14 @@ Singleton {
     // capacity it still holds, in percent, or -1 when the firmware does not say.
     readonly property var cell: UPower.devices.values.find(d => d.isLaptopBattery && d.ready) || null
     readonly property real health: cell && cell.healthSupported ? cell.healthPercentage : -1
+    // What it holds when full now, and what it held new, in Wh (0 when unknown).
+    readonly property real capacity: cell ? cell.energyCapacity : 0
+    readonly property real designCapacity: capacity > 0 && health > 0 ? capacity * 100 / health : 0
+    // Who made it, its model and its chemistry, as its driver names them ("ASUS A32-K55 · Li-ion").
+    readonly property string model: [[maker.text().trim(), cell ? cell.model : ""].filter(t => t).join(" "), chemistry.text().trim()]
+        .filter(t => t).join(" · ")
+    FileView { id: maker; path: root.cell ? "/sys/class/power_supply/" + root.cell.nativePath + "/manufacturer" : ""; printErrors: false }
+    FileView { id: chemistry; path: root.cell ? "/sys/class/power_supply/" + root.cell.nativePath + "/technology" : ""; printErrors: false }
     readonly property bool available: !!device && device.ready && device.isPresent
         && device.isLaptopBattery && isFinite(device.percentage) && device.percentage >= 0 && device.percentage <= 1
     readonly property real percent: available ? device.percentage * 100 : 0
@@ -28,7 +36,7 @@ Singleton {
     readonly property string value: available ? Math.round(percent) + "%" : "n/a"
     readonly property string status: !available ? "Battery unavailable" : state === UPowerDeviceState.FullyCharged ? "Fully charged"
         : state === UPowerDeviceState.Charging ? "Charging" : state === UPowerDeviceState.Discharging ? "Discharging"
-        : state === UPowerDeviceState.PendingCharge ? (held ? "Held at " + limit + "%" : "Not charging") : state === UPowerDeviceState.PendingDischarge ? "Waiting to discharge"
+        : state === UPowerDeviceState.PendingCharge ? (held ? "Held at " + heldAt + "%" : "Not charging") : state === UPowerDeviceState.PendingDischarge ? "Waiting to discharge"
         : state === UPowerDeviceState.Empty ? "Empty" : "State unavailable"
     readonly property string icon: {
         if (!available) return "battery-missing";
@@ -50,11 +58,11 @@ Singleton {
     }
 
     // Charge limit: off by default, so the battery charges to 100%; on, it stops at
-    // `chargeLimit`. The Battery panel's switch sets it, and the choice
+    // `chargeLimit`. The switches in the Battery panel and on the Power page set it, and the choice
     // is saved (statePath charge.json) and applied each time the UI host starts, because the
     // firmware forgets the limit at every boot; the system config's udev rule only lets the wheel
-    // group write it. Without a writable limit (another machine, or no system config) the switch
-    // stays hidden.
+    // group write it. Without a writable limit (another machine, or no system config) the switches
+    // stay hidden.
     readonly property int chargeLimit: 80
     property string limitPath: ""
     property int limit: 0
@@ -63,17 +71,27 @@ Singleton {
     readonly property bool limitOn: limitAvailable && limit > 0 && limit < 100
     // The saved choice: null until the file has been read.
     property var limitWanted: null
-    function setChargeLimit(on: bool): void {
+    function setLimitOn(on: bool): void {
         limitWanted = on;
         saved.setText(JSON.stringify({limit: on}) + "\n");
         applyLimit();
     }
+    // Why the last write did not take, said on the Power page.
+    property string limitError: ""
+    property int writing: 0
     function applyLimit(): void {
         if (!limitAvailable || limitWanted === null || writer.running) return;
         const want = limitWanted ? chargeLimit : 100;
-        if (limit === want) return;
+        if (limit === want) { limitError = ""; return; }
+        writing = want;
         writer.command = ["sh", "-c", 'printf %s "$2" > "$1"; cat "$1"', "sh", limitPath, String(want)];
         writer.running = true;
+    }
+    // A switch flipped while the last write ran is applied now; a limit the battery refused is not
+    // written again until the switch asks again.
+    function written(): void {
+        limitError = limit === writing ? "" : "The battery did not take the charge limit";
+        if ((limitWanted ? chargeLimit : 100) !== writing) applyLimit();
     }
     FileView {
         id: saved
@@ -87,6 +105,9 @@ Singleton {
     // On the charger but stopped at the charge limit, as it should: not a fault.
     readonly property bool held: available && state === UPowerDeviceState.PendingCharge && limitAvailable && limit > 0 && limit < 100
         && Math.round(percent) >= limit - 2
+    // Where it is held: the limit, or the charge it had when the limit was turned on above it (the
+    // firmware stops charging there; it does not drain the battery down to the limit).
+    readonly property int heldAt: Math.round(percent) > limit + 2 ? Math.round(percent) : limit
     // Where charging stops: the charge limit while it is on, else full.
     readonly property int target: limitOn ? limit : 100
     // The badge on the battery's glyph: a bolt while charging, a heart while held at the charge
@@ -94,50 +115,42 @@ Singleton {
     readonly property string mark: !available ? "" : state === UPowerDeviceState.Charging ? "charging" : held ? "held"
         : state === UPowerDeviceState.FullyCharged || state === UPowerDeviceState.PendingCharge && Math.round(percent) >= 99 ? "full" : ""
 
-    // The charge over the last day, from UPower's own record (the Battery panel's chart): one
-    // slot per 15 minutes, oldest first, NaN while the machine was off or asleep; and whether
-    // it was on the charger in each slot.
-    readonly property int historySpan: 86400
-    readonly property int historyStep: 900
-    readonly property int historySlots: historySpan / historyStep + 1
-    property var history: []
-    property var historyCharging: []
-    property real historyEnd: 0
-    function readHistory(): void { if (!historyReader.running) historyReader.running = true; }
-    Process {
-        id: historyReader
-        command: ["sh", "-c", 'p=$(upower -e | grep -m 1 /battery_) && gdbus call --system --dest org.freedesktop.UPower '
-            + '--object-path "$p" --method org.freedesktop.UPower.Device.GetHistory charge ' + root.historySpan * 2 + ' 400']
-        stdout: StdioCollector { onStreamFinished: root.parseHistory(text) }
+    // Low battery notifications at 20%, 10% and 5% on battery (UPower shuts the machine down below
+    // that): one notification, replaced as the charge falls, closed once the charger is in. What
+    // was said survives a reload of the config, so a reload does not say it again.
+    readonly property var warnAt: [20, 10, 5]
+    readonly property int warning: available && !plugged ? warnAt.filter(w => Math.round(percent) <= w).pop() || 0 : 0
+    onWarningChanged: {
+        if (!warning) {
+            if (warned.id) Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
+                "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.CloseNotification", String(warned.id)]);
+            warned.level = 0; warned.id = 0;
+            return;
+        }
+        if (warned.level && warning >= warned.level) return;
+        warned.level = warning;
+        notifier.command = ["notify-send", "-a", "Battery", "-p", "-i", icon, "-u", warning <= 10 ? "critical" : "normal"]
+            .concat(warned.id ? ["-r", String(warned.id)] : [])
+            .concat(["Battery low", value + (estimate !== status ? " · " + estimate : "")]);
+        notifier.running = true;
     }
-    function parseHistory(text: string): void {
-        // (time, value, state) records, newest first; state 0 marks a gap (shut down, asleep).
-        // Two days are asked for, so the first slot knows the charge it started from.
-        const records = [];
-        const pattern = /\((?:uint32 )?(\d+), ([\d.]+), (?:uint32 )?(\d+)\)/g;
-        for (let m = pattern.exec(text); m; m = pattern.exec(text)) records.push({t: Number(m[1]), v: Number(m[2]), s: Number(m[3])});
-        records.sort((a, b) => a.t - b.t);
-        const end = Date.now() / 1000, start = end - historySpan;
-        const values = [], charging = [];
-        let next = 0, last = null;
-        for (let i = 0; i < historySlots; ++i) {
-            const t = start + i * historyStep;
-            while (next < records.length && records[next].t <= t) last = records[next++];
-            const gap = !last || (last.s === 0 && last.v === 0);
-            values.push(gap ? NaN : last.v);
-            charging.push(!gap && [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged, UPowerDeviceState.PendingCharge].includes(last.s));
-        }
-        // The last slot is now: the charge as it reads this moment.
-        if (available) {
-            values[historySlots - 1] = percent;
-            charging[historySlots - 1] = !UPower.onBattery;
-        }
-        history = values; historyCharging = charging; historyEnd = end;
+    PersistentProperties {
+        id: warned
+        reloadableId: "q0-battery-warning"
+        property int level: 0
+        property int id: 0
+    }
+    Process {
+        id: notifier
+        stdout: StdioCollector { onStreamFinished: { const id = parseInt(text.trim()); if (id > 0) warned.id = id; } }
     }
     Process {
         id: reader
-        command: ["sh", "-c", 'for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do ' +
-            '[ -w "$f" ] && { echo "$f"; cat "$f"; exit 0; }; done; exit 1']
+        // The laptop's own battery, as the system config's udev rule finds it: a power supply of
+        // type Battery whose scope is not Device (a mouse's or a headset's).
+        command: ["sh", "-c", 'for d in /sys/class/power_supply/*; do f="$d/charge_control_end_threshold"; ' +
+            '[ -w "$f" ] && [ "$(cat "$d/type")" = Battery ] && [ "$(cat "$d/scope" 2>/dev/null)" != Device ] ' +
+            '&& { echo "$f"; cat "$f"; exit 0; }; done; exit 1']
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -152,7 +165,6 @@ Singleton {
     Process {
         id: writer
         stdout: StdioCollector { onStreamFinished: { const value = Number(text.trim()); if (value > 0) root.limit = value; } }
-        // A switch flipped while the last write ran is applied now.
-        onExited: Qt.callLater(root.applyLimit)
+        onExited: Qt.callLater(root.written)
     }
 }

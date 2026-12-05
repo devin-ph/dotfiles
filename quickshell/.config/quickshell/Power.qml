@@ -8,8 +8,9 @@ import Quickshell.Hyprland
 // PowerView draws it in PowerWindow (layer q0-power). Lock and sleep run on a click; log out, reboot
 // and power off run once their tile has been held (PowerTile). The overlay opens from the bar's
 // power control and with Super+Escape (`ui-host-toggle power`); `openAt(kind)` opens it at that
-// switch (`at`). Super+Tab locks through `ui-host-lock`. The `power` IPC target: toggle,
-// openAt(kind), lock, close, inspect.
+// switch (`at`). Super+Tab locks through `ui-host-lock`; the power button may open it too
+// (PowerButtons). The `power` IPC target: toggle, openAt(kind), lock, close, button, lid(closed),
+// inspect.
 Singleton {
     id: root
     property bool visible: false
@@ -64,7 +65,8 @@ Singleton {
         onTriggered: {
             const kind = root.pending;
             root.pending = "";
-            if (kind === "lock") Quickshell.execDetached(["hyprlock"]);
+            // Closing the lid may ask again while it is locked: one hyprlock.
+            if (kind === "lock") Quickshell.execDetached(["sh", "-c", "pidof -q hyprlock || exec hyprlock"]);
             else if (kind === "sleep") Quickshell.execDetached(["/usr/bin/systemctl", "suspend"]);
         }
     }
@@ -84,6 +86,9 @@ Singleton {
         function openAt(kind: string): void { root.openAt(null, kind); }
         function lock(): void { root.lock(); }
         function close(): void { root.close(); }
+        // The power button and the lid, from Hyprland's binds (PowerButtons decides what they do).
+        function button(): void { PowerButtons.pressed(); }
+        function lid(closed: bool): void { PowerButtons.lidSwitched(closed); }
         function inspect(): string {
             return JSON.stringify({visible: root.visible, screen: root.screen ? root.screen.name : null, at: root.at, busy: root.busy, running: root.running, error: root.error});
         }

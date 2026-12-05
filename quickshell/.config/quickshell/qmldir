@@ -135,3 +135,8 @@ BluetoothPairing 1.0 BluetoothPairing.qml
 BluetoothPage 1.0 BluetoothPage.qml
 BluetoothDetails 1.0 BluetoothDetails.qml
 BluetoothNameDialog 1.0 BluetoothNameDialog.qml
+SettingsPick 1.0 SettingsPick.qml
+BatteryChart 1.0 BatteryChart.qml
+Inhibitor 1.0 Inhibitor.qml
+singleton PowerButtons 1.0 PowerButtons.qml
+PowerPage 1.0 PowerPage.qml

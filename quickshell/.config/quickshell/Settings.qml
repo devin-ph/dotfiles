@@ -17,9 +17,11 @@ Singleton {
     readonly property var pages: [
         {key: "sound", name: "Sound", symbol: "local/speaker-hifi"},
         {key: "network", name: "Network", symbol: "local/wifi-high"},
-        {key: "bluetooth", name: "Bluetooth", symbol: "local/bluetooth"}
-    ]
+        {key: "bluetooth", name: "Bluetooth", symbol: "local/bluetooth"},
+        {key: "power", name: "Power", symbol: "local/battery-charging", shown: Battery.available || Performance.available}
+    ].filter(p => p.shown !== false)
     property string page: pages[0].key
+    onPagesChanged: if (!pages.some(p => p.key === page)) page = pages[0].key
     readonly property var current: pages.find(p => p.key === page) || pages[0]
     function open(name: string): bool {
         if (name.length && !pages.some(p => p.key === name)) return false;

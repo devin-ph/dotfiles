@@ -62,48 +62,7 @@ Column {
             }
         }
     }
-    // The last day's charge, the time on the charger shaded, the hours beneath. Read again as
-    // the panel opens and every few minutes while it shows.
-    Column {
-        id: chart
-        width: parent.width; spacing: 4
-        visible: Battery.available && Battery.history.length > 1
-        Component.onCompleted: Battery.readHistory()
-        Timer { interval: 300000; repeat: true; running: chart.visible; onTriggered: Battery.readHistory() }
-        MetricChart {
-            width: parent.width; implicitHeight: 76
-            series: [{values: Battery.history, color: root.tone}]
-            capacity: Battery.historySlots
-            maximum: 100
-            shade: Battery.historyCharging
-            shadeColor: root.tone
-        }
-        // Every six hours on the clock, placed where it falls; the locale says 6 AM or 06:00.
-        Item {
-            id: hours
-            width: parent.width; height: 14
-            readonly property bool twelveHour: /a/i.test(Qt.locale().timeFormat(Locale.ShortFormat).replace(/'[^']*'/g, ""))
-            readonly property var marks: {
-                const end = Battery.historyEnd, start = end - Battery.historySpan, out = [];
-                if (!(end > 0)) return out;
-                // The first full hour after the start that falls on a multiple of six.
-                const first = new Date(start * 1000);
-                first.setMinutes(0, 0, 0);
-                do first.setHours(first.getHours() + 1); while (first.getHours() % 6);
-                for (let d = first; d.getTime() / 1000 < end; d = new Date(d.getTime() + 6 * 3600 * 1000))
-                    out.push({at: (d.getTime() / 1000 - start) / Battery.historySpan, text: Qt.formatTime(d, twelveHour ? "h AP" : "HH:mm")});
-                return out;
-            }
-            Repeater {
-                model: hours.marks
-                delegate: UiText {
-                    required property var modelData
-                    x: Math.max(0, Math.min(hours.width - width, hours.width * modelData.at - width / 2))
-                    text: modelData.text; role: "caption"; numeric: true
-                }
-            }
-        }
-    }
+    BatteryChart { width: parent.width; tone: root.tone }
     // Charge limit: off, the battery charges to 100%; on, it stops at 80%.
     Card {
         width: parent.width
@@ -122,7 +81,7 @@ Column {
                 checkable: false
                 checked: Battery.limitOn
                 Accessible.name: "Charge limit · " + (Battery.limitOn ? "on" : "off")
-                onClicked: Battery.setChargeLimit(!Battery.limitOn)
+                onClicked: Battery.setLimitOn(!Battery.limitOn)
             }
         }
     }

@@ -237,8 +237,8 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S21 · Settings: About & updates page
 
-- [ ] Hardware, kernel and uptime; pending updates and a way to run them; Timeshift restore points (Q89)
-- [ ] Reviewed and checked on screen
+- [x] Hardware, kernel and uptime (Q89; page named About with Hardware and System cards and a Copy button; pending updates and Timeshift restore points dropped by the user, Q265–Q267)
+- [x] Reviewed and checked on screen
 
 ## S22 · Polkit prompt
 

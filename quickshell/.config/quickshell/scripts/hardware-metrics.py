@@ -1,8 +1,10 @@
 #!/usr/bin/python3
-"""Read-only CPU and GPU telemetry for the UI host (Metrics.qml).
+"""Read-only hardware and system telemetry for the UI host (Metrics.qml, SystemInfo.qml).
 
 The GPU reading follows whichever GPU is doing the work: an NVIDIA GPU while it is
 awake and in use (or the only one with a driver), otherwise the AMD or Intel one.
+The `about` mode lists every display device from udev's PCI database, so a sleeping
+dGPU is never woken.
 """
 import json
 import math
@@ -18,6 +20,12 @@ HWMON = Path("/sys/class/hwmon")
 CPU_SENSORS = (("k10temp", "Tctl"), ("zenpower", "Tdie"), ("coretemp", "Package id 0"))
 PCI = Path("/sys/bus/pci/devices")
 UDEV = Path("/run/udev/data")
+DMI = Path("/sys/devices/virtual/dmi/id")
+DMI_PLACEHOLDERS = {
+    "", "system product name", "to be filled by o.e.m.", "default string",
+    "not specified", "none", "o.e.m.", "unknown",
+}
+PCI_VENDORS = {"0x1002": "AMD", "0x10de": "NVIDIA", "0x8086": "Intel"}
 NVIDIA_SMI = "/usr/bin/nvidia-smi"
 ACPI = Path("/sys/class/thermal/thermal_zone0")
 ACPI_UI_C = 85  # Former acpitz display threshold, not a Tctl or hardware limit.
@@ -63,10 +71,12 @@ def model_name(device, vendor):
     data = read(UDEV / f"+pci:{device.name}") or ""
     m = re.search(r"^E:ID_MODEL_FROM_DATABASE=(.+)$", data, re.M)
     if not m:
-        return f"{vendor} Graphics"
+        return f"{vendor} Graphics".strip()
     bracketed = re.search(r"\[([^\]]+)\]", m[1])
     name = (bracketed[1] if bracketed else m[1]).strip()
-    return name if name.lower().startswith(vendor.lower()) else f"{vendor} {name}"
+    if not vendor or name.lower().startswith(vendor.lower()):
+        return name
+    return f"{vendor} {name}"
 
 
 def hwmon(device, name):
@@ -276,6 +286,90 @@ def gpu_record():
     return unavailable("Graphics (dGPU asleep)" if dgpu is not None else "Graphics")
 
 
+def device_model():
+    for field in ("product_name", "board_name"):
+        value = read(DMI / field) or ""
+        if value.lower() not in DMI_PLACEHOLDERS:
+            return value
+    return ""
+
+
+def all_gpus():
+    """Every display device from sysfs/udev, boot_vga first; never wakes a sleeping dGPU."""
+    devices = sorted(
+        graphics_devices(),
+        key=lambda item: (0 if read(item[0] / "boot_vga") == "1" else 1, item[0].name),
+    )
+    names = []
+    for device, _ in devices:
+        vendor = PCI_VENDORS.get(read(device / "vendor") or "", "")
+        name = model_name(device, vendor)
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def memory_total():
+    m = re.search(r"^MemTotal:\s+(\d+)\s+kB$", read(Path("/proc/meminfo")) or "", re.M)
+    return f"{int(m[1]) / 1048576:.1f} GiB" if m else ""
+
+
+def root_disk():
+    try:
+        st = os.statvfs("/")
+    except OSError:
+        return ""
+    total = st.f_blocks * st.f_frsize
+    used = (st.f_blocks - st.f_bfree) * st.f_frsize
+    if total <= 0 or used < 0 or used > total:
+        return ""
+    return f"{used / 1073741824:.1f} of {total / 1073741824:.1f} GiB"
+
+
+def os_name():
+    values = {}
+    for line in (read(Path("/etc/os-release")) or "").splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key in ("PRETTY_NAME", "NAME"):
+            values[key] = value.strip().strip('"').strip("'")
+    return values.get("PRETTY_NAME") or values.get("NAME") or ""
+
+
+def hyprland_version():
+    try:
+        out = subprocess.run(["/usr/bin/hyprctl", "version", "-j"],
+                             capture_output=True, text=True, timeout=2)
+        if out.returncode == 0 and out.stdout.strip():
+            data = json.loads(out.stdout)
+            version = str(data.get("version") or data.get("tag") or "").strip().lstrip("v")
+            if version:
+                return version
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    try:
+        out = subprocess.run(["/usr/bin/Hyprland", "--version"],
+                             capture_output=True, text=True, timeout=2)
+        m = re.search(r"^Hyprland\s+(\S+)", out.stdout or "", re.M)
+        if m:
+            return m[1].lstrip("v")
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return ""
+
+
+def about_record():
+    return {
+        "device": device_model(),
+        "cpu": cpu_name(),
+        "gpus": all_gpus(),
+        "memory": memory_total(),
+        "disk": root_disk(),
+        "os": os_name(),
+        "kernel": read(Path("/proc/sys/kernel/osrelease")) or "",
+        "hyprland": hyprland_version(),
+    }
+
+
 def emit(record):
     print(json.dumps(record, ensure_ascii=False), flush=True)
 
@@ -283,6 +377,8 @@ def emit(record):
 def main():
     if sys.argv[1:] == ["gpu"]:
         emit(gpu_record())
+    elif sys.argv[1:] == ["about"]:
+        emit(about_record())
     elif sys.argv[1:] == ["cpu"]:
         name = cpu_name()
         previous = cpu_times()
@@ -294,7 +390,7 @@ def main():
             previous = current
             time.sleep(max(0, INTERVAL - (time.monotonic() - started)))
     else:
-        raise SystemExit("Expected cpu or gpu")
+        raise SystemExit("Expected cpu, gpu or about")
 
 
 if __name__ == "__main__":

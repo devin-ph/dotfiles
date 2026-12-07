@@ -88,7 +88,7 @@ FocusScope {
                     onDeeperChanged: scroll.contentItem.contentY = 0
                     x: 28
                     width: content.pageWidth
-                    sourceComponent: ({sound: soundPage, network: networkPage, bluetooth: bluetoothPage, power: powerPage, input: inputPage})[Settings.page] || null
+                    sourceComponent: ({sound: soundPage, network: networkPage, bluetooth: bluetoothPage, power: powerPage, input: inputPage, about: aboutPage})[Settings.page] || null
                 }
             }
         }
@@ -98,4 +98,5 @@ FocusScope {
     Component { id: bluetoothPage; BluetoothPage { keyScope: root } }
     Component { id: powerPage; PowerPage { keyScope: root } }
     Component { id: inputPage; InputPage { keyScope: root } }
+    Component { id: aboutPage; AboutPage { keyScope: root } }
 }

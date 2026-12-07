@@ -143,3 +143,5 @@ PowerPage 1.0 PowerPage.qml
 singleton InputDevices 1.0 InputDevices.qml
 InputPage 1.0 InputPage.qml
 SettingsSlider 1.0 SettingsSlider.qml
+singleton SystemInfo 1.0 SystemInfo.qml
+AboutPage 1.0 AboutPage.qml

@@ -19,7 +19,8 @@ Singleton {
         {key: "network", name: "Network", symbol: "local/wifi-high"},
         {key: "bluetooth", name: "Bluetooth", symbol: "local/bluetooth"},
         {key: "power", name: "Power", symbol: "local/battery-charging", shown: Battery.available || Performance.available},
-        {key: "input", name: "Input", symbol: "local/keyboard"}
+        {key: "input", name: "Input", symbol: "local/keyboard"},
+        {key: "about", name: "About", symbol: Battery.available ? "local/laptop" : "local/desktop"}
     ].filter(p => p.shown !== false)
     property string page: pages[0].key
     onPagesChanged: if (!pages.some(p => p.key === page)) page = pages[0].key

@@ -17,8 +17,10 @@
   --zen-dialog-background: ${surface} !important;
 }
 
-/* Selection: selected tab, selected URL-bar result, selected text. */
+/* Selection and workspace-scoped accent: ZenSpace sets --zen-primary-color inline on
+ * <zen-workspace>, which would otherwise override :root for tabs and sidebar controls. */
 zen-workspace {
+  --zen-primary-color: ${accent} !important;
   --tab-background-color-selected: rgba(${selection_rgb}, 0.55) !important;
 }
 

@@ -36,7 +36,10 @@ HOME = Path.home()
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', HOME / '.config'))
 STATE = Path(os.environ.get('XDG_STATE_HOME', HOME / '.local/state')) / 'theme'
 BIN = Path(__file__).resolve().parent
-os.environ['PATH'] = str(BIN) + os.pathsep + os.environ.get('PATH', '')
+LOCAL_BIN = HOME / '.local/bin'
+os.environ['PATH'] = os.pathsep.join(
+    p for p in (str(BIN), str(LOCAL_BIN), os.environ.get('PATH', '')) if p
+)
 MANIFEST = CONFIG / 'wallust' / 'consumers.toml'
 DATA = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local/share')
 # Built by the pipeline itself rather than expanded from a semantic template.
@@ -1121,10 +1124,11 @@ def reload_spotify(consumer, failures, clock=None):
         failures.append(f'{consumer.name} configuration unreadable; compilation skipped')
         return False
     if not run(['spicetify', 'refresh', '--no-restart'], required=False, timeout=10):
-        failures.append(f'{consumer.name} theme compilation reload failed')
+        failures.append(f'{consumer.name} theme compilation failed')
+        return True
     if shutil.which('spotify-live-reload') and running('spotify'):
         if not run(['spotify-live-reload'], required=False, timeout=10):
-            failures.append(f'{consumer.name} live reload reload failed')
+            failures.append(f'{consumer.name} live reload failed')
     return True
 
 

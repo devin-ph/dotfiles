@@ -15,7 +15,7 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | Config | What it is |
 | --- | --- |
 | `hypr` | Hyprland, written in Lua; hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
-| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), Settings (a window with a page per area: Sound, Network, Bluetooth, Power, Input), a media sheet with synced lyrics, screen capture with annotation, screen recording |
+| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), Settings (a window with a page per area: Sound, Network, Bluetooth, Power, Input, About), a media sheet with synced lyrics, screen capture with annotation, screen recording |
 | `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |

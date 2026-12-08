@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""Install the GTK theme the desktop uses: adw-gtk3-dark plus the generated palette.
+"""Install the GTK themes the desktop uses: adw-gtk3 (Light) & adw-gtk3-dark (Dark) plus the generated palette.
 
   install-gtk-theme [--from DIR]
 
-Installs adw-gtk3-dark (upstream release ADW_GTK3_VERSION, checked against its sha256) into
-$XDG_DATA_HOME/themes, user-locally (no package, no sudo), unless that version is already
-there. --from DIR copies an already installed adw-gtk3-dark instead of downloading it.
+Installs both adw-gtk3 (Light base) and adw-gtk3-dark (Dark base) from the pinned upstream
+release ADW_GTK3_VERSION (checked against its sha256) into $XDG_DATA_HOME/themes,
+user-locally (no package, no sudo), unless both are already there at the pinned stamp.
+If only one base is missing, it is extracted from a single download. --from DIR copies
+already-installed adw-gtk3 and adw-gtk3-dark directories from DIR instead of downloading.
 
-Then it writes the Wallust theme next to it: adw-gtk3-dark with
-$XDG_CONFIG_HOME/theme-generated/gtk-colors.css (the palette as GTK/libadwaita named
-colours) imported on top, for GTK3 and GTK4. Wallust-alt is the same theme under a second
-name. A running GTK3 app reads the user stylesheet (~/.config/gtk-3.0/gtk.css) once, but
-reloads its theme, and with it the generated colours, whenever the theme name changes; so
-theme-update's midpoint step switches between the two names.
+Then it writes both polarity wrapper pairs next to them:
+  - Dark pair:  Wallust (base adw-gtk3-dark) and Wallust-alt (symlink -> Wallust)
+  - Light pair: Wallust-Light (base adw-gtk3) and Wallust-Light-alt (symlink -> Wallust-Light)
+
+Each wrapper imports $XDG_CONFIG_HOME/theme-generated/gtk-colors.css (the palette as
+GTK/libadwaita named colours) on top of its base for GTK3 (via a colors.css symlink) and
+delegates GTK4 base styling to adw-gtk3(-dark). A running GTK3 app reads the user stylesheet
+(~/.config/gtk-3.0/gtk.css) once, but reloads its theme, and with it the generated colours,
+whenever the theme name changes; so theme-update's midpoint step switches between each
+polarity's primary name and its -alt twin.
 
 Re-running it is safe: it only replaces what it installed.
 """
@@ -31,8 +37,11 @@ ADW_GTK3_VERSION = 'v6.5'
 ADW_GTK3_URL = ('https://github.com/lassekongo83/adw-gtk3/releases/download/'
                 f'{ADW_GTK3_VERSION}/adw-gtk3{ADW_GTK3_VERSION}.tar.xz')
 ADW_GTK3_SHA256 = 'a81780fadfc432be0fc3d89c4ebb41aa28e4f032d42c36f9789c57dd10cfa41c'
-BASE = 'adw-gtk3-dark'
-THEME, TWIN = 'Wallust', 'Wallust-alt'
+BASES = ('adw-gtk3', 'adw-gtk3-dark')
+WRAPPERS = (
+    ('Wallust', 'Wallust-alt', 'adw-gtk3-dark'),
+    ('Wallust-Light', 'Wallust-Light-alt', 'adw-gtk3'),
+)
 MARKER = '.installed-by-theme'
 
 HOME = Path.home()
@@ -41,28 +50,37 @@ DATA = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local/share')
 THEMES = DATA / 'themes'
 COLOURS = CONFIG / 'theme-generated' / 'gtk-colors.css'
 
-INDEX = f"""[Desktop Entry]
+DARK = '@import url("gtk.css");\n'
+
+
+def render_index(theme, base):
+    return f"""[Desktop Entry]
 Type=X-GNOME-Metatheme
-Name={THEME}
-Comment=adw-gtk3-dark with the wallpaper palette (~/.config/theme/tools/install-gtk-theme)
+Name={theme}
+Comment={base} with the wallpaper palette (~/.config/theme/tools/install-gtk-theme)
 Encoding=UTF-8
 
 [X-GNOME-Metatheme]
-GtkTheme={THEME}
+GtkTheme={theme}
 """
-GTK3 = f"""/* {THEME}: adw-gtk3-dark with the wallpaper palette on top. Installed by
+
+
+def render_gtk3(theme, base):
+    return f"""/* {theme}: {base} with the wallpaper palette on top. Installed by
    ~/.config/theme/tools/install-gtk-theme; do not edit. colors.css links to
    theme-generated/gtk-colors.css, so a theme reload (the theme-name switch at the midpoint
    of a wallpaper change) picks up the new palette. */
-@import url("../../{BASE}/gtk-3.0/gtk.css");
+@import url("../../{base}/gtk-3.0/gtk.css");
 @import url("colors.css");
 """
-GTK4 = f"""/* {THEME} for plain GTK4 apps: adw-gtk3-dark's libadwaita look. The palette comes from
+
+
+def render_gtk4(theme, base):
+    return f"""/* {theme} for plain GTK4 apps: {base}'s libadwaita look. The palette comes from
    ~/.config/gtk-4.0/gtk.css (read at app start, like libadwaita's). Installed by
    ~/.config/theme/tools/install-gtk-theme; do not edit. */
-@import url("../../{BASE}/gtk-4.0/gtk.css");
+@import url("../../{base}/gtk-4.0/gtk.css");
 """
-DARK = '@import url("gtk.css");\n'
 
 
 def stamp():
@@ -74,6 +92,11 @@ def installed(directory):
         return (directory / MARKER).read_text() == stamp()
     except OSError:
         return False
+
+
+def ensure_owned(target):
+    if (target.exists() or target.is_symlink()) and not (target / MARKER).is_file():
+        raise SystemExit(f'{target} exists and was not installed by this tool; not replacing it')
 
 
 def replace_dir(staged, target):
@@ -90,76 +113,118 @@ def replace_dir(staged, target):
             shutil.rmtree(old)
 
 
-def install_base(source):
-    target = THEMES / BASE
-    if installed(target):
-        return f'{BASE} {ADW_GTK3_VERSION} already installed'
-    THEMES.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=f'.{BASE}-', dir=THEMES))
-    try:
-        if source is not None:
-            if not installed(source):
-                raise SystemExit(f'{source} is not adw-gtk3-dark {ADW_GTK3_VERSION} (no {MARKER})')
-            shutil.rmtree(staging)
-            shutil.copytree(source, staging, symlinks=True)
+def resolve_source(source, base):
+    candidate = source / base
+    if candidate.exists() or candidate.is_symlink():
+        return candidate
+    if source.name == base and (source.exists() or source.is_symlink()):
+        return source
+    return candidate
+
+
+def install_bases(source):
+    messages = []
+    missing = []
+    for base in BASES:
+        target = THEMES / base
+        if installed(target):
+            messages.append(f'{base} {ADW_GTK3_VERSION} already installed')
         else:
-            with urllib.request.urlopen(ADW_GTK3_URL, timeout=60) as response:
-                archive = response.read()
-            digest = hashlib.sha256(archive).hexdigest()
-            if digest != ADW_GTK3_SHA256:
-                raise SystemExit(f'adw-gtk3 download has sha256 {digest}, expected {ADW_GTK3_SHA256}')
-            with tarfile.open(fileobj=io.BytesIO(archive), mode='r:xz') as tar:
-                members = [m for m in tar.getmembers() if m.name == BASE or m.name.startswith(BASE + '/')]
-                if not members:
-                    raise SystemExit(f'adw-gtk3 archive has no {BASE}/')
-                tar.extractall(staging, members=members, filter='data')
-            extracted = staging / BASE
-            for entry in list(extracted.iterdir()):
-                os.rename(entry, staging / entry.name)
-            extracted.rmdir()
-            (staging / MARKER).write_text(stamp())
-        staging.chmod(0o755)
-        replace_dir(staging, target)
-    finally:
-        shutil.rmtree(staging, ignore_errors=True)
-    return f'{BASE} {ADW_GTK3_VERSION} installed in {target}'
+            ensure_owned(target)
+            missing.append(base)
+    if not missing:
+        return messages
+
+    THEMES.mkdir(parents=True, exist_ok=True)
+    if source is not None:
+        sources = {}
+        for base in missing:
+            src = resolve_source(source, base)
+            if not installed(src):
+                raise SystemExit(f'{src} is not {base} {ADW_GTK3_VERSION} (no {MARKER})')
+            sources[base] = src
+        for base in missing:
+            target = THEMES / base
+            staging = Path(tempfile.mkdtemp(prefix=f'.{base}-', dir=THEMES))
+            try:
+                shutil.rmtree(staging)
+                shutil.copytree(sources[base], staging, symlinks=True)
+                staging.chmod(0o755)
+                replace_dir(staging, target)
+            finally:
+                shutil.rmtree(staging, ignore_errors=True)
+            messages.append(f'{base} {ADW_GTK3_VERSION} installed in {target}')
+        return messages
+
+    with urllib.request.urlopen(ADW_GTK3_URL, timeout=60) as response:
+        archive = response.read()
+    digest = hashlib.sha256(archive).hexdigest()
+    if digest != ADW_GTK3_SHA256:
+        raise SystemExit(f'adw-gtk3 download has sha256 {digest}, expected {ADW_GTK3_SHA256}')
+    with tarfile.open(fileobj=io.BytesIO(archive), mode='r:xz') as tar:
+        all_members = tar.getmembers()
+        by_base = {}
+        for base in missing:
+            members = [m for m in all_members if m.name == base or m.name.startswith(base + '/')]
+            if not members:
+                raise SystemExit(f'adw-gtk3 archive has no {base}/')
+            by_base[base] = members
+        for base in missing:
+            target = THEMES / base
+            staging = Path(tempfile.mkdtemp(prefix=f'.{base}-', dir=THEMES))
+            try:
+                tar.extractall(staging, members=by_base[base], filter='data')
+                extracted = staging / base
+                for entry in list(extracted.iterdir()):
+                    os.rename(entry, staging / entry.name)
+                extracted.rmdir()
+                (staging / MARKER).write_text(stamp())
+                staging.chmod(0o755)
+                replace_dir(staging, target)
+            finally:
+                shutil.rmtree(staging, ignore_errors=True)
+            messages.append(f'{base} {ADW_GTK3_VERSION} installed in {target}')
+    return messages
 
 
-def install_wrapper():
-    staging = Path(tempfile.mkdtemp(prefix=f'.{THEME}-', dir=THEMES))
+def install_wrapper(theme, twin_name, base):
+    THEMES.mkdir(parents=True, exist_ok=True)
+    target = THEMES / theme
+    ensure_owned(target)
+    staging = Path(tempfile.mkdtemp(prefix=f'.{theme}-', dir=THEMES))
     try:
-        (staging / 'index.theme').write_text(INDEX)
-        for version, css in (('gtk-3.0', GTK3), ('gtk-4.0', GTK4)):
+        (staging / 'index.theme').write_text(render_index(theme, base))
+        for version, css in (('gtk-3.0', render_gtk3(theme, base)),
+                             ('gtk-4.0', render_gtk4(theme, base))):
             (staging / version).mkdir()
             (staging / version / 'gtk.css').write_text(css)
             (staging / version / 'gtk-dark.css').write_text(DARK)
         (staging / 'gtk-3.0' / 'colors.css').symlink_to(COLOURS)
-        (staging / MARKER).write_text(f'{THEME} theme\n')
+        (staging / MARKER).write_text(f'{theme} theme\n')
         staging.chmod(0o755)
-        target = THEMES / THEME
-        if (target.exists() or target.is_symlink()) and not (target / MARKER).is_file():
-            raise SystemExit(f'{target} exists and was not installed by this tool; not replacing it')
         replace_dir(staging, target)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
-    twin = THEMES / TWIN
-    if twin.is_symlink() and os.readlink(twin) == THEME:
+    twin = THEMES / twin_name
+    if twin.is_symlink() and os.readlink(twin) == theme:
         return
     if twin.exists() or twin.is_symlink():
         if not twin.is_symlink():
             raise SystemExit(f'{twin} exists and was not installed by this tool; not replacing it')
         twin.unlink()
-    twin.symlink_to(THEME)
+    twin.symlink_to(theme)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--from', dest='source', type=Path,
-                        help='copy this installed adw-gtk3-dark instead of downloading it')
+                        help='copy installed adw-gtk3 and adw-gtk3-dark from this directory instead of downloading')
     args = parser.parse_args()
-    print(install_base(args.source))
-    install_wrapper()
-    print(f'{THEME} and {TWIN} installed in {THEMES} (colours: {COLOURS})')
+    for message in install_bases(args.source):
+        print(message)
+    for theme, twin, base in WRAPPERS:
+        install_wrapper(theme, twin, base)
+        print(f'{theme} and {twin} installed in {THEMES} (base: {base}, colours: {COLOURS})')
     return 0
 
 

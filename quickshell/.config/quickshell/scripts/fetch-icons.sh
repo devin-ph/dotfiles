@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fetches the Phosphor icons the shell uses (https://phosphoricons.com, MIT licence) into
-# icons/phosphor/{regular,bold,fill}/<name>.svg. Add a name here, then run it again.
+# icons/phosphor/{light,duotone}/<name>.svg. Add a name here, then run it again.
 set -euo pipefail
 VERSION=2.1.1
 BASE="https://cdn.jsdelivr.net/npm/@phosphor-icons/core@$VERSION/assets"
@@ -15,8 +15,9 @@ NAMES=(
   moon cpu monitor memory hard-drives leaf scales gauge shuffle repeat repeat-once
   selection app-window paint-brush crop eyedropper arrow-counter-clockwise copy floppy-disk text-t push-pin palette camera drop-half circle arrows-out-simple
   trash globe clipboard-text image video-camera stop
+  shield-check key eye eye-slash
 )
-for weight in regular bold fill; do
+for weight in light duotone; do
   mkdir -p "$DEST/$weight"
   for name in "${NAMES[@]}"; do
     file="$name.svg"; [ "$weight" = regular ] || file="$name-$weight.svg"
@@ -24,4 +25,4 @@ for weight in regular bold fill; do
   done
 done
 curl -fsSL "https://cdn.jsdelivr.net/npm/@phosphor-icons/core@$VERSION/LICENSE" -o "$DEST/LICENSE"
-echo "fetched ${#NAMES[@]} icons × 3 weights into $DEST"
+echo "fetched ${#NAMES[@]} icons × 2 weights into $DEST"

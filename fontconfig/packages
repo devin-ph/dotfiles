@@ -1,6 +1,8 @@
+# Lora (Editorial Serif) and Be Vietnam Pro (Humanist Sans) .ttf fonts live in ~/.local/share/fonts/
 fontconfig
+maplemono-ttf       # Organic Mono; fallback ttf-jetbrains-mono
 inter-font
 ttf-jetbrains-mono
-noto-fonts          # scripts Inter lacks
+noto-fonts          # scripts primary faces lack
 noto-fonts-cjk
 noto-fonts-emoji

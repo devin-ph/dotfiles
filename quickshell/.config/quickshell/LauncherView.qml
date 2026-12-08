@@ -1,33 +1,26 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import Quickshell
+import Quickshell.Widgets
 
-// The launcher's card (Launcher): the search box, its chip naming the mode, over one page per
-// mode. Switching modes pushes the pages sideways (SheetPage, in the modes' order) while the
-// glass's height follows on Theme.springs.move.
-// - Apps: a grid of tiles that come in one after another on opening; an app action's tile has
-//   the app's icon and the action's name. A name runs to two lines.
-// - Files: a list, each row the type's icon, the name and the folder it is in. Before a query the
-//   page is empty and the glass is only the search box.
-// - Clipboard: the entries as cards in three columns, newest across the top: a picture, a
-//   colour's swatch, or the text (code and paths in the mono face), over the kind's icon and, on
-//   the entry in use, its pin and remove buttons. A pinned entry shows its pin.
-// - Emoji: Recent, then each group under its name (no names while searching).
-// The selection follows the pointer and the arrows, shown by a glow that comes up slowly behind
-// it (the icon or emoji itself blurred, a clipboard card's shape) and dies away as slowly after.
-// The arrows move in two dimensions in the grids and up and down the files, Return runs (Shift+
-// Return shows a file in yazi), Escape closes, Backspace in an empty box goes back to apps,
-// Shift+Delete removes a clipboard entry. The page scrolls to the selection on the move spring;
-// a flick or the wheel stops that.
+// Notebook Washi Launcher (DESIGN.md §6.2): an 800 px centred Washi sheet with an unboxed ruled
+// SearchField over four cohesive modes:
+// - Apps: airy 5-column grid (48 px Colloid icons, Be Vietnam Pro labels, soft watercolor wash
+//   selection + Karesansui still-water ink ripple on press).
+// - Files ('/'): clean editorial index rows — title ink left, muted directory path right, hairline
+//   dividers between rows.
+// - Clipboard (Super+V): 3-column borderless paper masonry with quiet tonal separation, hairline
+//   dividers, and Maple Mono for code/paths.
+// - Emoji (Super+.): crisp 12-column grid headed by italic Lora (Editorial Serif) category titles.
+// Zero hover Hint popups anywhere in the launcher.
 Item {
     id: root
-    readonly property int columns: 6
+    readonly property int columns: 5
     readonly property int emojiColumns: 12
-    readonly property int tileHeight: 110
-    readonly property int fileRowHeight: 48
-    readonly property int headerHeight: 30
-    readonly property int cardGap: 8
+    readonly property int tileHeight: 114
+    readonly property int fileRowHeight: 46
+    readonly property int headerHeight: 32
+    readonly property int cardGap: 10
     readonly property var chips: ({apps: "Apps", files: "Files", clipboard: "Clipboard", emoji: "Emoji"})
     readonly property real pageWidth: width - Theme.inset * 2
     readonly property real emojiCell: Math.floor(pageWidth / emojiColumns)
@@ -47,11 +40,11 @@ Item {
         return Math.max(56, Math.min(470, clipLayout(Launcher.results).height));
     }
     readonly property real wantedHeight: pageHeight(Launcher.mode)
-    implicitWidth: 760
+    implicitWidth: 800
     // The gap under the search box closes with an empty page.
     implicitHeight: Theme.inset * 2 + search.implicitHeight + Math.max(0, Math.min(Theme.headerGap, body.value)) + body.value
     Spring { id: body }
-    onWantedHeightChanged: Launcher.shown && shownMode.length ? body.to(wantedHeight, Theme.springs.move) : body.jump(wantedHeight)
+    onWantedHeightChanged: Launcher.shown && shownMode.length ? body.to(wantedHeight, Theme.springs.glide) : body.jump(wantedHeight)
 
     readonly property var pages: ({apps: appsPage, files: filesPage, clipboard: clipPage, emoji: emojiPage})
     property string shownMode: ""
@@ -73,7 +66,7 @@ Item {
     function focusSearch(): void { search.focusInput(); sync(); shownMode = ""; showPage(); entered(); }
     // The box follows the model: opening clears it.
     function sync(): void { if (search.text !== Launcher.query) search.text = Launcher.query; }
-    // Scroll so a stretch of content shows, on the move spring instead of a jump; never while the
+    // Scroll so a stretch of content shows, on the glide spring instead of a jump; never while the
     // user is scrolling (a flick or the wheel stops the spring too).
     function revealSpan(flick: var, scroller: var, top: real, height: real): void {
         if (flick.moving) return;
@@ -82,7 +75,7 @@ Item {
             top < from ? top : top + height > from + flick.height ? top + height - flick.height : from));
         if (Math.abs(to - from) < .5) return;
         scroller.jump(from);
-        scroller.to(to, Theme.springs.move);
+        scroller.to(to, Theme.springs.glide);
     }
     function reveal(view: var, scroller: var): void {
         if (view.currentIndex < 0 || view.moving) return;
@@ -93,7 +86,7 @@ Item {
         if (Math.abs(to - from) < .5) return;
         view.contentY = from;
         scroller.jump(from);
-        scroller.to(to, Theme.springs.move);
+        scroller.to(to, Theme.springs.glide);
     }
     // The pointer selects the item under it only when it really moves: the list rebuilding or
     // scrolling under a still pointer must not take the selection from the best match or the
@@ -160,8 +153,7 @@ Item {
         Launcher.selected = rows[r].start + Math.min(col, rows[r].items.length - 1);
     }
 
-    // ---- Clipboard cards: each goes to the shortest column, so the newest run across the top. A
-    // card's height is estimated from what it shows (to balance the columns); it draws at its own.
+    // ---- Clipboard cards: each goes to the shortest column, so the newest run across the top.
     function clipKind(item: var): string {
         if (item.image) return "image";
         const text = item.text.trim();
@@ -182,7 +174,6 @@ Item {
     function clipLayout(results: var): var {
         const cols = [[], [], []], heights = [0, 0, 0], where = [];
         results.forEach((row, index) => {
-            // A mode switch can hand over another mode's rows for a moment.
             if (row.kind !== "clip") return;
             const c = heights.indexOf(Math.min(...heights));
             where[index] = [c, cols[c].length];
@@ -216,7 +207,13 @@ Item {
         Launcher.selected = layout.columns[c][k].index;
     }
 
-    GlassSurface { anchors.fill: parent; material: "sheet" }
+    GlassSurface {
+        anchors.fill: parent
+        material: "washi"
+        radius: Theme.sheetRadius
+        shadow: true
+    }
+
     SearchField {
         id: search
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.inset }
@@ -250,7 +247,7 @@ Item {
         height: body.value
         clip: true
 
-        // ---------------- Apps ----------------
+        // ---------------- Apps (5-column Washi grid) ----------------
         SheetPage {
             id: appsPage
             width: parent.width; height: parent.height
@@ -264,7 +261,6 @@ Item {
                 cellHeight: root.tileHeight
                 highlightFollowsCurrentItem: false
                 currentIndex: Launcher.mode === "apps" ? Launcher.selected : -1
-                // A new model resets the view's index; the launcher's selection stays the truth.
                 onModelChanged: currentIndex = Qt.binding(() => Launcher.mode === "apps" ? Launcher.selected : -1)
                 onCurrentIndexChanged: root.reveal(apps, appsScroll)
                 onMovementStarted: appsScroll.stop()
@@ -273,18 +269,27 @@ Item {
                     id: tile
                     required property var modelData
                     required property int index
-                    // The selection's glow: up slowly on the tile, dying away as slowly after it. A tile
-                    // made afresh (the results changed under a query) starts as it should be, so the
-                    // selection does not fade in again on every key typed.
                     readonly property bool current: Launcher.mode === "apps" && Launcher.selected === index
-                    property real glow: 0
-                    property bool settled: false
-                    Behavior on glow { enabled: tile.settled; NumberAnimation { duration: Theme.motionGlow; easing.type: Easing.InOutSine } }
-                    Component.onCompleted: { glow = Qt.binding(() => tile.current ? 1 : 0); settled = true; }
                     property real rise: 0
                     width: apps.cellWidth; height: apps.cellHeight
-                    z: 1
-                    // Opening: the tiles come in one after another.
+                    z: current ? 2 : 1
+
+                    // Karesansui still-water ink ripple on press.
+                    property point rippleOrigin: Qt.point(0, 0)
+                    property real rippleMax: 1
+                    function emitRipple(px: real, py: real): void {
+                        rippleOrigin = Qt.point(px, py);
+                        rippleMax = Math.hypot(Math.max(px, tileBody.width - px), Math.max(py, tileBody.height - py)) + 4;
+                        ripple.jump(0);
+                        ripple.to(1, Theme.springs.reveal);
+                    }
+                    Spring { id: ripple; value: 1; target: 1; epsilon: .002 }
+                    Spring { id: pressSpring; value: 1; target: 1; epsilon: .0005 }
+                    Spring { id: liftSpring; value: 1; target: 1; epsilon: .0005 }
+                    onCurrentChanged: liftSpring.to(current ? 1.03 : 1.0, Theme.springs.bloom)
+                    Component.onCompleted: liftSpring.jump(current ? 1.03 : 1.0)
+
+                    // Opening: tiles rise in gently one after another.
                     Connections {
                         target: root
                         function onEntered(): void {
@@ -294,63 +299,110 @@ Item {
                     }
                     SequentialAnimation {
                         id: comeIn
-                        PauseAnimation { duration: Math.min(tile.index, 24) * Theme.motionStagger }
+                        PauseAnimation { duration: Math.min(tile.index, 20) * Theme.motionStagger }
                         ParallelAnimation {
-                            NumberAnimation { target: tile; property: "opacity"; to: 1; duration: Theme.motionRow; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: tile; property: "rise"; to: 0; duration: Theme.motionRow; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: tile; property: "opacity"; to: 1; duration: Theme.motionRow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveRow }
+                            NumberAnimation { target: tile; property: "rise"; to: 0; duration: Theme.motionRow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveRow }
                         }
                     }
                     transform: Translate { y: tile.rise }
-                    // At the same height in every tile, whether the name takes one line or two.
-                    Column {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 18
-                        width: parent.width - Theme.gap * 2
-                        spacing: Theme.gap + 1
-                        Item {
-                            width: 46; height: 46
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            // The icon itself, blurred and a little larger, behind it.
-                            MultiEffect {
-                                anchors.fill: parent
-                                source: tile.modelData.kind === "web" ? webIcon : appIcon
-                                visible: tile.glow > 0
-                                opacity: tile.glow
-                                scale: 1.35
-                                blurEnabled: true; blur: 1; blurMax: 40
-                                saturation: .4; brightness: .15
-                                autoPaddingEnabled: true
-                            }
-                            Image {
-                                id: appIcon
-                                anchors.fill: parent
-                                visible: tile.modelData.kind === "app" || tile.modelData.kind === "action"
-                                sourceSize: Qt.size(92, 92)
-                                asynchronous: true
-                                fillMode: Image.PreserveAspectFit
-                                source: visible ? Quickshell.iconPath(tile.modelData.icon, "application-x-executable") : ""
-                            }
-                            SymbolIcon {
-                                id: webIcon
-                                anchors.centerIn: parent
-                                visible: tile.modelData.kind === "web"
-                                width: 28; height: 28
-                                name: tile.modelData.symbol || "local/globe"
-                                ink: Theme.palette.muted
+
+                    Item {
+                        id: tileBody
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        scale: liftSpring.value * pressSpring.value
+
+                        // Soft watercolor selection wash (12-18% mineral primary) + whisper edge.
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.cardRadius
+                            color: tile.current ? Theme.fade(Theme.palette.primary, tileMouse.pressed ? 0.18 : 0.12)
+                                : hover.hovered ? Theme.fade(Theme.palette.text, Theme.hoverAlpha)
+                                : "transparent"
+                            border.width: tile.current ? 1 : 0
+                            border.color: Theme.fade(Theme.palette.primary, 0.22)
+                            Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+                        }
+
+                        // Clipped Karesansui ink ripple.
+                        ClippingRectangle {
+                            anchors.fill: parent
+                            radius: Theme.cardRadius
+                            color: "transparent"
+                            Rectangle {
+                                visible: ripple.value > 0.001 && ripple.value < 0.998
+                                x: tile.rippleOrigin.x - width / 2
+                                y: tile.rippleOrigin.y - height / 2
+                                width: Math.max(0, ripple.value * tile.rippleMax * 2)
+                                height: width
+                                radius: width / 2
+                                color: Theme.fade(Theme.palette.primary, 0.20 * (1 - ripple.value))
+                                border.width: 1
+                                border.color: Theme.fade(Theme.palette.primary, 0.26 * (1 - ripple.value))
                             }
                         }
-                        UiText {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: tile.modelData.name
-                            role: "body"
-                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
+
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 14
+                            width: parent.width - Theme.gap * 2
+                            spacing: Theme.tightGap + 2
+                            Item {
+                                width: 48; height: 48
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                // Faint warm halo behind the selected app icon.
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 56; height: 56; radius: 28
+                                    color: Theme.fade(Theme.palette.primary, tile.current ? 0.08 : 0)
+                                    Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionPopup } }
+                                }
+                                Image {
+                                    id: appIcon
+                                    anchors.fill: parent
+                                    visible: tile.modelData.kind === "app" || tile.modelData.kind === "action"
+                                    sourceSize: Qt.size(96, 96)
+                                    asynchronous: true
+                                    fillMode: Image.PreserveAspectFit
+                                    source: visible ? Quickshell.iconPath(tile.modelData.icon, "application-x-executable") : ""
+                                }
+                                SymbolIcon {
+                                    id: webIcon
+                                    anchors.centerIn: parent
+                                    visible: tile.modelData.kind === "web"
+                                    width: 28; height: 28
+                                    name: tile.modelData.symbol || "local/globe"
+                                    filled: tile.current
+                                    ink: tile.current ? Theme.palette.primary : Theme.palette.muted
+                                }
+                            }
+                            UiText {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: tile.modelData.name
+                                role: "body"
+                                color: tile.current ? Theme.palette.bright : Theme.palette.text
+                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
                         }
                     }
+
                     HoverHandler { id: hover; onPointChanged: if (hovered) root.pointerAt(tile.index, point.scenePosition) }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Launcher.activate(tile.modelData) }
+                    MouseArea {
+                        id: tileMouse
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onPressed: mouse => {
+                            tile.emitRipple(mouse.x - tileBody.x, mouse.y - tileBody.y);
+                            pressSpring.to(.965, Theme.springs.press);
+                        }
+                        onReleased: pressSpring.to(1, Theme.springs.press)
+                        onCanceled: pressSpring.to(1, Theme.springs.press)
+                        onClicked: Launcher.activate(tile.modelData)
+                    }
                 }
             }
             UiText {
@@ -361,7 +413,7 @@ Item {
             }
         }
 
-        // ---------------- Files ----------------
+        // ---------------- Files (Editorial index rows) ----------------
         SheetPage {
             id: filesPage
             width: parent.width; height: parent.height
@@ -382,46 +434,77 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool current: Launcher.mode === "files" && Launcher.selected === index
-                    // A mode switch can hand over another mode's rows for a moment.
                     readonly property var file: modelData.kind === "file" ? modelData.item : null
-                    property real glow: 0
-                    property bool settled: false
-                    Behavior on glow { enabled: fileItem.settled; NumberAnimation { duration: Theme.motionGlow; easing.type: Easing.InOutSine } }
-                    Component.onCompleted: { glow = Qt.binding(() => fileItem.current ? 1 : 0); settled = true; }
                     width: fileList.width; height: root.fileRowHeight
                     z: 1
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.topMargin: 2; anchors.bottomMargin: 2
+                        radius: Theme.controlRadius
+                        color: fileItem.current ? Theme.fade(Theme.palette.primary, 0.13)
+                            : fileHover.hovered ? Theme.fade(Theme.palette.text, Theme.hoverAlpha)
+                            : "transparent"
+                        Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+                    }
+
                     Item {
                         id: fileIconBox
                         x: Theme.gap
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 32; height: 32
-                        MultiEffect {
-                            anchors.fill: parent
-                            source: fileIcon
-                            visible: fileItem.glow > 0
-                            opacity: fileItem.glow
-                            scale: 1.35
-                            blurEnabled: true; blur: 1; blurMax: 32
-                            saturation: .4; brightness: .15
-                            autoPaddingEnabled: true
-                        }
+                        width: 26; height: 26
                         Image {
                             id: fileIcon
                             anchors.fill: parent
-                            sourceSize: Qt.size(64, 64)
+                            sourceSize: Qt.size(52, 52)
                             asynchronous: true
                             fillMode: Image.PreserveAspectFit
                             source: fileItem.file ? Files.icon(fileItem.file) : ""
                         }
                     }
-                    Column {
-                        anchors { left: fileIconBox.right; leftMargin: Theme.headerGap; right: parent.right; rightMargin: Theme.gap
-                                  verticalCenter: parent.verticalCenter }
-                        spacing: 2
-                        UiText { width: parent.width; text: fileItem.modelData.name; role: "body"; elide: Text.ElideMiddle }
-                        UiText { width: parent.width; text: fileItem.file ? fileItem.file.folder : ""; role: "supporting"; elide: Text.ElideMiddle }
+
+                    // Editorial index row: file name left, muted directory path right.
+                    Item {
+                        anchors {
+                            left: fileIconBox.right; leftMargin: Theme.gap + 2
+                            right: parent.right; rightMargin: Theme.gap
+                            verticalCenter: parent.verticalCenter
+                        }
+                        height: parent.height
+                        UiText {
+                            id: fileName
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, parent.width * 0.56)
+                            text: fileItem.modelData.name
+                            role: "body"
+                            strong: fileItem.current
+                            color: fileItem.current ? Theme.palette.bright : Theme.palette.text
+                            elide: Text.ElideMiddle
+                        }
+                        UiText {
+                            anchors {
+                                left: fileName.right; leftMargin: Theme.headerGap
+                                right: parent.right
+                                verticalCenter: parent.verticalCenter
+                            }
+                            horizontalAlignment: Text.AlignRight
+                            text: fileItem.file ? fileItem.file.folder : ""
+                            role: "supporting"
+                            face: "mono"
+                            elide: Text.ElideLeft
+                        }
                     }
-                    HoverHandler { onPointChanged: if (hovered) root.pointerAt(fileItem.index, point.scenePosition) }
+
+                    // Delicate hairline divider between rows.
+                    Rectangle {
+                        visible: fileItem.index < fileList.count - 1 && !fileItem.current
+                        anchors { left: parent.left; right: parent.right; leftMargin: Theme.gap; rightMargin: Theme.gap; bottom: parent.bottom }
+                        height: 1
+                        color: Theme.palette.divider
+                    }
+
+                    HoverHandler { id: fileHover; onPointChanged: if (hovered) root.pointerAt(fileItem.index, point.scenePosition) }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Launcher.activate(fileItem.modelData, false) }
                 }
             }
@@ -433,7 +516,7 @@ Item {
             }
         }
 
-        // ---------------- Clipboard ----------------
+        // ---------------- Clipboard (Borderless 3-column paper masonry) ----------------
         SheetPage {
             id: clipPage
             width: parent.width; height: parent.height
@@ -448,7 +531,6 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 onMovementStarted: clipsScroll.stop()
                 Spring { id: clipsScroll; onValueChanged: if (running) clips.contentY = value }
-                // Scroll to the selected card once it exists.
                 function follow(): void {
                     const at = layout.where[Launcher.selected];
                     const card = at && Launcher.mode === "clipboard" ? root.clipCard(at[0], at[1]) : null;
@@ -469,132 +551,137 @@ Item {
                                 id: cards
                                 model: clips.layout.columns[column.index]
                                 Component.onCompleted: { if (column.index === 0) root.clipCol0 = cards; else if (column.index === 1) root.clipCol1 = cards; else root.clipCol2 = cards; }
-                                // A card: a picture, a colour's swatch, or the text, over the kind's icon.
+                                // Borderless paper card: soft tonal step, zero heavy box border;
+                                // selected gets watercolor primary wash + whisper accent edge.
                                 delegate: Rectangle {
-                                id: card
-                                required property var modelData
-                                readonly property var row: modelData.row
-                                readonly property int position: modelData.index
-                                readonly property var item: row.item
-                                readonly property string kind: root.clipKind(item)
-                                readonly property bool current: Launcher.mode === "clipboard" && Launcher.selected === position
-                                readonly property bool mono: kind === "code" || kind === "path"
-                                property real glow: 0
-                                property bool settled: false
-                                Behavior on glow { enabled: card.settled; NumberAnimation { duration: Theme.motionGlow; easing.type: Easing.InOutSine } }
-                                width: root.cardWidth
-                                height: content.implicitHeight + 20
-                                radius: Theme.cardRadius
-                                color: Theme.palette.card
-                                // The selection's glow: the card's shape in the selection colour, blurred, under it.
-                                Rectangle { id: cardShape; anchors.fill: parent; radius: parent.radius; color: Theme.roles.selection; visible: false }
-                                MultiEffect {
-                                    anchors.fill: parent
-                                    z: -1
-                                    source: cardShape
-                                    visible: card.glow > 0
-                                    opacity: card.glow * .8
-                                    blurEnabled: true; blur: 1; blurMax: 32
-                                    autoPaddingEnabled: true
-                                }
-                                Component.onCompleted: {
-                                    glow = Qt.binding(() => card.current ? 1 : 0);
-                                    settled = true;
-                                    Clipboard.request(card.item);
-                                }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Launcher.activate(card.row) }
-                                HoverHandler { id: cardHover; onPointChanged: if (hovered) root.pointerAt(card.position, point.scenePosition) }
-                                Column {
-                                    id: content
-                                    x: 12; y: 10
-                                    width: parent.width - 24
-                                    spacing: 6
-                                    // A picture: its thumbnail, then its size.
+                                    id: card
+                                    required property var modelData
+                                    readonly property var row: modelData.row
+                                    readonly property int position: modelData.index
+                                    readonly property var item: row.item
+                                    readonly property string kind: root.clipKind(item)
+                                    readonly property bool current: Launcher.mode === "clipboard" && Launcher.selected === position
+                                    readonly property bool mono: kind === "code" || kind === "path"
+                                    width: root.cardWidth
+                                    height: content.implicitHeight + 20
+                                    radius: Theme.cardRadius
+                                    color: card.current ? Theme.fade(Theme.palette.primary, 0.14)
+                                        : cardHover.hovered ? Theme.fade(Theme.palette.text, Theme.hoverAlpha)
+                                        : Theme.fade(Theme.palette.surface, Theme.isLight ? 0.55 : 0.36)
+                                    border.width: card.current ? 1 : 0
+                                    border.color: Theme.fade(Theme.palette.primary, 0.24)
+                                    Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+                                    Component.onCompleted: Clipboard.request(card.item)
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Launcher.activate(card.row) }
+                                    HoverHandler { id: cardHover; onPointChanged: if (hovered) root.pointerAt(card.position, point.scenePosition) }
+                                    // Subtle bottom hairline separator for borderless clarity.
                                     Rectangle {
-                                        visible: card.kind === "image"
-                                        x: -4
-                                        width: parent.width + 8; height: visible ? width * 9 / 16 : 0
-                                        radius: Theme.markRadius
-                                        color: Theme.palette.cardRaised
-                                        clip: true
-                                        Image {
-                                            anchors.fill: parent
-                                            sourceSize: Qt.size(width * 2, height * 2)
-                                            asynchronous: true
-                                            fillMode: Image.PreserveAspectCrop
-                                            source: parent.visible ? Clipboard.thumbs[card.item.id] || "" : ""
-                                        }
+                                        visible: !card.current
+                                        anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12; bottom: parent.bottom }
+                                        height: 1
+                                        color: Theme.palette.divider
                                     }
-                                    UiText {
-                                        visible: card.kind === "image"
-                                        text: card.item.image ? card.item.width + " × " + card.item.height : ""
-                                        role: "body"; numeric: true
-                                    }
-                                    // A colour: its swatch, its value and the other notation.
-                                    Row {
-                                        visible: card.kind === "colour"
-                                        spacing: 10
+                                    Column {
+                                        id: content
+                                        x: 12; y: 10
+                                        width: parent.width - 24
+                                        spacing: 6
+                                        // A picture: its thumbnail, then its size.
                                         Rectangle {
-                                            width: 34; height: 34
-                                            radius: Theme.controlRadius + 1
-                                            color: card.kind === "colour" ? root.swatch(card.item.text) : "transparent"
-                                        }
-                                        Column {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            UiText { text: card.kind === "colour" ? card.item.text.trim() : ""; role: "body"; numeric: true }
-                                            UiText { text: card.kind === "colour" ? root.otherNotation(card.item.text) : ""; role: "body"; numeric: true; color: Theme.palette.muted }
-                                        }
-                                    }
-                                    // Text, code or a path: up to five lines.
-                                    Text {
-                                        visible: card.kind !== "image" && card.kind !== "colour"
-                                        width: parent.width
-                                        text: visible ? card.row.name : ""
-                                        textFormat: Text.PlainText
-                                        wrapMode: card.mono ? Text.WrapAnywhere : Text.Wrap
-                                        maximumLineCount: 5
-                                        elide: Text.ElideRight
-                                        color: Theme.palette.text
-                                        font.family: card.mono ? Theme.monoFont : Theme.uiFont
-                                        font.pixelSize: card.mono ? 12.5 : 13
-                                        lineHeight: card.mono ? 1.5 : 1.35
-                                    }
-                                    // The kind's icon; on the card in use, pin and remove. A pinned card keeps its pin.
-                                    Item {
-                                        width: parent.width; height: 22
-                                        SymbolIcon {
-                                            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                                            width: 14; height: 14
-                                            name: "local/" + ({text: "text-t", url: "globe", colour: "eyedropper", code: "app-window", path: "app-window", image: "image"})[card.kind]
-                                            ink: Theme.palette.muted
-                                        }
-                                        Row {
-                                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                            spacing: 2
-                                            Rectangle {
-                                                width: 22; height: 22
-                                                visible: card.item.pinned || card.current || cardHover.hovered
-                                                radius: Theme.markRadius
-                                                color: pinHover.hovered ? Theme.fade(Theme.palette.text, Theme.hoverAlpha) : "transparent"
-                                                SymbolIcon { anchors.centerIn: parent; width: 14; height: 14; name: "local/push-pin"; filled: !!card.item.pinned; ink: !!card.item.pinned ? Theme.palette.text : Theme.palette.muted }
-                                                HoverHandler { id: pinHover }
-                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Clipboard.togglePin(card.item) }
-                                                Accessible.name: card.item.pinned ? "Unpin" : "Pin"
+                                            visible: card.kind === "image"
+                                            x: -4
+                                            width: parent.width + 8; height: visible ? width * 9 / 16 : 0
+                                            radius: Theme.markRadius
+                                            color: Theme.palette.cardRaised
+                                            clip: true
+                                            Image {
+                                                anchors.fill: parent
+                                                sourceSize: Qt.size(width * 2, height * 2)
+                                                asynchronous: true
+                                                fillMode: Image.PreserveAspectCrop
+                                                source: parent.visible ? Clipboard.thumbs[card.item.id] || "" : ""
                                             }
+                                        }
+                                        UiText {
+                                            visible: card.kind === "image"
+                                            text: card.item.image ? card.item.width + " × " + card.item.height : ""
+                                            role: "body"; numeric: true
+                                        }
+                                        // A colour: its swatch, its value and the other notation.
+                                        Row {
+                                            visible: card.kind === "colour"
+                                            spacing: 10
                                             Rectangle {
-                                                width: 22; height: 22
-                                                visible: !card.item.pinned && (card.current || cardHover.hovered)
-                                                radius: Theme.markRadius
-                                                color: trashHover.hovered ? Theme.fade(Theme.palette.text, Theme.hoverAlpha) : "transparent"
-                                                SymbolIcon { anchors.centerIn: parent; width: 14; height: 14; name: "local/trash"; filled: false; ink: false ? Theme.palette.text : Theme.palette.muted }
-                                                HoverHandler { id: trashHover }
-                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Clipboard.remove(card.item) }
-                                                Accessible.name: "Remove from the clipboard history"
+                                                width: 34; height: 34
+                                                radius: Theme.controlRadius
+                                                color: card.kind === "colour" ? root.swatch(card.item.text) : "transparent"
+                                            }
+                                            Column {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                UiText { text: card.kind === "colour" ? card.item.text.trim() : ""; role: "body"; numeric: true }
+                                                UiText { text: card.kind === "colour" ? root.otherNotation(card.item.text) : ""; role: "body"; numeric: true; color: Theme.palette.muted }
+                                            }
+                                        }
+                                        // Text, code or a path: up to five lines (Maple Mono for code/paths).
+                                        Text {
+                                            visible: card.kind !== "image" && card.kind !== "colour"
+                                            width: parent.width
+                                            text: visible ? card.row.name : ""
+                                            textFormat: Text.PlainText
+                                            wrapMode: card.mono ? Text.WrapAnywhere : Text.Wrap
+                                            maximumLineCount: 5
+                                            elide: Text.ElideRight
+                                            color: card.current ? Theme.palette.bright : Theme.palette.text
+                                            font.family: card.mono ? Theme.monoFont : Theme.uiFont
+                                            font.pixelSize: card.mono ? 12 : 13
+                                            lineHeight: card.mono ? 1.48 : 1.35
+                                        }
+                                        // The kind's icon; on the card in use, pin and remove. A pinned card keeps its pin.
+                                        Item {
+                                            width: parent.width; height: 22
+                                            SymbolIcon {
+                                                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                                                width: 14; height: 14
+                                                name: "local/" + ({text: "text-t", url: "globe", colour: "eyedropper", code: "app-window", path: "app-window", image: "image"})[card.kind]
+                                                ink: card.current ? Theme.palette.primary : Theme.palette.muted
+                                            }
+                                            Row {
+                                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                                spacing: 2
+                                                Rectangle {
+                                                    width: 22; height: 22
+                                                    visible: card.item.pinned || card.current || cardHover.hovered
+                                                    radius: Theme.markRadius
+                                                    color: pinHover.hovered ? Theme.fade(Theme.palette.text, Theme.hoverAlpha) : "transparent"
+                                                    SymbolIcon {
+                                                        anchors.centerIn: parent; width: 14; height: 14
+                                                        name: "local/push-pin"
+                                                        filled: !!card.item.pinned
+                                                        ink: !!card.item.pinned ? Theme.palette.primary : Theme.palette.muted
+                                                    }
+                                                    HoverHandler { id: pinHover }
+                                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Clipboard.togglePin(card.item) }
+                                                    Accessible.name: card.item.pinned ? "Unpin" : "Pin"
+                                                }
+                                                Rectangle {
+                                                    width: 22; height: 22
+                                                    visible: !card.item.pinned && (card.current || cardHover.hovered)
+                                                    radius: Theme.markRadius
+                                                    color: trashHover.hovered ? Theme.fade(Theme.palette.text, Theme.hoverAlpha) : "transparent"
+                                                    SymbolIcon {
+                                                        anchors.centerIn: parent; width: 14; height: 14
+                                                        name: "local/trash"
+                                                        filled: false
+                                                        ink: trashHover.hovered ? Theme.palette.critical : Theme.palette.muted
+                                                    }
+                                                    HoverHandler { id: trashHover }
+                                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Clipboard.remove(card.item) }
+                                                    Accessible.name: "Remove from the clipboard history"
+                                                }
                                             }
                                         }
                                     }
                                 }
-                            }
                             }
                         }
                     }
@@ -609,7 +696,7 @@ Item {
             }
         }
 
-        // ---------------- Emoji ----------------
+        // ---------------- Emoji (Editorial Serif category titles) ----------------
         SheetPage {
             id: emojiPage
             width: parent.width; height: parent.height
@@ -633,11 +720,25 @@ Item {
                     width: emojiRows.width
                     height: modelData.header ? root.headerHeight : root.emojiCell
                     z: 1
-                    UiText {
+                    // Italic Editorial Serif (Lora) category header with delicate ink rule.
+                    Row {
                         visible: !!erow.modelData.header
-                        anchors { left: parent.left; leftMargin: 4; bottom: parent.bottom; bottomMargin: 4 }
-                        text: erow.modelData.header || ""
-                        role: "supporting"; strong: true
+                        anchors { left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4; bottom: parent.bottom; bottomMargin: 5 }
+                        spacing: 10
+                        UiText {
+                            id: categoryTitle
+                            text: erow.modelData.header || ""
+                            role: "serif"
+                            font.pixelSize: 13
+                            font.italic: true
+                            color: Theme.palette.muted
+                        }
+                        Rectangle {
+                            anchors.verticalCenter: categoryTitle.verticalCenter
+                            width: Math.max(0, parent.width - categoryTitle.implicitWidth - 10)
+                            height: 1
+                            color: Theme.palette.divider
+                        }
                     }
                     Repeater {
                         id: cells
@@ -650,27 +751,25 @@ Item {
                             width: root.emojiCell; height: root.emojiCell
                             readonly property int position: erow.modelData.start + index
                             readonly property bool current: Launcher.mode === "emoji" && Launcher.selected === position
-                            property real glow: 0
-                            property bool settled: false
-                            Behavior on glow { enabled: cell.settled; NumberAnimation { duration: Theme.motionGlow; easing.type: Easing.InOutSine } }
-                            Component.onCompleted: { glow = Qt.binding(() => cell.current ? 1 : 0); settled = true; }
-                            MultiEffect {
-                                anchors.fill: glyph
-                                source: glyph
-                                visible: cell.glow > 0
-                                opacity: cell.glow
-                                scale: 1.35
-                                blurEnabled: true; blur: 1; blurMax: 32
-                                saturation: .4; brightness: .15
-                                autoPaddingEnabled: true
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 3
+                                radius: Theme.controlRadius
+                                color: cell.current ? Theme.fade(Theme.palette.primary, 0.16)
+                                    : cellHover.hovered ? Theme.fade(Theme.palette.text, Theme.hoverAlpha)
+                                    : "transparent"
+                                Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
                             }
                             Text {
                                 id: glyph
                                 anchors.centerIn: parent
                                 text: cell.modelData.glyph
                                 font.family: "Noto Color Emoji"
-                                font.pixelSize: 30
+                                font.pixelSize: 28
                                 textFormat: Text.PlainText
+                                scale: cell.current ? 1.08 : 1.0
+                                Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
                             }
                             HoverHandler { id: cellHover; onPointChanged: if (hovered) root.pointerAt(cell.position, point.scenePosition) }
                             MouseArea {

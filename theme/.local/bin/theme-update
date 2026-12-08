@@ -72,10 +72,12 @@ ACTIVATION_WAIT = 20
 # Post-phase reload builtins that only apply committed files to the user's own files, with no
 # IPC: generate-only runs them too, so a login screen it commits is applied.
 FILE_ONLY_RELOADS = ('login-screen',)
-# The transition clock (DESIGN.md §4.2, ADR-0003): breathEase ease-out fade over 1.25 s.
-TRANSITION_MS = 1250
-MIDPOINT_MS = 450
-BEZIER = '0.22,1.0,0.36,1.0'
+# The transition clock (DESIGN.md §4.2, ADR-0003): silky organic wave over 1.05 s.
+TRANSITION_MS = 1050
+MIDPOINT_MS = 320
+BEZIER = '0.33,0.0,0.18,1.0'
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or HOME / '.cache') / 'theme' / 'palette-cache'
+PALETTE_CACHE_VERSION = 1
 # The clock starts when the image starts moving: this long after `awww img` returns (negative:
 # before it). Measured live on 2026-11-05 (awww 0.12.1, 144 Hz) by fitting awww's front and the
 # border fade in screen recordings of real activations: the image starts 80 ms (mean of 8; -144
@@ -634,20 +636,74 @@ def validate_kvantum(svg, kvconfig, semantic):
 BUILD_ERRORS = (OSError, ValueError, KeyError, RuntimeError, configparser.Error, ET.ParseError)
 
 
+def _palette_cache_key(wallpaper, wallust):
+    try:
+        wp = Path(os.path.realpath(wallpaper))
+        ws = wp.stat()
+        parts = [f'v{PALETTE_CACHE_VERSION}', str(wp), str(ws.st_size), str(ws.st_mtime_ns)]
+        for dep in (BIN / 'palette-interpreter.py', BIN / 'glass-policy.py', wallust / 'glass-policy.conf'):
+            ds = dep.stat()
+            parts.extend((str(ds.st_size), str(ds.st_mtime_ns)))
+        return hashlib.sha256('\0'.join(parts).encode('utf-8', 'surrogateescape')).hexdigest()[:40]
+    except OSError:
+        return None
+
+
+def _load_palette_cache(key):
+    if not key:
+        return None
+    try:
+        data = json.loads((CACHE / f'{key}.json').read_text())
+        if isinstance(data, dict) and isinstance(data.get('semantic'), str) and isinstance(data.get('glass'), str):
+            return data['semantic'], data['glass']
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _save_palette_cache(key, semantic_text, glass_text):
+    if not key:
+        return
+    try:
+        CACHE.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd, name = tempfile.mkstemp(prefix='.pcache-', suffix='.json', dir=CACHE)
+        try:
+            with os.fdopen(fd, 'w') as f:
+                json.dump({'semantic': semantic_text, 'glass': glass_text}, f, separators=(',', ':'))
+            os.replace(name, CACHE / f'{key}.json')
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+    except OSError:
+        pass
+
+
 def build(wallpaper, directory, consumers):
     '''Build and validate every consumer. Returns (built consumers, warnings); an optional
     consumer that fails is dropped with a warning, a required one fails the request.'''
     wallust = CONFIG / 'wallust'  # the theme's config dir, named for the extractor it once ran
-    # The interpreter reads the wallpaper itself (ADR-0012): about 0.2 s for a JPEG, under 1 s
-    # for an 8K PNG, and the same palette every time.
-    run([sys.executable, BIN / 'palette-interpreter.py', wallpaper, directory / 'semantic.env'],
-        timeout=90, keep_output=True)
-    semantic = environment(directory / 'semantic.env')
-    polarity = semantic.get('polarity', 'dark').strip().lower()
-    run([sys.executable, BIN / 'glass-policy.py', '--polarity', polarity,
-         directory / 'semantic.env', wallust / 'glass-policy.conf', directory / 'glass.env'],
-        keep_output=True)
-    glass = environment(directory / 'glass.env')
+    cache_key = _palette_cache_key(wallpaper, wallust)
+    cached = _load_palette_cache(cache_key)
+    if cached is not None:
+        (directory / 'semantic.env').write_text(cached[0])
+        (directory / 'glass.env').write_text(cached[1])
+        semantic = environment(directory / 'semantic.env')
+        polarity = semantic.get('polarity', 'dark').strip().lower()
+        glass = environment(directory / 'glass.env')
+        log(f'[palette-cache] hit ({polarity})')
+    else:
+        # The interpreter reads the wallpaper itself (ADR-0012): about 0.2 s for a JPEG, under 1 s
+        # for an 8K PNG, and the same palette every time.
+        run([sys.executable, BIN / 'palette-interpreter.py', wallpaper, directory / 'semantic.env'],
+            timeout=90, keep_output=True)
+        semantic = environment(directory / 'semantic.env')
+        polarity = semantic.get('polarity', 'dark').strip().lower()
+        run([sys.executable, BIN / 'glass-policy.py', '--polarity', polarity,
+             directory / 'semantic.env', wallust / 'glass-policy.conf', directory / 'glass.env'],
+            keep_output=True)
+        glass = environment(directory / 'glass.env')
+        _save_palette_cache(cache_key, (directory / 'semantic.env').read_text(),
+                            (directory / 'glass.env').read_text())
     document = palette_document(semantic, glass)
     (directory / PALETTE_OUTPUT).write_bytes(palette_bytes(document))
     (directory / LOGIN_SCREEN).write_bytes(palette_bytes(login_screen_document(document, wallpaper)))
@@ -877,7 +933,8 @@ def login_size():
 
 
 def awww_img(wallpaper):
-    return ['awww', 'img', wallpaper, '--transition-type', 'fade',
+    return ['awww', 'img', wallpaper, '--transition-type', 'wave',
+            '--transition-angle', '30', '--transition-wave', '42,22', '--transition-step', '24',
             '--transition-duration', f'{TRANSITION_MS / 1000:g}', '--transition-fps', str(transition_fps()),
             '--transition-bezier', BEZIER]
 

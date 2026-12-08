@@ -25,33 +25,51 @@ function M.blend(fg, bg, alpha)
   return string.format("#%02x%02x%02x", mix(r1, r2), mix(g1, g2), mix(b1, b2))
 end
 
+local function luma(c)
+  local r, g, b = rgb(c)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+end
+
+local function fallback_on(fill, bg, fg)
+  return math.abs(luma(bg) - luma(fill)) >= math.abs(luma(fg) - luma(fill)) and bg or fg
+end
+
 --- The palette roles read back from the current colour scheme (works for any scheme).
 function M.palette()
+  local raw = vim.g.colors_name == "wallust" and type(vim.g.wallust_palette) == "table" and vim.g.wallust_palette or {}
   local normal, float = get("Normal"), get("NormalFloat")
-  local fg = hex(normal.fg) or "#d0d0d0"
-  local bg = hex(get("Cursor").fg) or hex(normal.bg) or "#1c1c1c"
+  local fg = raw.foreground or hex(normal.fg) or "#d0d0d0"
+  local bg = raw.background or hex(get("Cursor").fg) or hex(normal.bg) or "#1c1c1c"
   local function fg_of(name, fallback) return hex(get(name).fg) or fallback end
   local p = {
+    polarity = raw.polarity or vim.o.background or "dark",
     fg = fg,
     bg = bg,
-    bg_alt = hex(get("CursorLine").bg) or M.blend(fg, bg, 0.04),
-    surface = hex(float.bg) or M.blend(fg, bg, 0.07),
-    muted = fg_of("Comment", M.blend(fg, bg, 0.6)),
-    bright = fg_of("Constant", fg),
-    accent = fg_of("Type", fg),
-    accent_bright = fg_of("Function", fg),
-    accent_alt = fg_of("Statement", fg),
-    border = fg_of("WinSeparator", M.blend(fg, bg, 0.3)),
-    border_active = fg_of("FloatBorder", M.blend(fg, bg, 0.5)),
-    selection = hex(get("Visual").bg) or M.blend(fg, bg, 0.3),
-    on_selection = hex(get("Visual").fg) or bg,
-    error = fg_of("DiagnosticError", "#e06c75"),
-    warn = fg_of("DiagnosticWarn", "#e5c07b"),
-    info = fg_of("DiagnosticInfo", "#61afef"),
+    bg_alt = raw.background_alt or hex(get("CursorLine").bg) or M.blend(fg, bg, 0.04),
+    surface = raw.surface or hex(float.bg) or M.blend(fg, bg, 0.07),
+    surface_alt = raw.surface_alt,
+    muted = raw.foreground_muted or fg_of("Comment", M.blend(fg, bg, 0.6)),
+    bright = raw.foreground_bright or fg_of("Constant", fg),
+    accent = raw.accent or fg_of("Type", fg),
+    accent_bright = raw.accent_bright or fg_of("Function", fg),
+    accent_alt = raw.accent_alt or fg_of("Statement", fg),
+    border = raw.border or fg_of("WinSeparator", M.blend(fg, bg, 0.3)),
+    border_active = raw.border_active or fg_of("FloatBorder", M.blend(fg, bg, 0.5)),
+    selection = raw.selection or hex(get("Visual").bg) or M.blend(fg, bg, 0.3),
+    error = raw.error or fg_of("DiagnosticError", "#e06c75"),
+    warn = raw.warning or fg_of("DiagnosticWarn", "#e5c07b"),
+    info = raw.info or fg_of("DiagnosticInfo", "#61afef"),
     hint = fg_of("DiagnosticHint", "#56b6c2"),
-    ok = fg_of("DiagnosticOk", "#98c379"),
+    ok = raw.success or fg_of("DiagnosticOk", "#98c379"),
   }
-  p.surface_alt = M.blend(p.fg, p.surface, 0.07)
+  p.surface_alt = p.surface_alt or M.blend(p.fg, p.surface, 0.07)
+  p.on_selection = raw.on_selection or hex(get("Visual").fg) or fallback_on(p.selection, bg, fg)
+  p.on_accent = raw.on_accent or hex(get("TabLineSel").fg) or fallback_on(p.accent, bg, fg)
+  p.on_accent_alt = raw.on_accent_alt or fallback_on(p.accent_alt, bg, fg)
+  p.on_error = raw.on_error or fallback_on(p.error, bg, fg)
+  p.on_warning = raw.on_warning or fallback_on(p.warn, bg, fg)
+  p.on_success = raw.on_success or fallback_on(p.ok, bg, fg)
+  p.on_info = raw.on_info or fallback_on(p.info, bg, fg)
   return p
 end
 
@@ -126,9 +144,9 @@ local function groups(p)
     SnacksInputBorder = { fg = p.accent, bg = p.surface },
     SnacksInputTitle = { fg = p.accent_bright, bg = p.surface, bold = true },
     SnacksInputIcon = { fg = p.accent_bright },
-    LazyButton = { bg = p.surface_alt },
-    LazyButtonActive = { fg = p.bg, bg = p.accent_bright, bold = true },
-    LazyH1 = { fg = p.bg, bg = p.accent_bright, bold = true },
+    LazyButton = { fg = p.fg, bg = p.surface_alt },
+    LazyButtonActive = { fg = p.on_accent, bg = p.accent, bold = true },
+    LazyH1 = { fg = p.on_accent, bg = p.accent, bold = true },
 
     -- blink.cmp: a calm menu with a tinted selection, not a solid block.
     BlinkCmpMenu = { fg = p.fg, bg = p.surface },

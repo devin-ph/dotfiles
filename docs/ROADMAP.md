@@ -236,8 +236,16 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 
 ## S22 · Polkit prompt
 
-- [ ] The UI host answers polkit in the theme's glass, in place of hyprpolkitagent (Q89)
+- [x] The UI host answers polkit natively via `CenterSheet` (`Polkit.qml` / `PolkitWindow.qml`) in Washi material, replacing `hyprpolkitagent` (Q89)
 - [ ] Reviewed and checked with a real prompt
+
+## Washi, Shoji & Ink (*Zen Organic*) Refactor
+
+- [x] Bidirectional Light & Dark OKLCH palette interpreter (`palette-interpreter.py`), Washi/Shoji surface policy (`glass-policy.py`), and all 18 app consumers synced live across both polarities (`docs/DESIGN.md`)
+- [x] Quiet Botanical Typography (`Lora`, `Be Vietnam Pro`, `Maple Mono`), Phosphor `light`/`duotone` UI icons, `Colloid` Light/Dark folder-matched desktop icons, and `Bibata-Modern` native Hyprcursor (`Classic` / `Ice`)
+- [x] Hyprland squircle geometry, 1 px borders, haze blur, Zen Focus Veil, and Silk & Breath motion (`silkWindow`, `silkWorkspace`, `breathEase`)
+- [x] Quickshell borderless Shoji bar with living centrepiece, Washi `CenterSheet` (Launcher, Key guide, Polkit), 4-ring System sheet, Ensō Calendar, Media/Lyrics, Gallery Wallpaper Picker, and Power overlay
+- [x] Editorial `Lora` horizontal clock, polarity-adaptive veil, and 1 px Washi password pill mirrored across `hyprlock` and `sddm-wallust-sync`
 
 ## S23 · Docs and release
 

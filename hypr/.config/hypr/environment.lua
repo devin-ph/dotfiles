@@ -68,11 +68,10 @@ function M.session_env(name, value)
     table.insert(exported, name)
 end
 
--- The polkit agent is a systemd unit, so it starts only once the export is done: started
--- alongside it, it came up without these variables.
+-- Export session environment variables to systemd and D-Bus activation on startup.
+-- (Polkit authentication is now handled natively by Quickshell's PolkitAgent.)
 hl.on("hyprland.start", function ()
-    hl.exec_cmd("dbus-update-activation-environment --systemd " .. table.concat(exported, " ")
-                .. "; systemctl --user start hyprpolkitagent")
+    hl.exec_cmd("dbus-update-activation-environment --systemd " .. table.concat(exported, " "))
 end)
 
 return M

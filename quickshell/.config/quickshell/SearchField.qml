@@ -1,9 +1,9 @@
 import QtQuick
 
-// A search box on the shared glass (launcher, wallpaper picker, Key guide). It keeps keyboard
-// focus; keys it does not use itself (arrows, Return, Escape, Page Up/Down, Backspace in an empty
-// box, Shift+Delete, and Delete too with `plainDelete`) go to `navigated`. A `chip` names what
-// is being searched (a launcher mode).
+// Unboxed Ruled Search Field (DESIGN.md §6.2): generous input text resting on a single hairline
+// ink rule beneath (1 px divider idle -> 2 px primary focused), with a Phosphor magnifying-glass
+// glyph and optional active mode stamp on the left. Keeps keyboard focus; navigation keys go to
+// `navigated`. Zero hover Hint popups.
 FocusScope {
     id: root
     property alias text: input.text
@@ -15,44 +15,55 @@ FocusScope {
     // move the cursor, so Delete has nothing to delete).
     property bool plainDelete: false
     signal navigated(var event)
-    implicitHeight: Theme.controlHeight + 10
+    implicitHeight: Theme.controlHeight + 12
     function focusInput(): void { input.forceActiveFocus(); }
-    Rectangle {
-        anchors.fill: parent
-        radius: Theme.cardRadius
-        color: Theme.palette.card
-        border.width: 1
-        border.color: input.activeFocus ? Theme.fade(Theme.palette.focus, .55) : "transparent"
-    }
+
     SymbolIcon {
         id: glyph
-        anchors.left: parent.left; anchors.leftMargin: Theme.headerGap
+        anchors.left: parent.left
+        anchors.leftMargin: 4
         anchors.verticalCenter: parent.verticalCenter
-        name: "system-search"; category: "actions"; ink: Theme.palette.muted
+        anchors.verticalCenterOffset: -2
+        width: 18; height: 18
+        name: "system-search"; category: "actions"
+        ink: input.activeFocus ? Theme.palette.primary : Theme.palette.muted
     }
+
+    // Active mode paper stamp (Apps, Files, Clipboard, Emoji).
     Rectangle {
         id: chipBox
         visible: root.chip.length > 0
         anchors.left: glyph.right; anchors.leftMargin: Theme.gap
         anchors.verticalCenter: parent.verticalCenter
-        width: visible ? chipLabel.implicitWidth + Theme.gap * 2 : 0
+        anchors.verticalCenterOffset: -2
+        width: visible ? chipLabel.implicitWidth + 16 : 0
         height: 24
         radius: Theme.markRadius
         color: Theme.fade(Theme.palette.primary, Theme.selectedAlpha)
-        UiText { id: chipLabel; anchors.centerIn: parent; text: root.chip; role: "body"; strong: true; color: Theme.palette.highlight }
+        UiText {
+            id: chipLabel
+            anchors.centerIn: parent
+            text: root.chip
+            role: "caption"; strong: true
+            color: Theme.palette.primary
+        }
     }
+
     TextInput {
         id: input
-        anchors.left: chipBox.visible ? chipBox.right : glyph.right; anchors.leftMargin: Theme.gap + 2
-        anchors.right: parent.right; anchors.rightMargin: Theme.headerGap
+        anchors.left: chipBox.visible ? chipBox.right : glyph.right
+        anchors.leftMargin: Theme.gap + 2
+        anchors.right: parent.right
+        anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -2
         focus: true
         clip: true
-        color: Theme.palette.text
+        color: Theme.palette.bright
         selectionColor: Theme.roles.selection
         selectedTextColor: Theme.roles.on_selection
         font.family: Theme.uiFont
-        font.pixelSize: Theme.typeScale.title
+        font.pixelSize: Theme.typeScale.title + 1
         Keys.onPressed: event => {
             const keys = [Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown, Qt.Key_Return, Qt.Key_Enter,
                           Qt.Key_Escape, Qt.Key_Tab, Qt.Key_Backtab];
@@ -66,8 +77,32 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             visible: !input.text.length
             text: root.placeholder
-            role: "title"; color: Theme.palette.muted
+            role: "title"
+            font.pixelSize: Theme.typeScale.title + 1
+            color: Theme.palette.muted
             font.weight: Font.Normal
         }
+    }
+
+    // Idle 1 px hairline ink rule across the bottom.
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 1
+        color: Theme.palette.divider
+    }
+
+    // Focused 2 px mineral-ink rule blooming smoothly over the hairline.
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        width: input.activeFocus ? parent.width : 0
+        height: 2
+        radius: 1
+        color: Theme.palette.primary
+        opacity: input.activeFocus ? 1 : 0
+        Behavior on width { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
     }
 }

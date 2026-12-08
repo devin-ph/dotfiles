@@ -52,6 +52,9 @@ PREFS = (
     ('xpinstall.signatures.required', 'false'),
     ('extensions.experiments.enabled', 'true'),
     ('extensions.autoDisableScopes', '14'),
+    # Follow the desktop portal's color-scheme (prefer-light / prefer-dark) so web content
+    # (prefers-color-scheme) switches live with wallpaper polarity instead of staying pinned dark.
+    ('zen.view.window.scheme', '2'),
 )
 
 

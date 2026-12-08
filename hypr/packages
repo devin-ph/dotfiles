@@ -2,7 +2,6 @@ hyprland
 hyprlock
 inter-font          # hyprlock's typefaces
 hypridle
-hyprpolkitagent
 gnome-keyring       # secrets and the SSH agent, unlocked at login (PAM: /etc/pam.d/sddm)
 udiskie             # mounts USB drives (autostart.lua); its notifications are UI host toasts
 xdg-desktop-portal-hyprland

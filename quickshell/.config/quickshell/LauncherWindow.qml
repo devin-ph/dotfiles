@@ -3,11 +3,11 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 
-// The launcher window: an overlay on the focused screen with exclusive keyboard focus while
-// open. Layer namespace q0-launcher (blurred by its rule in hypr/rules.lua; the transparent
-// backdrop stays unblurred, ignore_alpha). A click outside the card closes it.
-// Opening, the card drops 8 px into place on the sheet spring as it fades in (PopupSheet's
-// entrance); closing, it fades and lifts 4 px, gives up the keyboard at once, and unmaps after.
+// The launcher window (DESIGN.md §6.2): an overlay on the focused screen with exclusive keyboard
+// focus while open. Layer namespace q0-launcher (blurred by its rule in hypr/rules.lua; the subtle
+// backdrop dim stays below ignore_alpha = 0.2 so only the Washi notebook sheet is blurred).
+// Opening, the sheet blooms gently into place on Theme.springs.bloom; closing, it fades and lifts
+// 4 px, gives up keyboard focus immediately, and unmaps after.
 PanelWindow {
     id: root
     screen: Quickshell.screens.find(s => Hyprland.focusedMonitor && s.name === Hyprland.focusedMonitor.name)
@@ -20,10 +20,10 @@ PanelWindow {
     WlrLayershell.keyboardFocus: Launcher.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     visible: Launcher.visible
     onVisibleChanged: if (visible) { view.opacity = 0; drop.jump(-8); appear(); }
-    // Also when a key reopens it during its exit: the card comes back from where the exit left it.
+    // Also when a key reopens it during its exit: the sheet comes back from where the exit left it.
     function appear(): void {
         exit.stop();
-        drop.to(0, Theme.springs.sheet);
+        drop.to(0, Theme.springs.bloom);
         enter.restart();
         view.focusSearch();
     }
@@ -34,6 +34,12 @@ PanelWindow {
             else if (Launcher.visible) root.appear();
         }
     }
+    // Gentle translucent screen dim (14-18% — strictly under Hyprland's ignore_alpha = 0.2).
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.fade(Theme.isLight ? Theme.roles.background : Theme.roles.shadow, Theme.isLight ? 0.14 : 0.18)
+        opacity: view.opacity
+    }
     MouseArea {
         anchors.fill: parent
         onClicked: mouse => { if (!view.contains(mapToItem(view, mouse.x, mouse.y))) Launcher.close(); }
@@ -42,7 +48,7 @@ PanelWindow {
     LauncherView {
         id: view
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(parent.height * .22) + drop.value
+        y: Math.round(parent.height * .20) + drop.value
         width: implicitWidth; height: implicitHeight
         focus: true
     }

@@ -115,3 +115,5 @@ WifiPanel 1.0 WifiPanel.qml
 WifiJoin 1.0 WifiJoin.qml
 BluetoothPairing 1.0 BluetoothPairing.qml
 BatteryChart 1.0 BatteryChart.qml
+singleton Polkit 1.0 Polkit.qml
+PolkitWindow 1.0 PolkitWindow.qml

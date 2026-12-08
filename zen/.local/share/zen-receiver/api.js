@@ -1,14 +1,15 @@
 "use strict";
-/* Desktop theme receiver for Zen (theme ADR-0007).
+/* Desktop theme receiver for Zen (theme ADR-0007, DESIGN.md §3.1, §4.2, §7).
 
    A privileged experiment API with no API of its own: at startup it listens on
    $XDG_RUNTIME_DIR/zen-theme/<profile>.sock. theme-update's "zen" reload builtin connects at
    the midpoint of an activation and sends one line, {"version":1,"request":"apply-palette"};
    the receiver then reads the palette output ($XDG_CONFIG_HOME/theme-generated/palette.json),
-   gives every workspace a gradient made from it (Zen's own workspace theme, saved like a
-   change made in Zen's theme picker), and fades each window's background from the old
-   gradient to the new one along what is left of the palette's transition clock. It answers
-   one line: {"status":"applied"|"unchanged"|"skipped"|"error", ...}.
+   gives every workspace a polarity-aware gradient made from it (Zen's own workspace theme,
+   saved like a change made in Zen's theme picker), and fades each window's background from
+   the old gradient to the new one in OKLab along what is left of the palette's 1.25 s
+   ease-out transition clock. It answers one line:
+   {"status":"applied"|"unchanged"|"skipped"|"error", ...}.
 
    The chrome colours (theme-generated/zen-colors.css: accent, selection, URL bar) are a user
    sheet registered through nsIStyleSheetService, not an @import in userChrome.css: on each
@@ -31,12 +32,22 @@ const MAX_PALETTE_BYTES = 64 * 1024;
 const REQUEST_TIMEOUT_MS = 2000;
 // A fade shorter than this is not worth starting: the change is applied at once.
 const MIN_FADE_MS = 40;
-// The gradient's dots, primary first: the primary decides Zen's light/dark text, and the
-// background role keeps it dark (ADR-0002).
-const GRADIENT_ROLES = ["background", "surface_alt"];
-// Zen's theme-picker opacity slider (browser.xhtml: min 0.25, max 0.8).
-const OPACITY_MIN = 0.25;
-const OPACITY_MAX = 0.8;
+// Unified transition clock fallback (DESIGN.md §4.2: 1.25 s breathEase ease-out).
+const DEFAULT_DURATION_MS = 1250;
+const DEFAULT_BEZIER = [0.22, 1.0, 0.36, 1.0];
+// Polarity-aware gradient dots, primary first: Zen infers light/dark chrome text from the
+// primary dot's lightness. Light uses luminous ivory washi (background -> background_alt);
+// Dark uses sumi washi (background -> surface_alt).
+const GRADIENT_ROLES = {
+  light: ["background", "background_alt"],
+  dark: ["background", "surface_alt"],
+};
+// Shoji veil opacity bounds: Light matches Dark's airy translucent Shoji feel (0.68-0.80)
+// while keeping dark ink crisp over blurred haze backgrounds.
+const OPACITY_BOUNDS = {
+  light: { min: 0.68, max: 0.80 },
+  dark: { min: 0.25, max: 0.83 },
+};
 const HEX = /^#[0-9a-f]{6}$/i;
 
 function env(name) {
@@ -77,6 +88,60 @@ function clamp(value, low, high) {
   return Math.min(high, Math.max(low, value));
 }
 
+function srgbToLinear(channel) {
+  const u = clamp(channel, 0, 255) / 255;
+  return u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4;
+}
+
+function linearToSrgb(value) {
+  const v = clamp(value, 0, 1);
+  const s = v <= 0.0031308 ? 12.92 * v : 1.055 * (v ** (1 / 2.4)) - 0.055;
+  return Math.round(clamp(s, 0, 1) * 255);
+}
+
+/* Convert sRGB [r, g, b] to OKLab [L, a, b] (matches palette-interpreter.py). */
+function rgbToOklab([r, g, b]) {
+  const lr = srgbToLinear(r), lg = srgbToLinear(g), lb = srgbToLinear(b);
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return [
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+  ];
+}
+
+/* Convert OKLab [L, a, b] back to sRGB [r, g, b]. */
+function oklabToRgb([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  return [
+    linearToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    linearToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    linearToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
+  ];
+}
+
+/* Interpolate two sRGB [r, g, b] colours in OKLab so Light<->Dark transitions stay warm
+   and luminous instead of dipping through muddy mid-grey. */
+function mixOklabRgb(fromRgb, toRgb, weight) {
+  const t = clamp(weight, 0, 1);
+  if (t <= 0) return fromRgb.slice();
+  if (t >= 1) return toRgb.slice();
+  const a = rgbToOklab(fromRgb), b = rgbToOklab(toRgb);
+  return oklabToRgb([
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ]);
+}
+
+function dotLightness(c) {
+  return Math.round(((Math.max(...c) + Math.min(...c)) / 2 / 255) * 100);
+}
+
 /* The palette's easing curve (CSS cubic-bezier) at time fraction x. */
 function ease([x1, y1, x2, y2], x) {
   if (x <= 0) return 0;
@@ -102,30 +167,61 @@ function parsePalette(text) {
   } catch {
     fail("palette-invalid-json");
   }
-  const roles = document?.roles, glass = document?.glass, clock = document?.transition;
-  for (const role of GRADIENT_ROLES) {
+  const rawPolarity = document?.polarity;
+  if (rawPolarity !== undefined && rawPolarity !== "light" && rawPolarity !== "dark") {
+    fail("palette-invalid-polarity");
+  }
+  const polarity = rawPolarity === "light" ? "light" : "dark";
+  const roles = document?.roles, surface = document?.surface, glass = document?.glass, clock = document?.transition;
+  const gradientRoles = GRADIENT_ROLES[polarity];
+  for (const role of gradientRoles) {
     if (typeof roles?.[role] !== "string" || !HEX.test(roles[role])) fail("palette-missing-" + role);
   }
-  const alpha = glass?.bg_alpha;
-  if (typeof alpha !== "number" || !Number.isFinite(alpha) || alpha < 0 || alpha > 1) fail("palette-missing-bg_alpha");
+  const alpha = surface?.veil_alpha ?? glass?.veil_alpha ?? glass?.bg_alpha;
+  if (typeof alpha !== "number" || !Number.isFinite(alpha) || alpha < 0 || alpha > 1) fail("palette-missing-veil_alpha");
   if (!clock || typeof clock !== "object") fail("palette-missing-transition");
-  const { start, duration_ms: duration, bezier } = clock;
+  const start = clock.start;
+  const duration = clock.duration_ms ?? DEFAULT_DURATION_MS;
+  const bezier = clock.bezier ?? DEFAULT_BEZIER;
   if (!(start === null || (typeof start === "number" && Number.isFinite(start)))) fail("palette-invalid-transition");
   if (typeof duration !== "number" || !Number.isFinite(duration) || duration < 0) fail("palette-invalid-transition");
   if (!Array.isArray(bezier) || bezier.length !== 4 || !bezier.every(Number.isFinite) ||
       bezier[0] < 0 || bezier[0] > 1 || bezier[2] < 0 || bezier[2] > 1) fail("palette-invalid-transition");
-  return { colours: GRADIENT_ROLES.map(role => rgb(roles[role])), alpha, clock: { start, duration, bezier } };
+  return {
+    polarity,
+    colours: gradientRoles.map(role => rgb(roles[role])),
+    alpha,
+    clock: { start, duration, bezier },
+  };
 }
 
-/* The glass policy's background alpha as Zen's gradient opacity. Zen draws the gradient over
-   the transparent window at this opacity; 0.7 (the usual glass) gives 0.6. */
-function gradientOpacity(alpha) {
-  return Math.round(clamp(1 - (4 / 3) * (1 - alpha), OPACITY_MIN, OPACITY_MAX) * 1000) / 1000;
+/* Map the surface policy's Shoji veil_alpha to Zen's workspace gradient opacity.
+   Light polarity uses veil_alpha in [0.68, 0.80] for airy Shoji translucency;
+   Dark polarity uses [0.25, 0.83]. */
+function gradientOpacity(alpha, polarity) {
+  const bounds = OPACITY_BOUNDS[polarity === "light" ? "light" : "dark"];
+  return Math.round(clamp(alpha, bounds.min, bounds.max) * 1000) / 1000;
 }
 
 function themeKey(theme) {
   const dots = (theme?.gradientColors || []).map(dot => [dot.isCustom ? String(dot.c) : dot.c, !!dot.isPrimary]);
   return JSON.stringify([dots, Math.round((theme?.opacity ?? -1) * 1000)]);
+}
+
+function extractRgbDots(theme) {
+  const dots = theme?.gradientColors;
+  if (!Array.isArray(dots) || !dots.length) return null;
+  const colours = [];
+  for (const dot of dots) {
+    if (Array.isArray(dot?.c) && dot.c.length === 3 && dot.c.every(n => typeof n === "number" && Number.isFinite(n))) {
+      colours.push(dot.c.slice());
+    } else if (typeof dot?.c === "string" && HEX.test(dot.c)) {
+      colours.push(rgb(dot.c));
+    } else {
+      return null;
+    }
+  }
+  return colours;
 }
 
 this.desktopTheme = class extends ExtensionAPI {
@@ -258,13 +354,13 @@ this.desktopTheme = class extends ExtensionAPI {
       const position = picker.calculateInitialPosition(c);
       return {
         c, isCustom: false, algorithm: "floating", isPrimary: index === 0,
-        lightness: Math.round(((Math.max(...c) + Math.min(...c)) / 2 / 255) * 100),
+        lightness: dotLightness(c),
         position: { x: Math.round(position.x), y: Math.round(position.y) },
         type: "explicit-lightness",
       };
     });
     return {
-      type: "gradient", gradientColors: dots, opacity: gradientOpacity(palette.alpha),
+      type: "gradient", gradientColors: dots, opacity: gradientOpacity(palette.alpha, palette.polarity),
       texture: Number.isFinite(previous?.texture) ? previous.texture : 0,
     };
   }
@@ -289,9 +385,11 @@ this.desktopTheme = class extends ExtensionAPI {
       if (!win) return chrome ? { status: "applied", workspaces: 0, chrome } : { status: "skipped", reason: "no-window" };
       const spaces = win.gZenWorkspaces;
       const changed = [];
+      const previousThemes = new Map();
       for (const workspace of spaces.getWorkspaces()) {
         const theme = this.gradient(win, palette, workspace.theme);
         if (themeKey(theme) === themeKey(workspace.theme)) continue;
+        previousThemes.set(workspace.uuid, workspace.theme);
         const copy = win.structuredClone(workspace);
         copy.theme = theme;
         changed.push(copy);
@@ -306,41 +404,92 @@ this.desktopTheme = class extends ExtensionAPI {
       const now = Date.now();
       const end = start === null ? now : start + duration;
       const fadeMs = origin === "startup" || end - now < MIN_FADE_MS ? 0 : Math.round(end - now);
-      const ids = new Set(changed.map(workspace => workspace.uuid));
+      const changedById = new Map(changed.map(workspace => [workspace.uuid, workspace]));
       const fading = [];
       for (const other of Services.wm.getEnumerator("navigator:browser")) {
         const active = other.gZenWorkspaces?.getActiveWorkspace?.();
-        if (!other.closed && other.gZenThemePicker && active && ids.has(active.uuid)) {
+        if (!other.closed && other.gZenThemePicker && active && changedById.has(active.uuid)) {
           this.fades.get(other)?.cancel();
           if (fadeMs) {
-            // Zen then keeps the old gradient underneath and shows the new one at opacity 0.
-            other.gZenThemePicker.previousBackgroundOpacity = 0;
-            fading.push(other);
+            const targetWorkspace = changedById.get(active.uuid);
+            const fromTheme = previousThemes.get(active.uuid);
+            const useOklab = typeof other.gZenThemePicker.getGradientForWorkspace === "function" &&
+              !!extractRgbDots(fromTheme);
+            if (!useOklab) {
+              // Fallback: Zen keeps the old gradient underneath and reveals the new one via opacity.
+              other.gZenThemePicker.previousBackgroundOpacity = 0;
+            }
+            fading.push({ win: other, fromTheme, targetWorkspace, useOklab });
           }
         }
       }
       for (const workspace of changed) win.gZenThemePicker.onWorkspaceChange(workspace);
       const progress = fraction => duration ? ease(bezier, fraction) : 1;
       const from = progress((now - (start ?? now)) / (duration || 1));
-      for (const other of fading) this.fade(other, start, duration, from, progress);
-      return { status: "applied", workspaces: changed.length, fade_ms: fadeMs, chrome };
+      for (const entry of fading) {
+        this.fade(entry.win, start, duration, from, progress, entry.fromTheme, entry.targetWorkspace, entry.useOklab);
+      }
+      return { status: "applied", workspaces: changed.length, fade_ms: fadeMs, chrome, polarity: palette.polarity };
     } catch (error) {
       return { status: "error", reason: error.message };
     }
   }
 
-  /* Raise the new gradient's opacity over the old one along the rest of the clock. */
-  fade(win, start, duration, from, progress) {
-    const elements = [win.gZenThemePicker.browserBackgroundElement, win.gZenThemePicker.toolbarBackgroundElement];
-    const set = value => elements.forEach(element => element.style.setProperty("--zen-background-opacity", String(value)));
+  /* Interpolate the workspace gradient in OKLab along the remaining breathEase clock when
+     Zen exposes getGradientForWorkspace, falling back cleanly to Zen's opacity crossfade. */
+  fade(win, start, duration, from, progress, fromTheme, targetWorkspace, useOklab) {
+    const picker = win.gZenThemePicker;
+    const elements = [picker.browserBackgroundElement, picker.toolbarBackgroundElement];
+    const rootStyle = win.document?.documentElement?.style;
+    const setOpacity = value => elements.forEach(element => element.style.setProperty("--zen-background-opacity", String(value)));
+    const fromColours = useOklab ? extractRgbDots(fromTheme) : null;
+    const toTheme = targetWorkspace?.theme;
+    const toColours = useOklab ? extractRgbDots(toTheme) : null;
+    const fromOpacity = Number.isFinite(fromTheme?.opacity) ? fromTheme.opacity : (toTheme?.opacity ?? 0.85);
+    const toOpacity = Number.isFinite(toTheme?.opacity) ? toTheme.opacity : fromOpacity;
+    const oklabReady = !!(useOklab && rootStyle && fromColours && toColours && fromColours.length && toColours.length);
+
     let cancelled = false, timer = null;
-    const finish = () => { cancelled = true; clearTimeout(timer); set(1); this.fades.delete(win); };
+    const applyOklabStep = value => {
+      const dots = toTheme.gradientColors.map((dot, index) => {
+        const src = fromColours[Math.min(index, fromColours.length - 1)];
+        const dst = toColours[index];
+        const mixed = mixOklabRgb(src, dst, value);
+        return { ...dot, c: mixed, lightness: dotLightness(mixed) };
+      });
+      const stepTheme = {
+        ...toTheme,
+        gradientColors: dots,
+        opacity: Math.round((fromOpacity + (toOpacity - fromOpacity) * value) * 1000) / 1000,
+      };
+      const gradient = picker.getGradientForWorkspace(stepTheme);
+      if (typeof gradient !== "string" || !gradient) return false;
+      rootStyle.setProperty("--zen-main-browser-background", gradient);
+      rootStyle.setProperty("--zen-main-browser-background-toolbar", gradient);
+      setOpacity(1);
+      return true;
+    };
+
+    const finish = () => {
+      cancelled = true;
+      clearTimeout(timer);
+      if (oklabReady && !win.closed && targetWorkspace) {
+        try { picker.onWorkspaceChange(targetWorkspace); } catch {}
+      }
+      setOpacity(1);
+      this.fades.delete(win);
+    };
     const step = () => {
       if (cancelled || win.closed) return;
       const p = progress((Date.now() - start) / duration);
       const value = from >= 1 ? 1 : clamp((p - from) / (1 - from), 0, 1);
       if (value >= 1) { finish(); return; }
-      set(Math.round(value * 1000) / 1000);
+      const rounded = Math.round(value * 1000) / 1000;
+      let applied = false;
+      if (oklabReady) {
+        try { applied = applyOklabStep(rounded); } catch {}
+      }
+      if (!applied) setOpacity(rounded);
       win.requestAnimationFrame(step);
     };
     // A throttled window (hidden, minimised) still ends on time.

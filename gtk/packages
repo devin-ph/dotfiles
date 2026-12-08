@@ -1,2 +1,4 @@
-inter-font          # settings.ini, and GSettings through the hook
-ttf-jetbrains-mono  # GSettings' monospace font (hook)
+# Be Vietnam Pro (Humanist Sans UI) .ttf fonts live in ~/.local/share/fonts/
+maplemono-ttf       # GSettings' monospace font (hook); fallback ttf-jetbrains-mono
+inter-font          # Humanist Sans UI fallback
+ttf-jetbrains-mono  # Organic Mono fallback

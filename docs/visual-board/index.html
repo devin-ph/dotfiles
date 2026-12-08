@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Washi, Shoji &amp; Ink — Interactive Visual Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-font="C" data-botanical="zen">
+  <!-- Studio Header -->
+  <header class="studio-header">
+    <div class="brand">
+      <h1>Washi, Shoji &amp; Ink</h1>
+      <span class="tag">Zen Botanical · Visual Board</span>
+      <span class="polarity-badge" id="polarityBadge">☀ Light · L 0.81</span>
+    </div>
+
+    <div class="studio-controls">
+      <div class="pill-group" role="group" aria-label="Mức độ Organic / Zen">
+        <button class="pill-btn" data-bot-btn="off" title="Giấy Washi trung tính tối giản">Minimal</button>
+        <button class="pill-btn" data-bot-btn="quiet" title="Hơi ấm giấy kozo + sắc tố khoáng dịu">Quiet Botanical</button>
+        <button class="pill-btn active" data-bot-btn="zen" title="Thử nghiệm sạch không hoa lá: viền sương tan (Ma), vòng Ensō, gợn nước khi nhấn (Karesansui), sóng lụa kép, làm dịu cửa sổ nền">Zen Organic</button>
+      </div>
+      <div class="pill-group" role="group" aria-label="Bộ font chữ">
+        <button class="pill-btn active" data-font-btn="C" title="Lora + Be Vietnam Pro + Maple Mono">C · Botanical</button>
+        <button class="pill-btn" data-font-btn="A" title="Newsreader + Plus Jakarta Sans + Maple Mono">A · Literary</button>
+        <button class="pill-btn" data-font-btn="B" title="Cormorant Garamond + Inter + JetBrains Mono">B · Gallery</button>
+      </div>
+      <label class="upload-btn" title="Chọn 1 hoặc nhiều ảnh từ ~/Pictures/Wallpapers/">
+        <input type="file" id="wpFileInput" accept="image/*" multiple hidden>
+        <span>+ Thử ảnh từ ~/Pictures/Wallpapers</span>
+      </label>
+    </div>
+  </header>
+
+  <main class="studio-main">
+    <!-- Wallpaper Switcher & Surface Policy Calibration -->
+    <section class="calibration-strip">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
+          <strong style="font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:var(--fg-muted);">Wallpaper &amp; Live OKLab Transition</strong>
+          <span id="wpSubtitle" style="font-size:12px;color:var(--fg-muted);">Kéo thả ảnh bất kỳ vào trang để thử</span>
+        </div>
+        <div class="wp-strip" id="wpStrip"></div>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="slider-item">
+          <label>Ngưỡng Polarity (OKLCH L) <b id="valThreshold">0.54</b></label>
+          <input type="range" id="slThreshold" min="0.40" max="0.66" step="0.01" value="0.54">
+        </div>
+        <div class="slider-item">
+          <label>Độ đục Shoji Veil <b id="valVeil">0.87</b></label>
+          <input type="range" id="slVeil" min="-0.14" max="0.08" step="0.01" value="0">
+        </div>
+        <div class="slider-item">
+          <label>Haze Blur <b id="valBlur">24 px</b></label>
+          <input type="range" id="slBlur" min="8" max="36" step="1" value="24">
+        </div>
+        <div class="slider-item">
+          <label>Vân giấy Washi <b id="valGrain">3.6%</b></label>
+          <input type="range" id="slGrain" min="0" max="0.08" step="0.004" value="0.036">
+        </div>
+        <div class="slider-item">
+          <label>Bo góc Squircle <b id="valRadius">16 px</b></label>
+          <input type="range" id="slRadius" min="10" max="22" step="1" value="16">
+        </div>
+        <div class="slider-item" style="display:flex;align-items:flex-end;">
+          <button class="soft-btn" id="btnResetTune" style="width:100%;justify-content:center;">Đặt lại thông số chuẩn</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. LIVE INTERACTIVE DESKTOP STAGE -->
+    <section>
+      <div class="section-head">
+        <div>
+          <h2>1. Desktop &amp; Borderless Shoji Top Bar</h2>
+          <p>Nhấn trực tiếp lên Workspace, System pulse, Đồng hồ, Nhạc, Control cluster hoặc mở các lớp phủ bên phải.</p>
+        </div>
+        <div class="action-row">
+          <button class="soft-btn active" id="btnToggleMusic">♫ Đang phát nhạc</button>
+          <button class="soft-btn" id="btnToggleSystem">System Sheet (4-Ring)</button>
+          <button class="soft-btn" id="btnToggleLauncher">Launcher (Super)</button>
+          <button class="soft-btn" id="btnTogglePolkit">Polkit Prompt</button>
+          <button class="soft-btn" id="btnToggleOsd">OSD</button>
+          <button class="soft-btn" id="btnToggleToast">Toast</button>
+          <button class="soft-btn" id="btnToggleFixedDark">Fixed-dark (Discord/Spotify)</button>
+        </div>
+      </div>
+
+      <div class="stage-frame" id="desktopStage">
+        <div class="stage-wallpaper" id="stageWpA"></div>
+        <div class="stage-wallpaper" id="stageWpB" style="opacity:0;"></div>
+
+        <!-- Borderless Shoji Top Veil Bar -->
+        <div class="shoji-bar shoji-veil">
+          <div class="bar-left">
+            <div class="ws-row" id="wsRow" title="Nhấn để xem workspace bloom bằng Euler spring (k=210, c=29)"></div>
+            <span class="bar-divider"></span>
+            <button class="sys-pulse-btn" id="btnSysPulse" title="System pulse · Nhấn mở System sheet">
+              <span class="pulse-stem" id="pCpu" style="height:9px;"></span>
+              <span class="pulse-stem" id="pGpu" style="height:5px;"></span>
+              <span class="pulse-stem" id="pMem" style="height:13px;"></span>
+              <span class="pulse-stem" id="pDsk" style="height:7px;"></span>
+              <div class="sys-hint shoji-veil" id="sysHint">CPU 28% · GPU 8% · MEM 42% · DSK 19%</div>
+            </button>
+          </div>
+
+          <div class="bar-center">
+            <button class="center-clock-btn" id="btnClock">
+              <span>12<span class="colon-breath">:</span>45</span>
+              <span class="clock-date">· Tue 8 Dec</span>
+            </button>
+            <div class="center-media-wrap playing" id="centerMediaWrap">
+              <span class="bar-divider" style="margin:0 4px;"></span>
+              <button class="center-media-btn" id="btnMedia">
+                <span class="audio-wave"><i></i><i></i><i></i><i></i></span>
+                <svg class="audio-ribbon-svg" viewBox="0 0 30 14" aria-hidden="true">
+                  <path class="audio-ribbon-echo" d="M1 7 C5 11, 8 11, 12 7 S19 3, 23 7 S27 10, 29 7"/>
+                  <path class="audio-ribbon-path" d="M1 7 C4 2.2, 8 2.2, 11 7 S18 11.8, 21 7 S26 2.5, 29 7"/>
+                </svg>
+                <span class="lyric-phrase" id="barLyric">“Mưa rơi thật khẽ trên mái ngói rêu phong…”</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bar-right">
+            <button class="bar-icon-btn" id="btnIme" title="Input method (fcitx5)">
+              <span class="ime-tag vi" id="imeTag">VI</span>
+            </button>
+            <button class="bar-icon-btn" id="btnCC" title="Control cluster · Nhấn mở Control centre">
+              <!-- Phosphor light/duotone style icons -->
+              <svg viewBox="0 0 24 24"><path class="duotone-fill" d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24"><rect class="duotone-fill" x="3" y="7" width="16" height="10" rx="2.5"/><path d="M21 10.5v3"/></svg>
+            </button>
+            <button class="bar-icon-btn" id="btnNotif" title="Notification centre">
+              <svg viewBox="0 0 24 24"><path class="duotone-fill" d="M6 9a6 6 0 1 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+              <span class="bell-dot"></span>
+            </button>
+            <button class="bar-icon-btn" id="btnPower" title="Power overlay">
+              <svg viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.8a8 8 0 1 0 11 0"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Organic Hyprland Windows -->
+        <div class="desktop-windows">
+          <div class="hypr-win shoji-veil focused" id="winLeft">
+            <div class="win-kicker">
+              <span>kitty · nvim — docs/DESIGN.md</span>
+              <span>Shoji Veil · 1px edge</span>
+            </div>
+            <div class="term-code">
+              <div><span class="term-prompt">~/dotfiles</span> <span class="term-muted">main</span></div>
+              <div><span class="term-alt">❯</span> theme-update --preview wilderness-valley.jpg</div>
+              <div class="term-muted">[palette] 3 hue families · brightness 0.81 → <span class="term-ok">light</span></div>
+              <div class="term-muted">[surface] washi 0.93 · shoji 0.87 · haze blur 24px</div>
+              <div class="term-muted">[clock]   1250ms ease-out · OKLab interpolation</div>
+              <br>
+              <div><span class="term-alt"># Washi, Shoji &amp; Ink</span></div>
+              <div>Giấy mịn có chiều sâu, ánh sáng thở qua màn sương,</div>
+              <div>mọi đường cong và chuyển động đều êm như hơi thở.</div>
+            </div>
+          </div>
+
+          <div class="hypr-win washi-surface washi-grain washi-doc" id="winRight">
+            <div class="win-kicker">
+              <span id="winRightTitle">zen · Washi Reading Surface</span>
+              <span id="winRightTag">Washi · Soft Shadow</span>
+            </div>
+            <div class="editorial-prose" id="winRightBody">
+              <h3>Ánh sáng tự nhiên trên trang giấy mịn</h3>
+              <p>Khi nền tường là bầu trời sớm hay bức tranh sáng màu, toàn bộ desktop chuyển sang sắc giấy ngà ấm và mực sâu — giữ độ tương phản chuẩn WCAG mà vẫn dịu mắt.</p>
+              <div class="prose-quote">“Không cần công tắc cầu kỳ: chọn một bức hình là chọn luôn bầu không khí của cả không gian làm việc.”</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SYSTEM SHEET (Intuitive 4-Ring Organic Overview + Single Clean Detail Card) -->
+        <div class="sheet-layer sheet-left washi-surface washi-grain" id="sheetSystem" style="width:368px;">
+          <div class="sheet-title" style="margin-bottom:10px;">
+            <span>System</span>
+            <span id="sysSummaryTag" style="font-family:var(--font-ui);font-size:11.5px;color:var(--fg-muted);">Trạng thái dịu · 46°C</span>
+          </div>
+          <div class="sys-rings-row" id="sysRingsRow"></div>
+          <div class="sys-detail-card" id="sysDetailCard">
+            <div class="sys-detail-head">
+              <strong id="sysDevName">AMD Ryzen 7 7735HS</strong>
+              <span id="sysDevHeadline">28% · 2.4 GHz</span>
+            </div>
+            <svg viewBox="0 0 300 72" style="width:100%;height:72px;display:block;">
+              <defs>
+                <linearGradient id="inkCurveGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.24"/>
+                  <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path id="sysAreaPath" d="M0,52 C36,48 58,36 92,40 C128,44 150,24 188,30 C224,36 254,42 300,28 L300,72 L0,72 Z" fill="url(#inkCurveGrad)"/>
+              <path id="sysLinePath" d="M0,52 C36,48 58,36 92,40 C128,44 150,24 188,30 C224,36 254,42 300,28" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <div class="sys-specs-row" id="sysSpecsRow"></div>
+          </div>
+        </div>
+
+        <!-- CALENDAR SHEET -->
+        <div class="sheet-layer sheet-center washi-surface washi-grain" id="sheetCalendar">
+          <div class="cal-hero-day">Thứ Ba · December</div>
+          <div class="cal-hero-date">8 Tháng 12, 2026</div>
+          <div style="height:1px;background:rgba(var(--fg-rgb),0.08);margin-bottom:6px;"></div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <!-- MEDIA & LYRICS SHEET -->
+        <div class="sheet-layer sheet-center washi-surface washi-grain media-sheet-ambient" id="sheetMedia">
+          <div class="media-ambient-glow"></div>
+          <div class="media-head">
+            <div class="album-art">♫</div>
+            <div style="min-width:0;">
+              <div style="font-size:11px;color:var(--art-tone);font-weight:500;">Spotify · ArtTone</div>
+              <div style="font-size:15px;font-weight:600;color:var(--fg-bright);">Mưa Tháng Sáu</div>
+              <div style="font-size:12px;color:var(--fg-muted);">Văn Mai Hương · Acoustic</div>
+            </div>
+          </div>
+          <div style="height:4px;border-radius:999px;background:rgba(var(--fg-rgb),0.1);overflow:hidden;position:relative;z-index:2;">
+            <div style="width:46%;height:100%;background:var(--art-tone);border-radius:999px;"></div>
+          </div>
+          <div class="lyrics-box">
+            <div class="lyric-line sung">Chiều nhạt nắng trên ô cửa kính cũ</div>
+            <div class="lyric-line now">Mưa rơi thật khẽ trên mái ngói rêu phong</div>
+            <div class="lyric-line">Từng giọt trong veo tan vào khoảng lặng</div>
+            <div class="lyric-line">Còn lại đây một mùi giấy ấm dịu dàng</div>
+          </div>
+        </div>
+
+        <!-- CONTROL CENTRE SHEET -->
+        <div class="sheet-layer sheet-right washi-surface washi-grain" id="sheetCC">
+          <div class="cc-tiles">
+            <button class="cc-tile on" id="tileWifi">
+              <span class="cc-disc">◌</span>
+              <span><strong>Wi-Fi</strong><small>Studio 5G</small></span>
+            </button>
+            <button class="cc-tile" id="tileBt">
+              <span class="cc-disc">✦</span>
+              <span><strong>Bluetooth</strong><small>Off</small></span>
+            </button>
+          </div>
+          <div class="cc-slider-row">
+            <div class="cc-slider-track" data-slider="vol">
+              <div class="cc-slider-fill" style="width:68%;"></div>
+              <span>Âm lượng</span>
+              <span class="val">68%</span>
+            </div>
+          </div>
+          <div class="cc-slider-row">
+            <div class="cc-slider-track" data-slider="bri">
+              <div class="cc-slider-fill" style="width:82%;"></div>
+              <span>Độ sáng</span>
+              <span class="val">82%</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:8px;margin-top:10px;">
+            <div class="washi-card">
+              <div style="font-family:var(--font-serif);font-size:21px;color:var(--fg-bright);">80%</div>
+              <div style="font-size:11px;color:var(--fg-muted);">Held at 80% · 7.2 W</div>
+            </div>
+            <div class="washi-card">
+              <div style="font-size:12px;font-weight:600;color:var(--fg-bright);">Balanced</div>
+              <div style="font-size:11px;color:var(--fg-muted);">Profile · Quiet</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOTIFICATION CENTRE SHEET -->
+        <div class="sheet-layer sheet-right washi-surface washi-grain" id="sheetNotif">
+          <div class="sheet-title">
+            <span>Notifications</span>
+            <span style="font-size:11.5px;color:var(--fg-muted);cursor:pointer;">Clear all</span>
+          </div>
+          <div class="washi-card" style="margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--fg-muted);margin-bottom:3px;">
+              <span>Capture · just now</span><span>+2</span>
+            </div>
+            <strong style="font-size:12.5px;color:var(--fg-bright);">Screenshot copied to clipboard</strong>
+            <div style="font-size:11.5px;color:var(--fg-muted);">Click to annotate or pin on screen</div>
+          </div>
+          <div class="washi-card">
+            <div style="font-size:11px;color:var(--fg-muted);margin-bottom:3px;">Theme pipeline · 2m ago</div>
+            <strong style="font-size:12.5px;color:var(--fg-bright);">Activated Light Polarity</strong>
+            <div style="font-size:11.5px;color:var(--fg-muted);">16 consumers synchronised smoothly</div>
+          </div>
+        </div>
+
+        <!-- NOTEBOOK LAUNCHER OVERLAY -->
+        <div class="overlay-scrim" id="launcherOverlay">
+          <div class="launcher-notebook washi-surface washi-grain">
+            <div class="ruled-search">
+              <span class="mode-stamp" id="launcherModeStamp">Apps</span>
+              <input type="text" id="launcherInput" placeholder="Gõ để mở ứng dụng, hoặc / tìm tệp…">
+              <div class="launcher-mode-tabs">
+                <button class="pill-btn active" data-lmode="apps">Apps</button>
+                <button class="pill-btn" data-lmode="files">Files</button>
+                <button class="pill-btn" data-lmode="clipboard">Clips</button>
+                <button class="pill-btn" data-lmode="emoji">Emoji</button>
+              </div>
+            </div>
+            <div id="launcherBody"></div>
+          </div>
+        </div>
+
+        <!-- POLKIT PROMPT OVERLAY -->
+        <div class="overlay-scrim" id="polkitOverlay">
+          <div class="polkit-box washi-surface washi-grain">
+            <h4>Authentication required</h4>
+            <p style="font-size:12.5px;color:var(--fg-muted);margin-bottom:16px;">Timeshift muốn tạo bản sao lưu hệ thống trước khi cập nhật gói.</p>
+            <div class="ruled-search" style="margin-bottom:16px;">
+              <input type="password" placeholder="Nhập mật khẩu cho devin…" style="font-size:14px;">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button class="soft-btn" id="btnClosePolkit">Huỷ</button>
+              <button class="soft-btn active" id="btnOkPolkit" style="background:var(--accent);color:var(--on-accent);border-color:transparent;">Xác nhận</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- POWER OVERLAY -->
+        <div class="overlay-scrim" id="powerOverlay" style="place-items:center;padding-top:0;background:rgba(var(--bg-rgb),0.56);backdrop-filter:blur(26px);">
+          <div style="text-align:center;">
+            <div style="font-family:var(--font-serif);font-size:34px;font-weight:300;color:var(--fg-bright);">Have a calm afternoon, Devin</div>
+            <div style="font-size:12px;color:var(--fg-muted);margin:6px 0 26px;">Up 3 h 42 min · Click anywhere to close</div>
+            <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;">
+              <div class="washi-surface" style="width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:12px;">Lock</div>
+              <div class="washi-surface" style="width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:12px;">Sleep</div>
+              <div class="washi-surface" style="width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:12px;">Out</div>
+              <div class="washi-surface" style="width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:12px;">Reboot</div>
+              <div class="washi-surface" style="width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:var(--error);">Off</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- OSD & TOAST -->
+        <div class="osd-pill shoji-veil" id="osdPill">
+          <span style="font-size:12px;color:var(--fg-muted);">Âm lượng</span>
+          <div class="osd-bar"><i></i></div>
+          <span style="font-family:var(--font-mono);font-size:12px;color:var(--fg-bright);">68%</span>
+        </div>
+
+        <div class="toast-card shoji-veil" id="toastCard">
+          <div style="font-size:10.5px;color:var(--accent-bright);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:3px;">Wallpaper Activated</div>
+          <strong style="font-size:13px;color:var(--fg-bright);display:block;">Chuyển bảng màu êm trong OKLab</strong>
+          <span style="font-size:12px;color:var(--fg-muted);">Không lóe xám đục khi đảo Light ↔ Dark</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. GALLERY WALLPAPER PICKER & 3. LOCK / LOGIN SCREEN -->
+    <section>
+      <div class="section-head">
+        <div>
+          <h2>2. Gallery Wallpaper Picker &amp; 3. Lock / Login Screen</h2>
+          <p>Dải Gallery Ribbon (bấm <code>/</code> để lọc thử, chọn ảnh để đổi live cả board) và màn hình khoá/đăng nhập đồng bộ Editorial Serif + Adaptive Veil.</p>
+        </div>
+        <div class="action-row">
+          <button class="soft-btn active" id="btnLockHoriz">Đồng hồ ngang (12 : 45)</button>
+          <button class="soft-btn" id="btnLockStack">Đồng hồ xếp chồng (12 / 45)</button>
+          <button class="soft-btn" id="btnGalleryFilter">/ Bật ô lọc Gallery</button>
+        </div>
+      </div>
+
+      <div class="dual-grid">
+        <!-- Gallery Picker Stage -->
+        <div class="mini-stage" id="pickerStage">
+          <div class="stage-wallpaper" id="pickerWp"></div>
+          <div class="shoji-bar shoji-veil" style="height:34px;padding:0 14px;font-size:11.5px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="width:18px;height:6px;border-radius:999px;background:var(--accent);"></span>
+              <span style="width:6px;height:6px;border-radius:50%;background:rgba(var(--fg-rgb),0.35);"></span>
+              <span style="width:6px;height:6px;border-radius:50%;background:rgba(var(--fg-rgb),0.22);"></span>
+            </div>
+            <div style="font-weight:500;color:var(--fg-bright);">12:45 · Tue 8</div>
+            <div style="text-align:right;color:var(--fg-muted);">VI · 80%</div>
+          </div>
+
+          <div class="gallery-ribbon shoji-veil">
+            <div class="gallery-filter" id="galleryFilterWrap">
+              <input type="text" id="galleryFilterInput" placeholder="Lọc theo tên wallpaper… (gõ để thử)">
+            </div>
+            <div class="gallery-meta">
+              <div class="ink-drops" id="galleryDrops"></div>
+              <span id="galleryPolarityCue" style="font-size:11.5px;color:var(--fg-bright);font-weight:500;">☀ Light · 0.81</span>
+            </div>
+            <div class="gallery-thumbs" id="galleryThumbs"></div>
+          </div>
+        </div>
+
+        <!-- Lock & Login Screen Stage -->
+        <div class="mini-stage" id="lockStage">
+          <div class="stage-wallpaper" id="lockWp"></div>
+          <div class="lock-scrim">
+            <div class="lock-clock-block">
+              <div class="lock-clock" id="lockClock">12 : 45</div>
+              <div class="lock-date">Tuesday, 8 December</div>
+            </div>
+            <div class="lock-password">
+              <input type="password" placeholder="Password…" aria-label="Lock password preview">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SEMANTIC PALETTE & WCAG CONTRAST INSPECTOR -->
+    <section>
+      <div class="section-head">
+        <div>
+          <h2>4. Bidirectional OKLCH Palette &amp; WCAG Contrast</h2>
+          <p>Mọi role đều được tính live từ ảnh hiện tại bằng cùng thuật toán OKLCH hai chiều — đảm bảo ≥ 4.5:1 ở cả Light và Dark.</p>
+        </div>
+      </div>
+      <div class="palette-grid" id="paletteGrid"></div>
+    </section>
+
+    <!-- 5. SILK & BREATH MOTION PLAYGROUND + TYPOGRAPHY SPECIMEN -->
+    <section>
+      <div class="section-head">
+        <div>
+          <h2>5. Silk &amp; Breath Motion Playground &amp; Typography</h2>
+          <p>So sánh trực tiếp cảm giác vật lý giữa hệ spring cũ (cơ học/nảy) với hệ <em>Silk &amp; Breath</em> mới (giảm chấn êm), cùng mẫu dấu tiếng Việt.</p>
+        </div>
+        <button class="soft-btn active" id="btnFireSprings">▶ Chạy so sánh chuyển động</button>
+      </div>
+
+      <div class="playground-grid">
+        <div class="panel-card">
+          <div style="font-size:12px;color:var(--accent-bright);font-weight:600;margin-bottom:4px;">Mới · Silk &amp; Breath — glide (k=210, c=29, ζ=1.00)</div>
+          <div style="font-size:11.5px;color:var(--fg-muted);">Khởi tốc mềm, về đích tan êm như tờ giấy đặt xuống bàn, không nảy giật.</div>
+          <div class="spring-track" id="trackNew"><div class="spring-puck" id="puckNew"></div></div>
+
+          <div style="font-size:12px;color:var(--fg-muted);font-weight:600;margin-bottom:4px;">Cũ · Mechanical Bounce (k=520, c=13, ζ=0.28)</div>
+          <div style="font-size:11.5px;color:var(--fg-muted);">Vọt nhanh và rung lắc ở điểm dừng — tạo cảm giác cơ khí / đồ chơi.</div>
+          <div class="spring-track" id="trackOld"><div class="spring-puck old" id="puckOld"></div></div>
+
+          <div style="font-size:12px;color:var(--fg-muted);font-weight:600;margin-bottom:4px;">Cũ · Abrupt Linear (windowsOut / awww cũ)</div>
+          <div style="font-size:11.5px;color:var(--fg-muted);">Chạy đều tăm tắp rồi dừng đột ngột.</div>
+          <div class="spring-track" id="trackLin"><div class="spring-puck old" id="puckLin"></div></div>
+        </div>
+
+        <div class="panel-card">
+          <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--fg-muted);margin-bottom:10px;">Mẫu chữ 3 vai trò · Tiếng Việt &amp; English (<span id="fontPresetLabel">Bộ C — Quiet Botanical (Lora + Be Vietnam Pro + Maple Mono)</span>)</div>
+          <div class="specimen-serif">Tiếng mưa rơi khẽ qua khung giấy sớm</div>
+          <div class="specimen-italic">“Một khoảng lặng dịu dàng giữa những giờ viết mã.”</div>
+          <div class="specimen-ui">Giao diện hằng ngày rõ nét, dấu tiếng Việt cân đối: ă â đ ê ô ơ ư — Điều khiển nhanh, thông báo, lịch và trình khởi chạy đều thở cùng một nhịp.</div>
+          <div class="specimen-mono">const polarity = (meanL + medL) * 0.5 &gt;= 0.54 ? "light" : "dark"; // 144 Hz</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="oklch.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -3,25 +3,72 @@
  * time it is told, so these !important rules win over Zen's own and over the accent Zen derives
  * from the workspace gradient, and change live while Zen runs.
  *
- * The workspace gradient itself is set live by the theme receiver, from palette.json. Its inputs
- * are listed here as well, so this file changes whenever the gradient does: the receiver is only
- * told when this file changed. */
+ * Polarity and workspace gradient inputs are listed here too, so this file changes whenever
+ * the gradient, polarity, or Shoji veil opacity changes: theme-update only notifies the Zen
+ * receiver when this file changed. */
 
 :root {
-  --desktop-theme-zen-gradient: ${background}, ${surface_alt};
-  --desktop-theme-zen-glass-alpha: ${GLASS_BG_ALPHA};
+  --desktop-theme-zen-polarity: ${polarity};
+  --desktop-theme-zen-gradient: ${background}, ${background_alt}, ${surface}, ${surface_alt};
+  --desktop-theme-zen-veil-alpha: ${VEIL_ALPHA};
+  --desktop-theme-zen-washi-alpha: ${WASHI_ALPHA};
 
-  /* Accent: Zen derives its button, focus and highlight colours from this one. */
+  /* Typography: Quiet Botanical Humanist Sans UI & Organic Mono (DESIGN.md §5.1). */
+  --zen-font-family: "Be Vietnam Pro", "Inter", sans-serif;
+
+  /* Accent and surfaces: polarity-aware Washi & Shoji roles. */
   --zen-primary-color: ${accent} !important;
   --zen-branding-bg: ${background} !important;
-  --zen-dialog-background: ${surface} !important;
+  --zen-dialog-background: rgba(${surface_rgb}, ${WASHI_ALPHA}) !important;
+  --zen-colors-border: rgba(${border_rgb}, ${BORDER_ALPHA}) !important;
+  --zen-colors-border-contrast: rgba(${border_active_rgb}, ${BORDER_ACTIVE_ALPHA}) !important;
+  --toolbar-color: ${foreground} !important;
+  --lwt-text-color: ${foreground} !important;
+  --chrome-content-separator-color: rgba(${border_rgb}, ${BORDER_ALPHA}) !important;
+  --arrowpanel-background: rgba(${surface_rgb}, ${WASHI_ALPHA}) !important;
+  --arrowpanel-color: ${foreground} !important;
+  --arrowpanel-border-color: rgba(${border_rgb}, ${BORDER_ALPHA}) !important;
+}
+
+#navigator-toolbox,
+#urlbar,
+.urlbarView {
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+}
+
+#urlbar-input,
+.urlbarView-url {
+  font-family: "Be Vietnam Pro", "Inter", sans-serif;
+}
+
+.urlbarView-shortcut,
+.urlbarView-action,
+code,
+kbd {
+  font-family: "Maple Mono", "JetBrains Mono", monospace;
 }
 
 /* Selection and workspace-scoped accent: ZenSpace sets --zen-primary-color inline on
- * <zen-workspace>, which would otherwise override :root for tabs and sidebar controls. */
+ * <zen-workspace>, which would otherwise override :root for tabs and sidebar controls.
+ * Soft ink wash keeps tab labels readable in both Light and Dark polarities. */
 zen-workspace {
   --zen-primary-color: ${accent} !important;
-  --tab-background-color-selected: rgba(${selection_rgb}, 0.55) !important;
+  --tab-background-color-selected: rgba(${selection_rgb}, 0.22) !important;
+}
+
+.tabbrowser-tab[selected] .tab-background {
+  background-color: rgba(${selection_rgb}, 0.22) !important;
+  border: 1px solid rgba(${border_rgb}, ${BORDER_ALPHA}) !important;
+  box-shadow: none !important;
+}
+
+.tabbrowser-tab:not([selected]):hover .tab-background {
+  background-color: rgba(${foreground_rgb}, 0.06) !important;
+}
+
+.tabbrowser-tab[selected] .tab-label,
+.tabbrowser-tab[selected] .tab-icon-image {
+  color: ${foreground_bright} !important;
 }
 
 .urlbarView-row[selected] {
@@ -34,15 +81,18 @@ zen-workspace {
   color: ${on_selection} !important;
 }
 
-/* URL bar. */
+/* Resting and focused URL bar: Shoji veil with subtle tinted border (zero white hairline). */
 #urlbar .urlbar-background {
-  --zen-urlbar-background-base: rgba(${surface_rgb}, 0.96) !important;
-  --zen-urlbar-background-transparent: rgba(${surface_rgb}, 0.92) !important;
-  outline-color: ${border} !important;
+  --zen-urlbar-background-base: rgba(${surface_rgb}, ${WASHI_ALPHA}) !important;
+  --zen-urlbar-background-transparent: rgba(${surface_rgb}, ${VEIL_ALPHA}) !important;
+  border: 1px solid rgba(${border_rgb}, ${BORDER_ALPHA}) !important;
+  outline-color: rgba(${border_rgb}, ${BORDER_ALPHA}) !important;
+  box-shadow: none !important;
 }
 
 #urlbar[focused] .urlbar-background {
-  outline-color: ${accent} !important;
+  border-color: rgba(${border_active_rgb}, ${BORDER_ACTIVE_ALPHA}) !important;
+  outline-color: rgba(${border_active_rgb}, ${BORDER_ACTIVE_ALPHA}) !important;
 }
 
 #urlbar,
@@ -54,25 +104,30 @@ zen-workspace {
   color: ${foreground_muted} !important;
 }
 
-/* The open URL bar. Zen paints it a fixed near-black, and the Transparent Zen mod lays it at 60%
- * over the page it blurs, so the page's own colours showed through: the palette surface is drawn
- * instead. The first selector outranks the mod's rule should both sheets share an origin. */
+/* Open floating URL bar: high-opacity Washi surface so Light chrome never turns muddy over
+ * dark wallpaper or page regions, with polarity-scaled tinted shadow. */
 #urlbar[open][breakout-extend][zen-floating-urlbar="true"] .urlbar-background,
 #urlbar[breakout-extend] .urlbar-background {
-  background-color: rgba(${surface_rgb}, 0.92) !important;
-  box-shadow: 0 30px 140px -15px rgba(${shadow_rgb}, 0.6) !important;
+  background-color: rgba(${surface_rgb}, ${WASHI_ALPHA}) !important;
+  border: 1px solid rgba(${border_rgb}, ${BORDER_ALPHA}) !important;
+  box-shadow: 0 24px 72px -12px rgba(${shadow_rgb}, ${SHADOW_ALPHA}) !important;
 }
 
-/* Results: Zen writes them in white at 70% and hovers them with white at 5%. */
+/* Results: calm neutral ink hierarchy in both Light and Dark polarities. */
 .urlbarView-row {
-  color: rgba(${foreground_rgb}, 0.75) !important;
+  color: ${foreground} !important;
+}
+
+.urlbarView-row .urlbarView-url,
+.urlbarView-row .urlbarView-title-separator::before {
+  color: ${foreground_muted} !important;
 }
 
 .urlbarView-row:not([selected]):hover {
   background-color: rgba(${foreground_rgb}, 0.06) !important;
 }
 
-/* The selected result: Zen forces white text, unreadable on a light selection colour. */
+/* Selected result: solid selection pill paired with guaranteed-contrast on_selection ink. */
 .urlbarView-row[selected],
 .urlbarView-row[selected] *,
 .urlbarView-row[selected] .urlbarView-title-separator::before {
@@ -81,18 +136,21 @@ zen-workspace {
 
 .urlbarView-prettyName,
 .urlbarView-tabGroup {
-  background-color: rgba(${accent_rgb}, 0.18) !important;
+  background-color: rgba(${accent_rgb}, 0.16) !important;
   color: ${foreground} !important;
 }
 
 .urlbarView-row[selected] :is(.urlbarView-prettyName, .urlbarView-tabGroup) {
-  background-color: rgba(${on_selection_rgb}, 0.12) !important;
+  background-color: rgba(${on_selection_rgb}, 0.14) !important;
   color: ${on_selection} !important;
 }
 
-/* The search-mode and engine badge before the input. */
+/* Active search-mode, engine badges and primary pills: solid accent + on_accent ink. */
 #urlbar-label-box,
-#urlbar-search-mode-indicator {
+#urlbar-search-mode-indicator,
+button.primary,
+.zen-primary-button {
   background-color: ${accent} !important;
   color: ${on_accent} !important;
+  border-color: ${accent} !important;
 }

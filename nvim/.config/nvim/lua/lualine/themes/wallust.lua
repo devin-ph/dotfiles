@@ -4,9 +4,9 @@
 local ui = require("ui.highlights")
 local c = ui.colors or ui.palette()
 
-local function line(mode_colour)
+local function line(mode_colour, text_colour)
   return {
-    a = { fg = c.bg, bg = mode_colour, gui = "bold" },
+    a = { fg = text_colour or c.bg, bg = mode_colour, gui = "bold" },
     b = { fg = c.fg, bg = "NONE" },
     c = { fg = c.fg, bg = "NONE" },
     x = { fg = c.muted, bg = "NONE" },
@@ -21,11 +21,11 @@ local inactive = {
 }
 
 return {
-  normal = line(c.accent),
-  insert = line(c.ok),
-  visual = line(c.accent_alt),
-  replace = line(c.error),
-  command = line(c.warn),
-  terminal = line(c.ok),
+  normal = line(c.accent, c.on_accent),
+  insert = line(c.ok, c.on_success),
+  visual = line(c.accent_alt, c.on_accent_alt),
+  replace = line(c.error, c.on_error),
+  command = line(c.warn, c.on_warning),
+  terminal = line(c.ok, c.on_success),
   inactive = inactive,
 }

@@ -2,7 +2,9 @@
     Spotify layout: a fork of the Spicetify "text" theme, owned here.
     Source of truth: ~/.config/wallust/semantic-templates/spotify-text.css
     (theme-update copies it to spicetify/Themes/text/user.css; edit the template, not the copy).
-    Colours come from color.ini (spotify-text.ini), never from this file.
+    Bidirectional Light & Dark Washi/Shoji consumer (ADR-0013 update): live colours come from
+    color.ini (spotify-text.ini) with live polarity fallbacks and full .encore-dark-theme token
+    overrides so both Light and Dark wallpapers render with >= 4.5:1 contrast.
     ================================ */
 
 /*  ================================
@@ -11,16 +13,17 @@
 
 /* user settings */
 :root {
-    /* Installed fonts only; nothing is fetched from the network. Same faces as the UI host. */
-    --font-family: "Inter", "Noto Sans", sans-serif;
-    --font-family-mono: "JetBrains Mono", monospace;
+    /* Installed fonts only; nothing is fetched from the network (DESIGN.md §5.1). */
+    --font-family: "Be Vietnam Pro", "Inter", "Noto Sans", sans-serif;
+    --font-family-mono: "Maple Mono", "JetBrains Mono", monospace;
+    --font-family-serif: "Lora", "Noto Serif", serif;
     --font-size: 14px;
     --font-weight: 400; /* 200 : 900 */
     --line-height: 1.2;
 
-    --font-size-lyrics: 14px; /* 1.5em (default) */
+    --font-size-lyrics: 17px;
 
-    --font-family-header: "Inter Display", "Inter", sans-serif;
+    --font-family-header: "Be Vietnam Pro", "Inter", sans-serif;
     --font-size-multiplier-header: 2.5;
 
     --display-card-image: block; /* none | block */
@@ -31,12 +34,15 @@
     --display-spicetify-banner-ascii: none; /* none | block */
     --display-music-banner-ascii: none; /* none | block */
 
-    /* The UI host's radii: controls 7, sheets 12 (quickshell/Theme.qml). */
-    --border-radius: 7px;
-    --panel-radius: 12px;
+    /* Washi & Shoji geometry and motion (DESIGN.md §3.1, §3.2, §4.2). */
+    color-scheme: ${polarity};
+    --border-radius: 10px;
+    --panel-radius: 15px;
     --border-width: 1px;
     --border-style: solid; /* dotted | dashed | solid | double | groove | ridge | inset | outset */
-    --border-transition: 0.2s ease; /* 'none' to disable  */
+    --border-transition: 0.28s cubic-bezier(0.22, 1.0, 0.36, 1.0);
+    --washi-border-inactive: rgba(var(--spice-rgb-border-inactive, ${border_rgb}), ${BORDER_ALPHA});
+    --washi-border-active: rgba(var(--spice-rgb-border-active, ${border_active_rgb}), ${BORDER_ACTIVE_ALPHA});
 
     --global-nav-margin-top: 50px; /* set to '0px' if you disabled window controls */
 }
@@ -55,10 +61,10 @@
 }
 .lyrics-lyrics-container *,
 .main-nowPlayingView-lyricsContent * {
-    font-family: var(--font-family);
+    font-family: var(--font-family-serif);
     font-size: var(--font-size-lyrics);
     font-weight: var(--font-weight);
-    line-height: var(--line-height);
+    line-height: 1.45;
 }
 .main-entityHeader-title h1,
 .main-entityHeader-title span {
@@ -161,11 +167,11 @@ div:has(> .main-entityHeader-container) {
 }
 .LayoutResizer__inline-end:after,
 .LayoutResizer__inline-start:after {
-    background-color: var(--spice-border-inactive);
+    background-color: var(--washi-border-inactive);
 }
 .LayoutResizer__resize-bar--resizing.LayoutResizer__inline-start:after,
 .LayoutResizer__resize-bar--resizing.LayoutResizer__inline-end:after {
-    background-color: var(--spice-border-active);
+    background-color: var(--washi-border-active);
 }
 .main-trackList-number {
     top: 0;
@@ -205,57 +211,122 @@ div:has(> .main-entityHeader-container) {
 
 /* recolor */
 :root {
-    --spice-main-elevated: var(--spice-main);
-    --spice-highlight-elevated: var(--spice-main);
-    --spice-sidebar: var(--spice-main);
-    --spice-player: var(--spice-main);
-    --spice-card: var(--spice-main);
-    --spice-shadow: var(--spice-main);
-    --spice-selected-row: var(--spice-subtext);
-    --spice-button: var(--spice-accent);
-    --spice-button-active: var(--spice-accent-active);
-    --spice-button-disabled: var(--spice-accent-inactive);
-    --spice-tab-active: var(--spice-main);
-    --spice-rgb-main-elevated: var(--spice-rgb-main);
-    --spice-rgb-highlight-elevated: var(--spice-rgb-main);
-    --spice-rgb-sidebar: var(--spice-rgb-main);
-    --spice-rgb-player: var(--spice-rgb-main);
-    --spice-rgb-card: var(--spice-rgb-main);
-    --spice-rgb-shadow: var(--spice-rgb-main);
-    --spice-rgb-selected-row: var(--spice-rgb-subtext);
-    --spice-rgb-button: var(--spice-rgb-accent);
-    --spice-rgb-button-active: var(--spice-rgb-accent-active);
-    --spice-rgb-button-disabled: var(--spice-rgb-accent-inactive);
-    --spice-rgb-tab-active: var(--spice-rgb-main);
+    --spice-sidebar: var(--spice-main, ${background});
+    --spice-player: var(--spice-main, ${background});
+    --spice-selected-row: var(--spice-subtext, ${foreground_muted});
+    --spice-button: var(--spice-accent, ${accent});
+    --spice-button-active: var(--spice-accent-active, ${accent_bright});
+    --spice-button-disabled: var(--spice-accent-inactive, ${foreground_muted});
+    --spice-tab-active: var(--spice-main, ${background});
+    --spice-rgb-sidebar: var(--spice-rgb-main, ${background_rgb});
+    --spice-rgb-player: var(--spice-rgb-main, ${background_rgb});
+    --spice-rgb-selected-row: var(--spice-rgb-subtext, ${foreground_muted_rgb});
+    --spice-rgb-button: var(--spice-rgb-accent, ${accent_rgb});
+    --spice-rgb-button-active: var(--spice-rgb-accent-active, ${accent_bright_rgb});
+    --spice-rgb-button-disabled: var(--spice-rgb-accent-inactive, ${foreground_muted_rgb});
+    --spice-rgb-tab-active: var(--spice-rgb-main, ${background_rgb});
 
-    --text-subdued: var(--spice-subtext) !important;
+    --text-base: var(--spice-text, ${foreground});
+    --text-subdued: var(--spice-subtext, ${foreground_muted}) !important;
+    --text-bright-accent: var(--spice-accent, ${accent});
+    --essential-base: var(--spice-text, ${foreground});
+    --essential-subdued: var(--spice-subtext, ${foreground_muted});
+    --essential-bright-accent: var(--spice-accent, ${accent});
 }
 .encore-dark-theme,
 .encore-dark-theme .encore-base-set {
-    --background-base: var(--spice-main);
-    --background-highlight: rgba(var(--spice-rgb-highlight), 0.5);
-    --background-press: var(--spice-highlight);
-    --background-elevated-press: var(--spice-highlight);
-    --essential-subdued: var(--spice-border-inactive);
-    --decorative-subdued: var(--spice-accent-inactive);
-    --background-tinted-base: rgba(var(--spice-rgb-highlight), 0.25);
-    --background-tinted-highlight: rgba(var(--spice-rgb-highlight), 0.5);
-    --background-tinted-press: rgba(var(--spice-rgb-highlight), 1);
+    color-scheme: ${polarity};
+    --background-base: var(--spice-main, ${background});
+    --background-highlight: rgba(var(--spice-rgb-highlight, ${surface_alt_rgb}), 0.65);
+    --background-press: var(--spice-highlight, ${surface_alt});
+    --background-elevated-base: var(--spice-main-elevated, ${surface});
+    --background-elevated-highlight: var(--spice-highlight, ${surface_alt});
+    --background-elevated-press: var(--spice-highlight-elevated, ${surface_alt});
+    --background-tinted-base: rgba(var(--spice-rgb-highlight, ${surface_alt_rgb}), 0.45);
+    --background-tinted-highlight: rgba(var(--spice-rgb-highlight, ${surface_alt_rgb}), 0.72);
+    --background-tinted-press: var(--spice-highlight, ${surface_alt});
+    --text-base: var(--spice-text, ${foreground});
+    --text-subdued: var(--spice-subtext, ${foreground_muted});
+    --text-bright-accent: var(--spice-accent, ${accent});
+    --text-negative: var(--spice-notification-error, ${error});
+    --text-warning: var(--spice-warning, ${warning});
+    --text-positive: var(--spice-notification, ${success});
+    --text-announcement: var(--spice-info, ${info});
+    --essential-base: var(--spice-text, ${foreground});
+    --essential-subdued: var(--spice-subtext, ${foreground_muted});
+    --essential-bright-accent: var(--spice-accent, ${accent});
+    --essential-negative: var(--spice-notification-error, ${error});
+    --essential-warning: var(--spice-warning, ${warning});
+    --essential-positive: var(--spice-notification, ${success});
+    --essential-announcement: var(--spice-info, ${info});
+    --decorative-base: var(--spice-text, ${foreground});
+    --decorative-subdued: var(--washi-border-inactive);
+}
+.encore-dark-theme .encore-inverted-light-set {
+    --background-base: var(--spice-text, ${foreground}) !important;
+    --background-highlight: var(--spice-text-bright, ${foreground_bright}) !important;
+    --background-press: var(--spice-subtext, ${foreground_muted}) !important;
+    --background-elevated-base: var(--spice-text, ${foreground}) !important;
+    --background-elevated-highlight: var(--spice-text-bright, ${foreground_bright}) !important;
+    --background-elevated-press: var(--spice-subtext, ${foreground_muted}) !important;
+    --background-tinted-base: rgba(var(--spice-rgb-text, ${foreground_rgb}), 0.14) !important;
+    --background-tinted-highlight: rgba(var(--spice-rgb-text, ${foreground_rgb}), 0.22) !important;
+    --background-tinted-press: rgba(var(--spice-rgb-text, ${foreground_rgb}), 0.30) !important;
+    --text-base: var(--spice-main, ${background}) !important;
+    --text-subdued: var(--spice-main-elevated, ${surface}) !important;
+    --text-bright-accent: var(--spice-main, ${background}) !important;
+    --text-negative: var(--spice-notification-error, ${error}) !important;
+    --text-warning: var(--spice-warning, ${warning}) !important;
+    --text-positive: var(--spice-notification, ${success}) !important;
+    --text-announcement: var(--spice-info, ${info}) !important;
+    --essential-base: var(--spice-main, ${background}) !important;
+    --essential-subdued: var(--spice-main-elevated, ${surface}) !important;
+    --essential-bright-accent: var(--spice-main, ${background}) !important;
+    --essential-negative: var(--spice-notification-error, ${error}) !important;
+    --essential-warning: var(--spice-warning, ${warning}) !important;
+    --essential-positive: var(--spice-notification, ${success}) !important;
+    --essential-announcement: var(--spice-info, ${info}) !important;
+    --decorative-base: var(--spice-main, ${background}) !important;
+    --decorative-subdued: rgba(var(--spice-rgb-main, ${background_rgb}), 0.35) !important;
 }
 .encore-dark-theme .encore-bright-accent-set {
-    --background-base: var(--spice-button-active) !important;
-    --background-highlight: var(--spice-button-active) !important;
-    --background-press: var(--spice-button-active) !important;
-    --background-elevated-base: var(--spice-button-active) !important;
-    --background-elevated-highlight: var(--spice-button-active) !important;
-    --background-elevated-press: var(--spice-button-active) !important;
+    --background-base: var(--spice-accent, ${accent}) !important;
+    --background-highlight: var(--spice-accent-active, ${accent_bright}) !important;
+    --background-press: var(--spice-accent-active, ${accent_bright}) !important;
+    --background-elevated-base: var(--spice-accent, ${accent}) !important;
+    --background-elevated-highlight: var(--spice-accent-active, ${accent_bright}) !important;
+    --background-elevated-press: var(--spice-accent-active, ${accent_bright}) !important;
+    --background-tinted-base: rgba(var(--spice-rgb-accent, ${accent_rgb}), 0.18) !important;
+    --background-tinted-highlight: rgba(var(--spice-rgb-accent, ${accent_rgb}), 0.28) !important;
+    --background-tinted-press: rgba(var(--spice-rgb-accent, ${accent_rgb}), 0.36) !important;
+    --text-base: var(--spice-on-accent, ${on_accent}) !important;
+    --text-subdued: var(--spice-on-accent, ${on_accent}) !important;
+    --text-bright-accent: var(--spice-on-accent, ${on_accent}) !important;
+    --text-negative: var(--spice-on-error, ${on_error}) !important;
+    --text-warning: var(--spice-on-warning, ${on_warning}) !important;
+    --text-positive: var(--spice-on-success, ${on_success}) !important;
+    --text-announcement: var(--spice-on-accent, ${on_accent}) !important;
+    --essential-base: var(--spice-on-accent, ${on_accent}) !important;
+    --essential-subdued: var(--spice-on-accent, ${on_accent}) !important;
+    --essential-bright-accent: var(--spice-on-accent, ${on_accent}) !important;
+    --essential-negative: var(--spice-on-error, ${on_error}) !important;
+    --essential-warning: var(--spice-on-warning, ${on_warning}) !important;
+    --essential-positive: var(--spice-on-success, ${on_success}) !important;
+    --essential-announcement: var(--spice-on-accent, ${on_accent}) !important;
+    --decorative-base: var(--spice-on-accent, ${on_accent}) !important;
+    --decorative-subdued: var(--spice-on-accent, ${on_accent}) !important;
 }
+body,
 .Root__top-container,
 .Root__nav-bar,
 .main-yourLibraryX-libraryContainer,
-.main-globalNav-navLink,
+.main-globalNav-navLink {
+    background-color: var(--spice-main, ${background});
+    color: var(--spice-text, ${foreground});
+}
 .main-topBar-searchBar {
-    background-color: var(--spice-main);
+    background-color: var(--spice-card, ${background_alt});
+    color: var(--spice-text, ${foreground});
 }
 .main-playPauseButton-button {
     background-color: transparent;
@@ -270,7 +341,7 @@ div:has(> .main-entityHeader-container) {
 .main-devicePicker-nowPlayingActiveIcon,
 .main-trackList-playingIcon,
 img[src*="equaliser"] {
-    filter: grayscale(1) opacity(0.2)
+    filter: grayscale(1) opacity(0.35)
         drop-shadow(0 0 0 var(--spice-button-active))
         drop-shadow(0 0 0 var(--spice-button-active))
         drop-shadow(0 0 0 var(--spice-button-active));
@@ -291,16 +362,18 @@ img[src*="equaliser"] {
 [data-testid="progress-bar"] {
     --fg-color: var(--spice-button-active);
     --mg-color: var(--background-tinted-base);
-    --bg-color: var(--spice-button-disabled);
+    --bg-color: var(--background-tinted-base);
 }
 .playback-bar__progress-time-elapsed,
 .main-playbackBarRemainingTime-container {
-    mix-blend-mode: difference;
-    color: var(--spice-button-active);
+    background-color: rgba(var(--spice-rgb-main, ${background_rgb}), 0.85);
+    color: var(--spice-text, ${foreground});
+    border-radius: 4px;
+    padding: 1px 5px;
 }
 .main-trackList-placeholder {
     background-color: var(--background-base);
-    background-blend-mode: color-dodge;
+    background-blend-mode: normal;
 }
 .main-contextMenu-menuItemButton {
     color: var(--spice-text);
@@ -313,7 +386,7 @@ img[src*="equaliser"] {
 .main-card-card[data-context-menu-open="true"],
 [class*="listRow-isInteractive"]:hover,
 [class*="listRow-isInteractive"]:hover::after {
-    background-color: rgba(var(--spice-rgb-highlight), 0.5) !important;
+    background-color: rgba(var(--spice-rgb-highlight, ${surface_alt_rgb}), 0.65) !important;
 }
 .main-trackList-trackListRow.main-trackList-selected,
 .main-trackList-trackListRow.main-trackList-selected:hover {
@@ -356,9 +429,9 @@ img[src*="equaliser"] {
 .main-nowPlayingBar-container,
 .Root__right-sidebar:has(aside:not(:empty)) {
     border: var(--border-width) var(--border-style);
-    border-color: var(--spice-border-inactive);
+    border-color: var(--washi-border-inactive);
     border-radius: var(--border-radius);
-    background-color: var(--spice-main);
+    background-color: var(--spice-main, ${background});
     transition: border-color var(--border-transition);
 }
 .Root__globalNav:hover,
@@ -367,7 +440,7 @@ img[src*="equaliser"] {
 .main-nowPlayingBar-container:hover,
 .Root__right-sidebar:has(aside:not(:empty)):hover {
     border: var(--border-width) var(--border-style);
-    border-color: var(--spice-border-active);
+    border-color: var(--washi-border-active);
 }
 
 /* pane headers */
@@ -457,8 +530,11 @@ img[src*="equaliser"] {
 #context-menu > ul,
 #context-menu > form,
 #context-menu div > ul {
-    border: var(--border-width) var(--border-style) var(--spice-border-active);
+    background-color: var(--spice-main-elevated, ${surface});
+    color: var(--spice-text, ${foreground});
+    border: var(--border-width) var(--border-style) var(--washi-border-active);
     border-radius: var(--border-radius) !important;
+    box-shadow: 0 10px 24px rgba(var(--spice-rgb-shadow, ${shadow_rgb}), ${SHADOW_ALPHA});
 }
 .main-contextMenu-menu:not(:first-child) {
     border-top: 0 !important;
@@ -468,10 +544,13 @@ img[src*="equaliser"] {
 .GenericModal__overlay > div,
 dialog,
 .main-watchFeed-container {
-    border: var(--border-width) var(--border-style) var(--spice-border-active);
+    background-color: var(--spice-main-elevated, ${surface});
+    color: var(--spice-text, ${foreground});
+    border: var(--border-width) var(--border-style) var(--washi-border-active);
     border-radius: var(--border-radius) !important;
     overflow: visible !important;
-    box-shadow: 0 0 0 16px var(--spice-main);
+    box-shadow: 0 12px 28px rgba(var(--spice-rgb-shadow, ${shadow_rgb}), ${SHADOW_ALPHA}),
+        0 0 0 16px var(--spice-main, ${background});
 }
 .GenericModal::before,
 .GenericModal__overlay > div::before,
@@ -486,7 +565,7 @@ dialog::before,
     z-index: 9;
 }
 dialog::backdrop {
-    background-color: rgba(var(--spice-rgb-main), 80%) !important;
+    background-color: rgba(var(--spice-rgb-main, ${background_rgb}), 0.8) !important;
 }
 
 /* inputs */
@@ -499,12 +578,13 @@ button:hover {
     transform: unset !important;
 }
 select {
+    background-color: var(--spice-main-elevated, ${surface});
     color: var(--spice-text) !important;
-    border: 1px solid var(--essential-subdued) !important;
+    border: 1px solid var(--washi-border-inactive) !important;
 }
 select:hover,
 select:focus {
-    border: 1px solid var(--essential-base) !important;
+    border: 1px solid var(--washi-border-active) !important;
 }
 
 /*  ================================
@@ -569,11 +649,11 @@ select:focus {
 .main-globalNav-searchContainer form:hover .main-topBar-searchBar {
     box-shadow: none;
     border: 1px solid;
-    border-color: var(--spice-border-inactive);
+    border-color: var(--washi-border-inactive);
 }
 .Root__globalNav:hover:has(.main-topBar-searchBar:focus) {
     border: var(--border-width) var(--border-style);
-    border-color: var(--spice-border-inactive);
+    border-color: var(--washi-border-inactive);
 }
 .Root__globalNav:hover:has(.main-topBar-searchBar:focus)::before {
     color: var(--spice-header);
@@ -581,19 +661,21 @@ select:focus {
 .main-globalNav-searchContainer form .main-topBar-searchBar:focus {
     box-shadow: none;
     border: var(--border-width) var(--border-style);
-    border-color: var(--spice-border-active);
-    outline: 14px solid var(--spice-main);
+    border-color: var(--washi-border-active);
+    outline: 14px solid var(--spice-main, ${background});
 }
 .main-globalNav-searchContainer
     form
     :is(#recent-searches-dropdown, #search-dropdown)
     > div {
+    background-color: var(--spice-main-elevated, ${surface});
+    color: var(--spice-text, ${foreground});
     border-radius: var(--border-radius);
-    box-shadow: none;
+    box-shadow: 0 10px 24px rgba(var(--spice-rgb-shadow, ${shadow_rgb}), ${SHADOW_ALPHA});
     margin: 24.5px 0;
     border: var(--border-width) var(--border-style);
-    border-color: var(--spice-border-active);
-    outline: 14px solid var(--spice-main);
+    border-color: var(--washi-border-active);
+    outline: 14px solid var(--spice-main, ${background});
 }
 form .main-topBar-searchBar::placeholder,
 form .main-topBar-searchBar:placeholder-shown {
@@ -729,23 +811,24 @@ form .main-topBar-searchBar:placeholder-shown {
 }
 .lyrics-lyrics-container,
 .main-nowPlayingView-section {
-    --lyrics-color-active: var(--spice-text) !important;
-    --lyrics-color-inactive: var(--spice-subtext) !important;
-    --lyrics-color-passed: var(--spice-subtext) !important;
-    --lyrics-color-messaging: var(--spice-subtext) !important;
+    --lyrics-color-background: var(--spice-main, ${background}) !important;
+    --lyrics-color-active: var(--spice-text-bright, ${foreground_bright}) !important;
+    --lyrics-color-inactive: var(--spice-subtext, ${foreground_muted}) !important;
+    --lyrics-color-passed: var(--spice-subtext, ${foreground_muted}) !important;
+    --lyrics-color-messaging: var(--spice-subtext, ${foreground_muted}) !important;
 }
 .lyrics-lyricsContent-lyric {
-    opacity: 0.3;
+    opacity: 0.55;
     display: flex;
     flex-direction: row;
 }
 .lyrics-lyricsContent-lyric.lyrics-lyricsContent-highlight {
-    opacity: 0.7;
+    opacity: 0.78;
     transition: none;
 }
 .lyrics-lyricsContent-lyric.lyrics-lyricsContent-active:not(:empty) {
-    background-color: var(--lyrics-color-background);
-    color: var(--spice-text);
+    background-color: transparent;
+    color: var(--spice-text-bright, ${foreground_bright});
     opacity: 1;
     transition: none;
 }
@@ -881,7 +964,7 @@ form .main-topBar-searchBar:placeholder-shown {
 }
 .player-controls__buttons,
 .main-nowPlayingBar-extraControls {
-    opacity: 0.25;
+    opacity: 0.72;
     transition: opacity var(--border-transition);
 }
 .player-controls__buttons:hover,
@@ -1016,11 +1099,10 @@ button[data-testid="control-button-npv-episodes"] svg {
 .main-connectBar-connectBar {
     position: absolute;
     background-color: transparent !important;
-    mix-blend-mode: difference;
     pointer-events: none;
     right: var(--panel-gap);
     bottom: var(--panel-gap);
-    opacity: 0.25;
+    opacity: 0.85;
     padding: 0 10px 10px;
 }
 .main-connectBar-connectBar span {
@@ -1087,7 +1169,7 @@ dialog,
 .Root__main-view,
 .Root__right-sidebar:has(aside:not(:empty)) {
     overflow: clip;
-    overflow-clip-margin: 12px;
+    overflow-clip-margin: 15px;
 }
 /* pane labels clear the rounded corner */
 .Root__globalNav::before,
@@ -1099,7 +1181,7 @@ dialog,
 .GenericModal__overlay > div::before,
 dialog::before,
 .main-watchFeed-container::before {
-    margin-left: 14px !important;
+    margin-left: 16px !important;
 }
 
 /* mono only for technical readouts: durations, positions, track numbers, transport glyphs */
@@ -1124,11 +1206,11 @@ dialog::before,
 .main-trackList-trackListRow.main-trackList-selected:hover,
 .main-contextMenu-menuItemButton[aria-checked="true"],
 [class*="listRow-isInteractive"][aria-selected="true"] {
-    background-color: rgba(var(--spice-rgb-selection), 0.22) !important;
+    background-color: rgba(var(--spice-rgb-selection, ${selection_rgb}), 0.22) !important;
 }
 ::selection {
-    background-color: rgba(var(--spice-rgb-selection), 0.45);
-    color: var(--spice-text);
+    background-color: rgba(var(--spice-rgb-selection, ${selection_rgb}), 0.35);
+    color: var(--spice-text, ${foreground});
 }
 
 /* accent_alt: the secondary colour (keyboard focus, scrollbars) */
@@ -1159,9 +1241,9 @@ dialog::before,
 #main-view,
 [data-testid="now-playing-bar"],
 div:has(> .Root__right-sidebar-peek) {
-    border: var(--border-width) var(--border-style) var(--spice-border-inactive) !important;
+    border: var(--border-width) var(--border-style) var(--washi-border-inactive) !important;
     border-radius: var(--panel-radius) !important;
-    background-color: var(--spice-main) !important;
+    background-color: var(--spice-main, ${background}) !important;
     transition: border-color var(--border-transition);
     overflow: clip;
 }
@@ -1170,7 +1252,7 @@ div:has(> .Root__right-sidebar-peek) {
 #main-view:hover,
 [data-testid="now-playing-bar"]:hover,
 div:has(> .Root__right-sidebar-peek):hover {
-    border-color: var(--spice-border-active) !important;
+    border-color: var(--washi-border-active) !important;
 }
 #Desktop_LeftSidebar_Id > nav,
 #Desktop_LeftSidebar_Id > nav > div,
@@ -1196,11 +1278,11 @@ div:has(> .Root__right-sidebar-peek) aside {
 }
 /* rows: neutral hover, selection-role tint when selected */
 [data-testid="tracklist-row"]:hover {
-    background-color: rgba(var(--spice-rgb-highlight), 0.5) !important;
+    background-color: rgba(var(--spice-rgb-highlight, ${surface_alt_rgb}), 0.65) !important;
 }
 [role="row"][aria-selected="true"] > [data-testid="tracklist-row"],
 [role="row"][aria-selected="true"] > [data-testid="tracklist-row"]:hover {
-    background-color: rgba(var(--spice-rgb-selection), 0.22) !important;
+    background-color: rgba(var(--spice-rgb-selection, ${selection_rgb}), 0.22) !important;
 }
 
 /* now-playing bar: the theme's text glyphs sat beside Spotify's own icons (the rule that hid
@@ -1217,15 +1299,45 @@ div:has(> .Root__right-sidebar-peek) aside {
     align-items: center;
 }
 [data-testid="control-button-playpause"] > span {
-    background-color: var(--spice-text) !important;
-    color: var(--spice-main) !important;
+    background-color: var(--spice-text, ${foreground}) !important;
+    color: var(--spice-main, ${background}) !important;
     border-radius: 50% !important;
 }
 [data-testid="control-button-playpause"]:hover > span {
-    background-color: var(--spice-accent-active) !important;
+    background-color: var(--spice-accent-active, ${accent_bright}) !important;
+    color: var(--spice-on-accent, ${on_accent}) !important;
 }
 [data-testid="control-button-playpause"] svg {
-    fill: var(--spice-main) !important;
+    fill: var(--spice-main, ${background}) !important;
+}
+[data-testid="control-button-playpause"]:hover svg {
+    fill: var(--spice-on-accent, ${on_accent}) !important;
+}
+
+/* bidirectional Encore portals: tooltips, dropdowns, search inputs and SVG glyphs */
+[data-encore-id="tooltip"],
+[role="tooltip"],
+[role="menu"],
+[role="listbox"] {
+    background-color: var(--spice-main-elevated, ${surface}) !important;
+    color: var(--spice-text, ${foreground}) !important;
+    border: var(--border-width) var(--border-style) var(--washi-border-inactive);
+    border-radius: var(--border-radius);
+    box-shadow: 0 10px 24px rgba(var(--spice-rgb-shadow, ${shadow_rgb}), ${SHADOW_ALPHA});
+}
+[data-testid="search-input"],
+input[type="search"],
+input[type="text"] {
+    color: var(--spice-text, ${foreground}) !important;
+    caret-color: var(--spice-accent, ${accent});
+}
+[data-testid="search-input"]::placeholder,
+input[type="search"]::placeholder,
+input[type="text"]::placeholder {
+    color: var(--spice-subtext, ${foreground_muted}) !important;
+}
+[data-encore-id="icon"] {
+    fill: currentColor;
 }
 
 /* toasts: a faded-out toast can stay in the DOM as an invisible box that still takes clicks,

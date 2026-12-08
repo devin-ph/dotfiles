@@ -5,7 +5,7 @@ overall = { bg = "${background}" }
 [mgr]
 cwd = { fg = "${accent}" }
 find_keyword = { fg = "${warning}", italic = true }
-find_position = { fg = "${background}", bg = "${warning}" }
+find_position = { fg = "${on_warning}", bg = "${warning}" }
 marker_copied = { fg = "${success}", bg = "${success}" }
 marker_cut = { fg = "${error}", bg = "${error}" }
 marker_marked = { fg = "${warning}", bg = "${warning}" }
@@ -25,9 +25,9 @@ sep_outer = { open = "", close = "" }
 [mode]
 normal_main = { fg = "${on_accent}", bg = "${accent}", bold = true }
 normal_alt = { fg = "${foreground}", bg = "${surface}" }
-select_main = { fg = "${background}", bg = "${accent_alt}", bold = true }
+select_main = { fg = "${on_accent_alt}", bg = "${accent_alt}", bold = true }
 select_alt = { fg = "${foreground}", bg = "${surface}" }
-unset_main = { fg = "${background}", bg = "${accent_alt}", bold = true }
+unset_main = { fg = "${on_accent_alt}", bg = "${accent_alt}", bold = true }
 unset_alt = { fg = "${foreground}", bg = "${surface}" }
 
 [indicator]
@@ -81,7 +81,7 @@ action = { fg = "${accent_alt}" }
 hovered = { fg = "${on_selection}", bg = "${selection}", bold = true }
 
 [notify]
-title_info = { fg = "${success}" }
+title_info = { fg = "${info}" }
 title_warn = { fg = "${warning}" }
 title_error = { fg = "${error}" }
 
@@ -90,7 +90,7 @@ border = { fg = "${border_active}" }
 title = { fg = "${accent}" }
 body = { fg = "${foreground}" }
 list = { fg = "${foreground_muted}" }
-btn_yes = { fg = "${background}", bg = "${success}" }
+btn_yes = { fg = "${on_success}", bg = "${success}" }
 btn_no = { fg = "${foreground}", bg = "${surface}" }
 
 [cmp]

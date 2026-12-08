@@ -1,16 +1,18 @@
-/* GTK3 rules on top of the Wallust theme (adw-gtk3-dark plus the wallpaper palette, see
-   ~/.config/theme/tools/install-gtk-theme). No colours are defined here: every @name below is a
-   named colour the theme imports from theme-generated/gtk-colors.css. GTK3 reads this file once
-   per app, but reloads the theme when its name changes, which is how running apps follow a
-   wallpaper change. */
+/* GTK3 rules on top of the polarity-matched Wallust / Wallust-Light themes (adw-gtk3-dark or
+   adw-gtk3 plus the wallpaper palette, see ~/.config/theme/tools/install-gtk-theme). No colours
+   are hardcoded here: every @name below is a semantic named colour imported from
+   theme-generated/gtk-colors.css. GTK3 reads this file once per app, and reloads the theme
+   (picking up the new palette) whenever theme-update switches the Wallust theme name. */
 
-/* Text on the accent is the palette's on-accent colour (adw-gtk3 draws it white). */
+/* Suggested and destructive buttons: full on_* ink for guaranteed contrast in Light and Dark. */
 button.suggested-action,
 button.suggested-action:hover,
 button.suggested-action:active,
 button.suggested-action:checked {
     color: @accent_fg_color;
     background-color: @accent_bg_color;
+    border-color: @accent_bg_color;
+    box-shadow: none;
 }
 
 button.suggested-action:hover {
@@ -22,19 +24,40 @@ button.suggested-action:checked {
     background-image: image(alpha(@accent_fg_color, 0.16));
 }
 
-/* Selected rows and list views: the accent, with on-accent text. */
+button.destructive-action,
+button.destructive-action:hover,
+button.destructive-action:active,
+button.destructive-action:checked {
+    color: @destructive_fg_color;
+    background-color: @destructive_bg_color;
+    border-color: @destructive_bg_color;
+    box-shadow: none;
+}
+
+button.destructive-action:hover {
+    background-image: image(alpha(@destructive_fg_color, 0.08));
+}
+
+button.destructive-action:active,
+button.destructive-action:checked {
+    background-image: image(alpha(@destructive_fg_color, 0.16));
+}
+
+/* Selected rows, list views and text selection: selection fill with on_selection ink. */
 treeview:selected,
 treeview:selected:focus,
-list row:selected {
-    background-color: @accent_bg_color;
-    color: @accent_fg_color;
+list row:selected,
+selection {
+    background-color: @selection_bg_color;
+    color: @selection_fg_color;
 }
 
 scale slider:hover {
     background-color: @accent_bright;
 }
 
-/* Entry focus ring */
+/* Subtle tinted entry focus ring (no harsh specular highlight). */
 entry:focus {
-    border-color: @border_active;
+    border-color: @border_active_subtle;
+    box-shadow: none;
 }

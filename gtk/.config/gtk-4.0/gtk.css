@@ -1,26 +1,161 @@
-/* GTK4 and libadwaita: the wallpaper palette as named colours (read when an app starts; GTK4
-   has no way to reload it while running). Plain GTK4 apps also get adw-gtk3-dark's libadwaita
-   look through the Wallust theme (settings.ini). */
+/* GTK4 and libadwaita: polarity-aware wallpaper palette mapped onto both @define-color tokens
+   and libadwaita CSS custom properties (read when an app starts; GTK4 does not live-reload
+   user CSS). Polarity follows org.gnome.desktop.interface color-scheme (prefer-light /
+   prefer-dark) with zero dark-only hardcodes. */
 @import url("../theme-generated/gtk-colors.css");
 
-/* libadwaita can take the accent from the desktop's accent setting; use the palette's. */
+/* Bind the semantic palette onto libadwaita's CSS custom properties. */
 :root {
     --accent-bg-color: @accent_bg_color;
     --accent-fg-color: @accent_fg_color;
+    --accent-color: @accent_color;
+    --destructive-bg-color: @destructive_bg_color;
+    --destructive-fg-color: @destructive_fg_color;
+    --destructive-color: @destructive_color;
+    --success-bg-color: @success_bg_color;
+    --success-fg-color: @success_fg_color;
+    --success-color: @success_color;
+    --warning-bg-color: @warning_bg_color;
+    --warning-fg-color: @warning_fg_color;
+    --warning-color: @warning_color;
+    --error-bg-color: @error_bg_color;
+    --error-fg-color: @error_fg_color;
+    --error-color: @error_color;
+
+    --window-bg-color: @window_bg_color;
+    --window-fg-color: @window_fg_color;
+    --view-bg-color: @view_bg_color;
+    --view-fg-color: @view_fg_color;
+    --headerbar-bg-color: @headerbar_bg_color;
+    --headerbar-fg-color: @headerbar_fg_color;
+    --headerbar-border-color: @headerbar_border_color;
+    --headerbar-backdrop-color: @headerbar_backdrop_color;
+    --headerbar-shade-color: @headerbar_shade_color;
+    --headerbar-darker-shade-color: @headerbar_darker_shade_color;
+    --sidebar-bg-color: @sidebar_bg_color;
+    --sidebar-fg-color: @sidebar_fg_color;
+    --sidebar-backdrop-color: @sidebar_backdrop_color;
+    --sidebar-shade-color: @sidebar_shade_color;
+    --sidebar-border-color: @sidebar_border_color;
+    --secondary-sidebar-bg-color: @secondary_sidebar_bg_color;
+    --secondary-sidebar-fg-color: @secondary_sidebar_fg_color;
+    --secondary-sidebar-backdrop-color: @secondary_sidebar_backdrop_color;
+    --secondary-sidebar-shade-color: @secondary_sidebar_shade_color;
+    --secondary-sidebar-border-color: @secondary_sidebar_border_color;
+    --card-bg-color: @card_bg_color;
+    --card-fg-color: @card_fg_color;
+    --card-shade-color: @card_shade_color;
+    --popover-bg-color: @popover_bg_color;
+    --popover-fg-color: @popover_fg_color;
+    --popover-shade-color: @popover_shade_color;
+    --dialog-bg-color: @dialog_bg_color;
+    --dialog-fg-color: @dialog_fg_color;
+    --thumbnail-bg-color: @thumbnail_bg_color;
+    --thumbnail-fg-color: @thumbnail_fg_color;
+    --shade-color: @shade_color;
+    --scrollbar-outline-color: @scrollbar_outline_color;
 }
 
-/* Selected rows and list views: the accent, with on-accent text. */
+/* Explicitly match libadwaita's polarity-scoped @media rules so neither Light nor Dark
+   built-in overrides re-introduce un-tinted defaults or dark hardcodes. */
+@media (prefers-color-scheme: light) {
+    :root {
+        --window-bg-color: @window_bg_color;
+        --window-fg-color: @window_fg_color;
+        --view-bg-color: @view_bg_color;
+        --view-fg-color: @view_fg_color;
+        --headerbar-bg-color: @headerbar_bg_color;
+        --headerbar-fg-color: @headerbar_fg_color;
+        --headerbar-border-color: @headerbar_border_color;
+        --headerbar-backdrop-color: @headerbar_backdrop_color;
+        --headerbar-shade-color: @headerbar_shade_color;
+        --headerbar-darker-shade-color: @headerbar_darker_shade_color;
+        --sidebar-bg-color: @sidebar_bg_color;
+        --sidebar-fg-color: @sidebar_fg_color;
+        --sidebar-backdrop-color: @sidebar_backdrop_color;
+        --sidebar-shade-color: @sidebar_shade_color;
+        --sidebar-border-color: @sidebar_border_color;
+        --secondary-sidebar-bg-color: @secondary_sidebar_bg_color;
+        --secondary-sidebar-fg-color: @secondary_sidebar_fg_color;
+        --secondary-sidebar-backdrop-color: @secondary_sidebar_backdrop_color;
+        --secondary-sidebar-shade-color: @secondary_sidebar_shade_color;
+        --secondary-sidebar-border-color: @secondary_sidebar_border_color;
+        --card-bg-color: @card_bg_color;
+        --card-fg-color: @card_fg_color;
+        --card-shade-color: @card_shade_color;
+        --popover-bg-color: @popover_bg_color;
+        --popover-fg-color: @popover_fg_color;
+        --popover-shade-color: @popover_shade_color;
+        --dialog-bg-color: @dialog_bg_color;
+        --dialog-fg-color: @dialog_fg_color;
+        --shade-color: @shade_color;
+        --accent-bg-color: @accent_bg_color;
+        --accent-fg-color: @accent_fg_color;
+        --accent-color: @accent_color;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --window-bg-color: @window_bg_color;
+        --window-fg-color: @window_fg_color;
+        --view-bg-color: @view_bg_color;
+        --view-fg-color: @view_fg_color;
+        --headerbar-bg-color: @headerbar_bg_color;
+        --headerbar-fg-color: @headerbar_fg_color;
+        --headerbar-border-color: @headerbar_border_color;
+        --headerbar-backdrop-color: @headerbar_backdrop_color;
+        --headerbar-shade-color: @headerbar_shade_color;
+        --headerbar-darker-shade-color: @headerbar_darker_shade_color;
+        --sidebar-bg-color: @sidebar_bg_color;
+        --sidebar-fg-color: @sidebar_fg_color;
+        --sidebar-backdrop-color: @sidebar_backdrop_color;
+        --sidebar-shade-color: @sidebar_shade_color;
+        --sidebar-border-color: @sidebar_border_color;
+        --secondary-sidebar-bg-color: @secondary_sidebar_bg_color;
+        --secondary-sidebar-fg-color: @secondary_sidebar_fg_color;
+        --secondary-sidebar-backdrop-color: @secondary_sidebar_backdrop_color;
+        --secondary-sidebar-shade-color: @secondary_sidebar_shade_color;
+        --secondary-sidebar-border-color: @secondary_sidebar_border_color;
+        --card-bg-color: @card_bg_color;
+        --card-fg-color: @card_fg_color;
+        --card-shade-color: @card_shade_color;
+        --popover-bg-color: @popover_bg_color;
+        --popover-fg-color: @popover_fg_color;
+        --popover-shade-color: @popover_shade_color;
+        --dialog-bg-color: @dialog_bg_color;
+        --dialog-fg-color: @dialog_fg_color;
+        --shade-color: @shade_color;
+        --accent-bg-color: @accent_bg_color;
+        --accent-fg-color: @accent_fg_color;
+        --accent-color: @accent_color;
+    }
+}
+
+/* Action buttons: guaranteed on_* contrast in both polarities. */
+button.suggested-action {
+    background-color: var(--accent-bg-color);
+    color: var(--accent-fg-color);
+}
+
+button.destructive-action {
+    background-color: var(--destructive-bg-color);
+    color: var(--destructive-fg-color);
+}
+
+/* Selected rows, list views and text selection: selection fill with on_selection ink. */
 listview row:selected,
-list row:selected {
-    background-color: @accent_bg_color;
-    color: @accent_fg_color;
+list row:selected,
+selection {
+    background-color: @selection_bg_color;
+    color: @selection_fg_color;
 }
 
 scale slider:hover {
     background-color: @accent_bright;
 }
 
-/* Focus indicators */
-*:focus {
-    outline-color: @border_active;
+/* Subtle focus indicators (no specular white hairline). */
+*:focus-visible {
+    outline-color: @border_active_subtle;
 }

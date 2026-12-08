@@ -585,14 +585,17 @@ def build_ramp(fams, polarity):
         roles[on_name] = ink_on(roles[fill_name])
 
     # Polarity-aware ANSI 16-colour terminal palette.
+    # In Light mode, CLI tools (bat, eza, yay, pacman, git, TUIs) frequently emit ANSI white
+    # (color7) and bright white (color15) as regular/bold text; keeping them as dark ink
+    # (matching Catppuccin Latte / Rose Pine Dawn) guarantees >= 4.5:1 legibility on light paper.
     if polarity == 'dark':
         roles['color0'] = roles['background_alt']
         roles['color7'] = roles['foreground']
         roles['color15'] = roles['foreground_bright']
     else:
         roles['color0'] = roles['foreground']
-        roles['color7'] = roles['background_alt']
-        roles['color15'] = roles['surface']
+        roles['color7'] = solve_contrast(mix(roles['foreground'], bg, 0.22), every_ground, 'light')
+        roles['color15'] = roles['foreground_bright']
     roles['color8'] = roles['foreground_muted']
     roles['color1'] = roles['error']
     roles['color9'] = roles['error_bright']
@@ -670,9 +673,10 @@ def violations(roles, polarity='dark', prefix=''):
     lo, hi = BACKGROUND_L[polarity]
     if not lo - 1e-9 <= L <= hi + 1e-9:
         found.append(f'{prefix}background L {L:.3f} outside {polarity} bounds [{lo}, {hi}]')
-    # Verify ANSI readability.
+    # Verify ANSI readability: in Dark mode every ink slot (1..15) is >= 4.5:1; in Light mode
+    # all 16 slots (including color0, color7, color15) must stay readable against light paper.
     ansi_inks = [f'color{i}' for i in (1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14)]
-    ansi_inks += ['color7', 'color15'] if polarity == 'dark' else ['color0']
+    ansi_inks += ['color7', 'color15'] if polarity == 'dark' else ['color0', 'color7', 'color15']
     for slot in ansi_inks:
         if contrast(roles[slot], roles['background']) < MIN_CONTRAST:
             found.append(f'{prefix}{slot} on {prefix}background {contrast(roles[slot], roles["background"]):.2f}:1')

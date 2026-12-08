@@ -1,4 +1,5 @@
 vscodium-bin        # AUR
-ttf-jetbrains-mono  # the editor's face, through fontconfig's monospace
+maplemono-ttf       # the editor's face, through fontconfig's monospace (ADR-0015)
+ttf-jetbrains-mono  # monospace fallback
 gnome-keyring       # argv.json's password store
 python              # the hook edits extensions.json

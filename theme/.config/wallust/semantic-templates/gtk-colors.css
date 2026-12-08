@@ -1,8 +1,11 @@
 /* GTK and libadwaita named colours from the semantic palette (generated; do not edit).
-   One set for both toolkits: GTK3 reads it through the Wallust theme (adw-gtk3-dark underneath;
-   ~/.config/theme/tools/install-gtk-theme), GTK4 and libadwaita through ~/.config/gtk-4.0/gtk.css. */
+   Pure @define-color declarations so both toolkits parse this cleanly with zero warnings:
+   GTK3 reads it through the polarity-matched Wallust / Wallust-Light wrappers (adw-gtk3-dark
+   or adw-gtk3 underneath; ~/.config/theme/tools/install-gtk-theme), and GTK4 / libadwaita
+   imports it from ~/.config/gtk-4.0/gtk.css where CSS custom properties and @media
+   (prefers-color-scheme) bindings live. */
 
-/* Accent, destructive and status: the fill, text on it, and the standalone (text) colour. */
+/* Accent, destructive and status: fill, guaranteed-contrast on_* ink, and standalone text colour. */
 @define-color accent_bg_color ${accent};
 @define-color accent_fg_color ${on_accent};
 @define-color accent_color ${accent};
@@ -10,64 +13,83 @@
 @define-color destructive_fg_color ${on_error};
 @define-color destructive_color ${error};
 @define-color success_bg_color ${success};
-@define-color success_fg_color ${background};
+@define-color success_fg_color ${on_success};
 @define-color success_color ${success};
 @define-color warning_bg_color ${warning};
-@define-color warning_fg_color ${background};
+@define-color warning_fg_color ${on_warning};
 @define-color warning_color ${warning};
 @define-color error_bg_color ${error};
 @define-color error_fg_color ${on_error};
 @define-color error_color ${error};
 
-/* Surfaces, darkest to lightest: views, windows, bars / sidebars / cards, popovers / dialogs. */
+/* Surfaces (bidirectional Washi tonal hierarchy: elevated cards/sheets/popovers use surface,
+   main views use background, recessed windows/sidebars use background_alt, wells use surface_alt). */
 @define-color view_bg_color ${background};
 @define-color view_fg_color ${foreground};
 @define-color window_bg_color ${background_alt};
 @define-color window_fg_color ${foreground};
 @define-color headerbar_bg_color ${surface};
 @define-color headerbar_fg_color ${foreground};
-@define-color headerbar_border_color ${foreground};
+@define-color headerbar_border_color rgba(${border_rgb}, ${BORDER_ALPHA});
 @define-color headerbar_backdrop_color ${background_alt};
-@define-color headerbar_shade_color rgba(${shadow_rgb}, 0.36);
-@define-color headerbar_darker_shade_color rgba(${shadow_rgb}, 0.9);
-@define-color sidebar_bg_color ${surface};
+@define-color headerbar_shade_color rgba(${shadow_rgb}, ${SHADOW_ALPHA});
+@define-color headerbar_darker_shade_color rgba(${shadow_rgb}, ${SHADOW_ALPHA});
+@define-color sidebar_bg_color ${background_alt};
 @define-color sidebar_fg_color ${foreground};
 @define-color sidebar_backdrop_color ${background_alt};
-@define-color sidebar_shade_color rgba(${shadow_rgb}, 0.25);
-@define-color sidebar_border_color rgba(${shadow_rgb}, 0.36);
-@define-color secondary_sidebar_bg_color ${surface};
+@define-color sidebar_shade_color rgba(${shadow_rgb}, ${SHADOW_ALPHA});
+@define-color sidebar_border_color rgba(${border_rgb}, ${BORDER_ALPHA});
+@define-color secondary_sidebar_bg_color ${background_alt};
 @define-color secondary_sidebar_fg_color ${foreground};
 @define-color secondary_sidebar_backdrop_color ${background_alt};
-@define-color secondary_sidebar_shade_color rgba(${shadow_rgb}, 0.25);
-@define-color secondary_sidebar_border_color rgba(${shadow_rgb}, 0.36);
+@define-color secondary_sidebar_shade_color rgba(${shadow_rgb}, ${SHADOW_ALPHA});
+@define-color secondary_sidebar_border_color rgba(${border_rgb}, ${BORDER_ALPHA});
 @define-color card_bg_color ${surface};
 @define-color card_fg_color ${foreground};
-@define-color card_shade_color rgba(${shadow_rgb}, 0.36);
-@define-color popover_bg_color ${surface_alt};
+@define-color card_shade_color rgba(${shadow_rgb}, ${SHADOW_ALPHA});
+@define-color popover_bg_color ${surface};
 @define-color popover_fg_color ${foreground};
-@define-color popover_shade_color rgba(${shadow_rgb}, 0.25);
-@define-color dialog_bg_color ${surface_alt};
+@define-color popover_shade_color rgba(${shadow_rgb}, ${SHADOW_ALPHA});
+@define-color dialog_bg_color ${surface};
 @define-color dialog_fg_color ${foreground};
 @define-color thumbnail_bg_color ${surface_alt};
 @define-color thumbnail_fg_color ${foreground};
-@define-color shade_color rgba(${shadow_rgb}, 0.25);
-@define-color scrollbar_outline_color rgba(${shadow_rgb}, 0.95);
+@define-color shade_color rgba(${shadow_rgb}, ${SHADOW_ALPHA});
+@define-color scrollbar_outline_color rgba(${border_rgb}, ${BORDER_ALPHA});
 
-/* GTK3 names that themes and older apps read directly. */
+/* GTK3 legacy names that themes and older apps read directly. */
 @define-color theme_bg_color ${background_alt};
 @define-color theme_fg_color ${foreground};
 @define-color theme_base_color ${background};
 @define-color theme_text_color ${foreground};
-@define-color theme_selected_bg_color ${accent};
-@define-color theme_selected_fg_color ${on_accent};
+@define-color theme_selected_bg_color ${selection};
+@define-color theme_selected_fg_color ${on_selection};
+@define-color theme_unfocused_bg_color ${background_alt};
+@define-color theme_unfocused_fg_color ${foreground_muted};
+@define-color theme_unfocused_base_color ${background};
+@define-color theme_unfocused_text_color ${foreground};
+@define-color theme_unfocused_selected_bg_color ${selection};
+@define-color theme_unfocused_selected_fg_color ${on_selection};
+@define-color borders rgba(${border_rgb}, ${BORDER_ALPHA});
+@define-color unfocused_borders rgba(${border_rgb}, ${BORDER_ALPHA});
 
-/* Palette roles the user stylesheets use. */
+/* Semantic palette roles the user stylesheets reference directly. */
 @define-color accent ${accent};
 @define-color accent_bright ${accent_bright};
 @define-color accent_alt ${accent_alt};
+@define-color accent_alt_bright ${accent_alt_bright};
+@define-color selection_bg_color ${selection};
+@define-color selection_fg_color ${on_selection};
 @define-color border_color ${border};
 @define-color border_active ${border_active};
+@define-color border_subtle rgba(${border_rgb}, ${BORDER_ALPHA});
+@define-color border_active_subtle rgba(${border_active_rgb}, ${BORDER_ACTIVE_ALPHA});
+@define-color foreground_muted ${foreground_muted};
 @define-color info_color ${info};
 @define-color on_accent ${on_accent};
+@define-color on_accent_alt ${on_accent_alt};
 @define-color on_selection ${on_selection};
 @define-color on_error ${on_error};
+@define-color on_warning ${on_warning};
+@define-color on_success ${on_success};
+@define-color on_info ${on_info};

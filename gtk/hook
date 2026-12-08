@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # GTK on Wayland takes its fonts from GSettings (GTK 4 through the settings portal), not from
-# settings.ini, so the font settings.ini names goes there too. Its size is the UI host's label
-# size, 13 px (9.75 pt): a launcher row, a card's title. Monospace is 1 px smaller, as in the UI
-# host (theme/.config/theme/docs/adr/0009).
+# settings.ini, so the font settings.ini names (Be Vietnam Pro 9.75) goes there too. Its size is
+# the UI host's label size, 13 px (9.75 pt): a launcher row, a card's title. Monospace (Maple Mono)
+# is 1 px smaller, as in the UI host (theme/.config/theme/docs/adr/0009, 0015).
 set -euo pipefail
 font=$(sed -n 's/^gtk-font-name *= *//p' gtk/.config/gtk-4.0/settings.ini)
 interface=org.gnome.desktop.interface
 gsettings set $interface font-name "$font"
 gsettings set $interface document-font-name "$font"
-gsettings set $interface monospace-font-name 'JetBrains Mono 9'
+gsettings set $interface monospace-font-name 'Maple Mono 9'

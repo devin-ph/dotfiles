@@ -3,16 +3,23 @@
   "displayName": "Wallust",
   "description": "The desktop's theme in VSCodium: theme-update writes the colours, vscodium/hook links them here.",
   "publisher": "dotfiles",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Themes"],
   "contributes": {
     "themes": [
       {
-        "id": "Wallust",
-        "label": "Wallust",
+        "id": "Wallust Dark",
+        "label": "Wallust Dark",
         "uiTheme": "vs-dark",
+        "path": "./themes/wallust-color-theme.json",
+        "_watch": true
+      },
+      {
+        "id": "Wallust Light",
+        "label": "Wallust Light",
+        "uiTheme": "vs",
         "path": "./themes/wallust-color-theme.json",
         "_watch": true
       }

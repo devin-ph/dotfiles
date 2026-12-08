@@ -37,9 +37,12 @@ Singleton {
     property string error: ""
     property bool loading: false
     // Per wallpaper as it lands, keyed by its thumbnail's path (which carries the file's path, size
-    // and modification time): true once the thumbnail exists; its colours, [[hex, share]].
+    // and modification time): true once the thumbnail exists; its colours [[hex, share]], swatches,
+    // and polarity ("light" | "dark").
     property var ready: ({})
     property var colours: ({})
+    property var swatches: ({})
+    property var polarities: ({})
     property int revision: 0
     property bool generating: false
     // The selection, by path so it survives a new listing; its index in `results`.
@@ -99,6 +102,43 @@ Singleton {
     onQueryChanged: confirming = ""
     function isReady(item: var, revision: int): bool { return revision >= 0 && !!item && ready[item.thumbnail] === true; }
     function coloursOf(item: var, revision: int): var { return revision >= 0 && !!item && colours[item.thumbnail] || []; }
+    // Up to 5 granulation ink pigment drops for a wallpaper (swatches -> preview -> current theme -> colours).
+    function swatchesOf(item: var, revision: int): var {
+        if (revision < 0 || !item) return [];
+        const thumb = item.thumbnail;
+        if (swatches[thumb] && swatches[thumb].length) return swatches[thumb].slice(0, 5);
+        const preview = palettes[thumb];
+        if (preview && preview.colors && preview.colors.swatches && preview.colors.swatches.length)
+            return preview.colors.swatches.slice(0, 5);
+        if (item.path === current && Theme.loaded && Theme.swatches && Theme.swatches.length)
+            return Theme.swatches.slice(0, 5);
+        const cols = colours[thumb];
+        if (cols && cols.length) return cols.slice(0, 5).map(c => c[0]);
+        return [];
+    }
+    // Polarity ("light" | "dark") for a wallpaper (metadata -> preview -> current theme -> OKLab L estimate).
+    function polarityOf(item: var, revision: int): string {
+        if (revision < 0 || !item) return "dark";
+        const thumb = item.thumbnail;
+        if (polarities[thumb] === "light" || polarities[thumb] === "dark") return polarities[thumb];
+        const preview = palettes[thumb];
+        if (preview && preview.colors && preview.colors.polarity) return preview.colors.polarity;
+        if (item.path === current && Theme.loaded) return Theme.polarity;
+        const cols = colours[thumb];
+        if (cols && cols.length) {
+            let sumL = 0, sumW = 0;
+            for (const entry of cols) {
+                try {
+                    const L = Palette.oklab(Palette.color(entry[0]))[0];
+                    const w = Number(entry[1]) || 0.1;
+                    sumL += L * w;
+                    sumW += w;
+                } catch (e) {}
+            }
+            if (sumW > 0) return (sumL / sumW) >= 0.54 ? "light" : "dark";
+        }
+        return "dark";
+    }
     // A wallpaper's thumbnail as a file URL, once it exists (the backdrop's stand-in).
     function standIn(path: string, revision: int): string {
         const item = path.length ? items.find(entry => entry.path === path) : null;
@@ -112,9 +152,25 @@ Singleton {
         return path.length && path === current && Theme.loaded ? Theme.to : null;
     }
     function nextPreview(): void {
-        if (previewProcess.running || !visible || backdrop === current) return;
-        const item = items.find(entry => entry.path === backdrop);
-        if (!item || palettes[item.thumbnail]) return;
+        if (previewProcess.running || !visible) return;
+        // Prioritize the active backdrop, then pre-warm adjacent neighbors (+/-1, +/-2) so
+        // stepping through the filmstrip renders BarPreview instantaneously.
+        const candidates = [];
+        if (backdrop.length && backdrop !== current) {
+            const active = items.find(entry => entry.path === backdrop);
+            if (active) candidates.push(active);
+        }
+        if (selected >= 0 && results.length) {
+            for (const offset of [1, -1, 2, -2]) {
+                const idx = selected + offset;
+                if (idx >= 0 && idx < results.length) {
+                    const neighbor = results[idx];
+                    if (neighbor && neighbor.path !== current) candidates.push(neighbor);
+                }
+            }
+        }
+        const item = candidates.find(entry => !palettes[entry.thumbnail]);
+        if (!item) return;
         previewing = item.thumbnail;
         // --json: a failure still prints JSON, with the library's reason in `error`.
         previewProcess.command = [library, "preview", item.path, "--json"];
@@ -138,17 +194,18 @@ Singleton {
     function open(): void {
         query = "";
         closing = false;
-        visible = true;
-        selectedPath = items.some(item => item.path === current) ? current : items.length ? items[0].path : "";
-        // The desktop's wallpaper first, so opening changes nothing until the selection moves (the
-        // selection's, once the desktop's has gone to the Trash).
-        backdrop = selectedPath || current;
+        const active = applying.length ? applying : current;
+        selectedPath = items.some(item => item.path === active) ? active : items.length ? items[0].path : "";
+        // Set backdrop before mapping the window so the first frame never shows a stale image.
+        backdrop = selectedPath || active;
         dwell.stop();
+        visible = true;
         refresh();
+        Qt.callLater(nextPreview);
     }
     function close(): void { if (visible) { closing = true; confirming = ""; } }
     // Unmapped first, so the end of `closing` reads as an exit that finished, not a reopening.
-    function closed(): void { if (closing) { visible = false; closing = false; backdrop = current; } }
+    function closed(): void { if (closing) { visible = false; closing = false; backdrop = applying.length ? applying : current; } }
     function toggle(): void { if (shown) close(); else open(); }
     function refresh(): void {
         if (!listProcess.running) { loading = true; listProcess.running = true; }
@@ -160,16 +217,20 @@ Singleton {
         catch (e) { error = "The wallpaper library did not answer"; return; }
         if (data.complete === false) { error = data.error || "The wallpaper library failed"; return; }
         const list = data.items || [];
-        const nextReady = {}, nextColours = {};
+        const nextReady = {}, nextColours = {}, nextSwatches = {}, nextPolarities = {};
         let missing = false;
         for (const item of list) {
             const key = item.thumbnail;
             if (item.ready || ready[key]) nextReady[key] = true;
             if (item.colours || colours[key]) nextColours[key] = item.colours || colours[key];
+            if (item.swatches || swatches[key]) nextSwatches[key] = item.swatches || swatches[key];
+            if (item.polarity || polarities[key]) nextPolarities[key] = item.polarity || polarities[key];
             missing = missing || !nextReady[key] || !nextColours[key];
         }
         ready = nextReady;
         colours = nextColours;
+        swatches = nextSwatches;
+        polarities = nextPolarities;
         revision++;
         // Only a list that changed is handed to the filmstrip, which rebuilds on a new model.
         const signature = list.map(item => item.path + "\t" + item.thumbnail).join("\n");
@@ -188,6 +249,8 @@ Singleton {
         if (!data.thumbnail) return;
         ready[data.thumbnail] = true;
         if (data.colours) colours[data.thumbnail] = data.colours;
+        if (data.swatches) swatches[data.thumbnail] = data.swatches;
+        if (data.polarity) polarities[data.thumbnail] = data.polarity;
         revision++;
     }
 
@@ -260,9 +323,9 @@ Singleton {
         nextTrash();
     }
 
-    // The backdrop follows the selection once it rests, so the arrow keys can run through the
-    // strip without loading every wallpaper on the way.
-    Timer { id: dwell; interval: 120; onTriggered: if (root.shown) root.backdrop = root.selectedPath }
+    // The backdrop follows the selection once it rests briefly, so rapid arrow-key stepping
+    // skips intermediate full-res decodes while normal browsing feels instantaneous.
+    Timer { id: dwell; interval: 45; onTriggered: if (root.shown) root.backdrop = root.selectedPath }
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/theme/current-wallpaper"
         blockLoading: true

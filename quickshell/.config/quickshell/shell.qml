@@ -18,6 +18,8 @@ ShellRoot {
     KeyGuideWindow {}
     // The power overlay (`power` target in Power), opened from a bar's power button or Super+Escape.
     PowerWindow {}
+    // Native Polkit prompt (S22, `polkit` target in Polkit), replacing external hyprpolkitagent.
+    PolkitWindow {}
     // Captures (`capture` target in Capture): the capture overlay, the annotator and the pins.
     CaptureWindow {}
     AnnotatorWindow {}
@@ -27,7 +29,7 @@ ShellRoot {
     }
     // Singletons are made on first use. These must be up at login, before anything shows them:
     // the charge limit and the low battery notifications.
-    Component.onCompleted: { void Mixer.ready; void Launcher.visible; void Picker.visible; void KeyGuide.visible; void Power.visible; void Capture.phase; void Annotator.visible; void Battery.available; }
+    Component.onCompleted: { void Mixer.ready; void Launcher.visible; void Picker.visible; void KeyGuide.visible; void Power.visible; void Polkit.registered; void Capture.phase; void Annotator.visible; void Battery.available; }
     Variants {
         model: Quickshell.screens
         delegate: Bar {

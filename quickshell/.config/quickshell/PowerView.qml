@@ -3,7 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The power overlay's content: a farewell with the uptime, then the session switches.
+// The power overlay's content (DESIGN.md §6.5): clean Editorial Serif (Lora) farewell heading
+// and uptime above five quiet circular Shoji ceramic switches (Lock, Sleep, Log out, Reboot,
+// Power off) with fine hold-to-confirm ink rings. Zero hover Hint popups.
 FocusScope {
     id: root
     property bool showFocus: false
@@ -72,24 +74,30 @@ FocusScope {
     }
     Column {
         id: column
-        spacing: 28
+        spacing: 34
         Column {
             id: intro
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 4
+            spacing: 6
+            // Editorial Serif (Lora) farewell — pure typography and negative space.
             UiText {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: root.farewell; role: "value"
+                text: root.farewell
+                role: "serif"
+                font.pixelSize: 32
+                color: Theme.palette.bright
             }
             UiText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: text.length > 0
-                text: root.uptime; role: "supporting"
+                text: root.uptime
+                role: "supporting"
+                numeric: true
             }
         }
         Row {
             id: tiles
-            spacing: 20
+            spacing: 22
             Repeater {
                 id: repeater
                 model: [
@@ -107,12 +115,15 @@ FocusScope {
                     showFocus: root.showFocus
                     enabled: !Power.busy || Power.running === modelData.kind
                     onTriggered: Power.run(modelData.kind)
-                    // Tiles rise in one after another.
+                    // Tiles rise in gently one after another along breathEase.
                     function rise(): void { entrance = 0; riseAnimation.restart(); }
                     SequentialAnimation {
                         id: riseAnimation
-                        PauseAnimation { duration: 60 + index * 40 }
-                        NumberAnimation { target: tile; property: "entrance"; to: 1; duration: 320; easing.type: Easing.OutQuint }
+                        PauseAnimation { duration: 50 + index * 38 }
+                        NumberAnimation {
+                            target: tile; property: "entrance"; to: 1; duration: 300
+                            easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass
+                        }
                     }
                 }
             }
@@ -127,5 +138,8 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
         }
     }
-    NumberAnimation { id: introFade; target: intro; property: "opacity"; to: 1; duration: Theme.motionPopup; easing.type: Easing.OutCubic }
+    NumberAnimation {
+        id: introFade; target: intro; property: "opacity"; to: 1; duration: Theme.motionPopup
+        easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass
+    }
 }

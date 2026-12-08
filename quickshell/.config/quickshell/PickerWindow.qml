@@ -27,11 +27,20 @@ PanelWindow {
     WlrLayershell.namespace: "q0-picker"
     WlrLayershell.keyboardFocus: Picker.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     visible: Picker.visible
-    onVisibleChanged: if (visible) { stage.opacity = 0; drop.jump(-8); appear(); }
+    onVisibleChanged: if (visible) {
+        if (backdrop.front && backdrop.front.path !== Picker.backdrop) {
+            backdrop.front.opacity = 0;
+            backdrop.front = null;
+        }
+        backdrop.show();
+        stage.opacity = 0;
+        drop.jump(-8);
+        appear();
+    }
     // Also when a key reopens it during its exit: it comes back from where the exit left it.
     function appear(): void {
         exit.stop();
-        drop.to(0, Theme.springs.sheet);
+        drop.to(0, Theme.springs.bloom);
         enter.restart();
         view.focusSearch();
         view.recentre();
@@ -164,9 +173,10 @@ PanelWindow {
         }
         Item {
             id: sheet
-            // As far from the screen's edges as the bar and the windows (Hyprland's gaps_out).
-            readonly property int margin: 10
-            x: margin; width: parent.width - margin * 2
+            // Compact floating Shoji gallery ribbon along the bottom edge (DESIGN.md §6.3).
+            readonly property int margin: 18
+            width: Math.min(parent.width - margin * 2, 1180)
+            x: Math.round((parent.width - width) / 2)
             y: parent.height - height - margin + drop.value
             height: view.implicitHeight
             FrostPatch {
@@ -207,7 +217,7 @@ PanelWindow {
                 radius: Theme.sheetRadius
                 area: Qt.rect(dialogFrost.blurMax, dialogFrost.blurMax, dialog.width, dialog.height)
             }
-            GlassSurface { anchors.fill: parent; material: "sheet" }
+            GlassSurface { anchors.fill: parent; material: "washi"; shadow: true }
             Column {
                 id: column
                 x: Theme.inset; y: Theme.inset

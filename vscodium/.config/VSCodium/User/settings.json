@@ -1,10 +1,15 @@
 {
-    // No font family: VSCodium asks for monospace, which fontconfig makes JetBrains Mono, and Inter
-    // for the interface (ADR-0009). The size is near kitty's.
+    // No font family: VSCodium asks for monospace, which fontconfig makes Maple Mono, and
+    // Be Vietnam Pro for the interface (ADR-0015). The size is near kitty's.
     "editor.fontSize": 14,
     "editor.fontLigatures": true,
-    // The theme's extension (ADR-0011). Brackets read as punctuation, as in Neovim.
-    "workbench.colorTheme": "Wallust",
+    // Dual Wallust themes (ADR-0011, ADR-0013): VSCodium follows the portal color-scheme
+    // between Wallust Dark and Wallust Light while watching the live generated theme file.
+    // Brackets read as punctuation, as in Neovim.
+    "window.autoDetectColorScheme": true,
+    "workbench.preferredDarkColorTheme": "Wallust Dark",
+    "workbench.preferredLightColorTheme": "Wallust Light",
+    "workbench.colorTheme": "Wallust Dark",
     "editor.bracketPairColorization.enabled": false,
     "workbench.startupEditor": "none",
     // No chat beside the editor: VSCodium has no assistant of its own.

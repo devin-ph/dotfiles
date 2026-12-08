@@ -1,3 +1,4 @@
 # PDFs. The colours are the theme's (theme-generated/zathura-colors); Ctrl+R shows the pages in
-# them too. The interface font is fontconfig's monospace (theme ADR-0009).
+# them too. Interface font uses Organic Mono (Maple Mono; theme ADR-0015).
+set font "Maple Mono 10"
 include ../theme-generated/zathura-colors

@@ -1,6 +1,6 @@
 # dotfiles
 
-An Arch Linux + Hyprland desktop where the whole system follows the wallpaper. Pick a wallpaper and its palette is interpreted once, then pushed to every program that draws something: the compositor, the bar, terminals, both editors, file manager, GTK and Qt apps, Spotify, Discord, Zen, the input method, the PDF viewer, the lock screen, the login screen and the keyboard's backlight. All of them switch together, timed to the wallpaper's transition.
+An Arch Linux + Hyprland desktop built around **Washi, Shoji & Ink** (*Zen Organic*), where the whole system follows the wallpaper in both **Light** and **Dark** polarity. Pick a wallpaper and its OKLCH palette, polarity and Washi/Shoji surface policy are interpreted once, then pushed to every program that draws something: the compositor, the borderless Shoji bar, terminals, both editors, file manager, GTK and Qt apps, Colloid icons, Bibata cursor, Spotify, Discord, Zen, the input method, the PDF viewer, the lock screen, the login screen and the keyboard's backlight. All of them switch together, timed to the wallpaper's transition.
 
 ![The desktop with the Lofoten sample wallpaper](docs/screenshot.jpg)
 
@@ -14,9 +14,9 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 
 | Config | What it is |
 | --- | --- |
-| `hypr` | Hyprland, written in Lua; hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
-| `quickshell` | The UI host: bar, notifications, launcher (apps and their actions, files, the clipboard history with pins, emoji), Key guide, wallpaper picker, OSD, a control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), a media sheet with synced lyrics, screen capture with annotation, screen recording |
-| `theme` | The theme pipeline (`theme-update`), wallust templates for every consumer, GTK/icon/cursor installers, sample wallpapers |
+| `hypr` | Hyprland, written in Lua (squircle windows, quiet 1 px borders, haze blur, Zen Focus Veil); editorial Lora hyprlock and hypridle; gnome-keyring (secrets and the SSH agent, unlocked at login) and udiskie (USB drives mount as they are plugged in) |
+| `quickshell` | The UI host: borderless Shoji bar with living centrepiece, notifications, shared `CenterSheet` launcher (apps and their actions, files, clipboard history with pins, emoji), native Polkit authentication prompt, Key guide, gallery wallpaper picker, OSD, control centre (Wi-Fi, Bluetooth, sound devices, brightness and night light, battery), 4-ring system sheet, media sheet with synced lyrics, screen capture with annotation, screen recording |
+| `theme` | The bidirectional Light & Dark OKLCH theme pipeline (`theme-update`), Washi/Shoji surface policy, semantic templates for all 18 consumers, Colloid icon & Bibata-Modern cursor installers, sample wallpapers |
 | `kitty`, `zsh`, `starship` | Terminal, shell (fzf's keys, zoxide), prompt |
 | `nvim` | Neovim for text and configuration, with a wallust colour scheme; code goes to VSCodium (`docs/adr/0005`) |
 | `vscodium` | VSCodium for code, in the theme's colours as they change (`theme/.config/theme/docs/adr/0011`); extensions are yours to install |
@@ -25,14 +25,14 @@ Each top-level directory is one **config**: one program's settings, laid out lik
 | `zen` | Zen, the web browser, recoloured live by a receiver add-on (`theme/.config/theme/docs/adr/0007`) |
 | `spotify` | Spotify through spicetify, recoloured live |
 | `discord` | Discord with BetterDiscord, kept working across Discord updates by bd-class-sync (see Related) |
-| `fontconfig` | The typefaces: Inter for the interface, JetBrains Mono for monospace, Noto for emoji and the scripts those two lack |
+| `fontconfig` | Quiet Botanical typefaces: Lora for editorial display, Be Vietnam Pro for the interface, Maple Mono for monospace, Noto for emoji and additional scripts |
 | `gtk`, `xdg` | GTK settings, portals, default applications (code in VSCodium, other text in Neovim) |
 | `fcitx5` | Vietnamese input (Unikey); its candidate panel is the theme's glass |
 | `pipewire` | A low-latency quantum override; Bluetooth headsets keep their music profile until their microphone is chosen as the input |
 | `easyeffects` | The microphone's effects (a high-pass filter, noise removal, EQ, compressor, limiter), a preset loaded at every login; the filtered microphone is the default input, and nothing else goes through EasyEffects |
 | `system` | Root's files, copied rather than linked and installed only by name: the login greeter on Wayland, a charge limit the shell may set, Timeshift snapshots, maintenance timers, service watchdogs off, a stable name for the integrated GPU, a boot-time re-probe that lets the NVIDIA GPU sleep |
 
-`GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does. `docs/adr/` records the decisions about the repo as a whole (numbered separately from the theme's), and `docs/ROADMAP.md` tracks the work in progress.
+`docs/DESIGN.md` is the Washi, Shoji & Ink visual specification. `GLOSSARY.md` defines the terms used here; `theme/.config/theme/GLOSSARY.md` and `quickshell/.config/quickshell/GLOSSARY.md` define the theme's and the UI host's, and `theme/.config/theme/docs/adr/` records why the theme works the way it does. `docs/adr/` records the decisions about the repo as a whole (numbered separately from the theme's), and `docs/ROADMAP.md` tracks the work in progress.
 
 The media sheet's lyrics come from [LRCLIB](https://lrclib.net): for each new track the UI host sends it the title, artist, album and length, and keeps the answer in `~/.cache/quickshell/lyrics`.
 

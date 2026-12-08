@@ -73,8 +73,8 @@ Only ground construction, emphasis direction and contrast solving become polarit
 ### 3.1 Two Tactile Materials (`surface-policy.py`)
 | Parameter | Dark Polarity | Light Polarity | Applied To |
 |---|---|---|---|
-| **Washi surface** opacity (`WASHI_ALPHA`) | `0.88–0.92` | `0.90–0.95` | Sheets, Launcher, Key guide, Polkit prompt, Cards, Picker dialog |
-| **Shoji veil** opacity (`VEIL_ALPHA`) | `0.78–0.83` | `0.85–0.90` | Top Bar, Toasts, OSD, Kitty, Yazi, Zen chrome, Picker ribbon |
+| **Washi surface** opacity (`WASHI_ALPHA`) | `0.88–0.92` | `0.82–0.86` | Sheets, Launcher, Key guide, Polkit prompt, Cards, Picker dialog |
+| **Shoji veil** opacity (`VEIL_ALPHA`) | `0.78–0.83` | `0.72–0.77` | Top Bar, Toasts, OSD, Kitty, Yazi, Zen chrome, Picker ribbon |
 | Paper grain (`GRAIN_OPACITY`) | `0.028` subtle warm fibre | `0.035` fine washi fibre | Qt6 `.frag.qsb` procedural noise shader on Washi/Shoji surfaces |
 | Hyprland blur | `variant = haze`, `size = 5–7`, `passes = 3`, `noise = 0.018` | `variant = haze`, `size = 6–8`, `passes = 3`, `noise = 0.016` | Diffuses wallpaper evenly like light through rice paper |
 | Surface hairline | **Removed** (no 1 px white top specular line) | **Removed** | Replaced by `1 px` soft tinted edge (`border` at `16–24%` alpha) and a whisper-subtle (`~4.5%`) diffused natural-light wash from the top corner of **Washi surfaces** |
@@ -191,7 +191,7 @@ All candidates support crisp Vietnamese diacritics (`fcitx5` + Unikey `VI`). **P
 |---|---|---|
 | **A — Seamless Live** (6) | Hyprland, fcitx5, zathura, Yazi, Neovim, Keyboard RGB | Add `polarity` & `on_*` roles; lower Hyprland shadow alpha in Light; remove dark hairline in `fcitx5-panel.svg`; emit `vim.o.background = "${polarity}"` in Neovim. |
 | **B — Full Parity after Wiring** (10) | Quickshell, kitty (+Starship/fzf/bat), VSCodium, GTK3/4/libadwaita, Desktop Icons (`Colloid`), Kvantum/LXQt portal, Zen Browser, Hyprlock, SDDM, Polkit (via Quickshell) | Bidirectional `readableAccent` + OKLab blend + `ArtTone` polarity refresh in Quickshell; dual VSCodium themes (`Wallust Dark`/`Light`) with `window.autoDetectColorScheme`; `adw-gtk3` light + GTK4 `@media (prefers-color-scheme)` CSS vars; manage `org.gnome.desktop.interface color-scheme` & `icon-theme` live; tokenize Kvantum SVG; higher Light veil opacity for Kitty & Zen; adaptive veil scrim for Hyprlock & SDDM. |
-| **C — Fixed-Dark Consumers** (2) | Spotify (Spicetify), Discord (BetterDiscord) | Stay dark for long-term contrast stability ([ADR-0013](../theme/.config/theme/docs/adr/0013-polarity-from-wallpaper-with-fixed-dark-consumers.md)), while syncing wallpaper accent, subtle tint and soft translucency. |
+| **C — Bidirectional via Custom Theme Overrides** (2) | Spotify (Spicetify), Discord (BetterDiscord) | Upgraded during Layer 3 from fixed-dark so **all 18 consumers** follow bidirectional Light & Dark polarity ([ADR-0013 addendum](../theme/.config/theme/docs/adr/0013-polarity-from-wallpaper-with-fixed-dark-consumers.md)): polarity-aware Spicetify `text` tokens + full `.encore-dark-theme` overrides for Spotify, and a clean native-variable Washi/Shoji theme replacing `TranslucencePlus` for Discord. |
 
 ---
 

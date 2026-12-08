@@ -90,10 +90,10 @@ def main():
     # Mineral pigments sit around sRGB chroma 0.15-0.70; map cleanly to [0, 1] strength.
     strength = max(0.0, min(1.0, (chroma - 0.15) / 0.55)) if valid_signal else 0.5
 
-    # 2. Polarity-aware Washi & Shoji surface defaults (DESIGN.md §3.1)
+    # 2. Polarity-aware Washi & Shoji surface defaults (DESIGN.md §3.1, calibrated live)
     if polarity == "light":
-        auto_washi = round(0.90 + 0.05 * strength, 2)       # 0.90-0.95
-        auto_veil = round(0.85 + 0.05 * strength, 2)        # 0.85-0.90
+        auto_washi = round(0.82 + 0.04 * strength, 2)       # 0.82-0.86 (tactile paper, still breathes)
+        auto_veil = round(0.72 + 0.05 * strength, 2)        # 0.72-0.77 (airy Shoji veil like Dark)
         auto_grain = 0.035
         auto_scrim = 0.44
         auto_shadow = 0.16

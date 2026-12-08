@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Bluetooth
 
-// Pairing and connecting Bluetooth devices, for the Bluetooth panel and Settings' Bluetooth page.
+// Pairing and connecting Bluetooth devices, for the Bluetooth panel.
 // - choose(device): a nearby one pairs, is trusted (it may connect by itself from then on) and
 //   connects; a paired one connects or disconnects; one pairing is cancelled.
 // - setConnected(device, on): a paired one connects or disconnects, its trust left as it is.

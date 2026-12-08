@@ -33,9 +33,7 @@ FocusScope {
     readonly property real range: Math.max(1e-6, to - from)
     readonly property real current: display.value
     readonly property real position: Math.max(0, Math.min(1, (current - from) / range))
-    // The figure for a value (a percentage unless given).
-    property var figureFor: value => Math.round(value) + "%"
-    readonly property string figure: figureFor(current)
+    readonly property string figure: Math.round(current) + "%"
     readonly property string symbol: symbolFor(current)
     activeFocusOnTab: true
     enabled: available
@@ -71,9 +69,7 @@ FocusScope {
         else { event.accepted = false; return; }
         event.accepted = true;
     }
-    // A wheel notch (120 units) steps the level; a touchpad's small deltas add up to one. On a page
-    // that scrolls (`wheelOnFocus`), the wheel scrolls the page until the bar is clicked or tabbed into.
-    property bool wheelOnFocus: false
+    // A wheel notch (120 units) steps the level; a touchpad's small deltas add up to one.
     property real wheelDelta: 0
     function wheel(delta: real): void {
         wheelDelta += delta;
@@ -94,10 +90,7 @@ FocusScope {
             if (root.canMute && mouse.x < 36) root.muteToggled();
             else if (root.context === target) root.set(root.from + mouse.x / Math.max(1, root.width) * root.range, target);
         }
-        onWheel: event => {
-            event.accepted = !root.wheelOnFocus || root.activeFocus;
-            if (event.accepted) root.wheel(event.angleDelta.y || -event.angleDelta.x);
-        }
+        onWheel: event => { root.wheel(event.angleDelta.y || -event.angleDelta.x); event.accepted = true; }
     }
     // The face: the groove, the fill and the content drawn twice, once over the groove and once in
     // the fill's ink, so the colour flips exactly where the fill ends.

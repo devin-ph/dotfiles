@@ -3,10 +3,9 @@ import QtQuick
 import Quickshell.Io
 import Quickshell.Services.UPower
 
-// The battery's charge over the last `span` seconds, from UPower's own record (it keeps a week):
-// one slot per `step`, oldest first, the time on the charger shaded, the time beneath (every six
-// hours over a day, each day's name over a week). Read as it appears and every few minutes while
-// it shows. The Battery panel shows a day, the Power page a day or a week.
+// The battery's charge over the last `span` seconds, from UPower's own record: one slot per
+// `step`, oldest first, the time on the charger shaded, the time beneath (every six hours over a
+// day). Read as it appears and every few minutes while the Battery panel shows.
 Column {
     id: root
     property int span: 86400

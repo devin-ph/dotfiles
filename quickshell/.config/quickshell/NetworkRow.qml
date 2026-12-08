@@ -12,10 +12,8 @@ Item {
     property bool portal: false
     property bool busy: false
     property string accessibleName: ""
-    // A click does something here (connects, or shows details): the pointer tints the row.
+    // A click does something here (connects): the pointer tints the row.
     property bool clickable: false
-    // A click opens the network's page in Settings (the network in use): a › slides in.
-    property bool leads: false
     signal activated()
     signal signIn()
     readonly property bool hovered: row.hovered || row.visualFocus
@@ -47,20 +45,9 @@ Item {
             enabled: !root.busy
             detail: root.detail
             Accessible.name: root.accessibleName || text + (detail ? " · " + detail : "")
-            rightPadding: padding + (signInButton.visible ? signInButton.width + 8 : 0) + (root.leads ? 18 : 0)
+            rightPadding: padding + (signInButton.visible ? signInButton.width + 8 : 0)
             opacity: enabled ? 1 : Theme.disabledOpacity
             onClicked: root.activated()
-        }
-        SymbolIcon {
-            visible: root.leads
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            anchors.rightMargin: root.offering ? 10 : 16
-            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutCubic } }
-            width: 14; height: 14
-            name: "local/caret-right"
-            ink: root.tone
-            opacity: root.offering ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
         }
         ControlButton {
             id: signInButton

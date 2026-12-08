@@ -30,9 +30,6 @@ Singleton {
     // its login page.
     property string checkUri: "http://ping.archlinux.org/nm-check.txt"
     function signIn(): void { Quickshell.execDetached(["xdg-open", checkUri]); }
-    // The Wi-Fi panel asks the Network page to open the page of the Wi-Fi network in use (the
-    // page finds which saved network that is, as one name can have several).
-    property bool inUsePageRequested: false
     Process {
         command: ["sh", "-c", "NetworkManager --print-config 2>/dev/null | sed -n 's/^uri=//p' | head -n 1"]
         running: true
@@ -124,15 +121,8 @@ Singleton {
         return ["audio-headphones", "audio-headset", "input-keyboard", "input-mouse", "phone", "computer"].includes(device.icon) ? "devices/" + device.icon : "status/bluetooth-active";
     }
     function bluetoothName(device: var): string { return device ? device.name || device.deviceName || "Bluetooth device" : ""; }
-    // A paired device's state on Settings' Bluetooth page: what it is doing, else connected (with
-    // its battery) or not.
-    function bluetoothStatus(d: var): string {
-        if (!d) return "";
-        return bluetoothActivity(d) || (d.connected ? "Connected" + (d.batteryAvailable ? " · " + bluetoothBattery(d) : "") : "Not connected");
-    }
-    // The Wi-Fi and Bluetooth panels and Settings' Network and Bluetooth pages ask for a scan /
-    // discovery while their lists are on screen (each counts: a panel and its page may both
-    // show); the radio is released as soon as nobody asks, or when the radio or device goes away.
+    // The Wi-Fi and Bluetooth panels ask for a scan / discovery while their lists are on screen;
+    // the radio is released as soon as nobody asks, or when the radio or device goes away.
     property int scanWatchers: 0
     property int discoveryWatchers: 0
     readonly property var scanTarget: scanWatchers > 0 && wifiEnabled ? wifi : null

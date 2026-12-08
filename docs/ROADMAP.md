@@ -7,7 +7,7 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 ## Not in this plan
 
 - Window switching and `Alt+Tab` (Q39), Plymouth, btrfs.
-- A Display page in Settings: output modes stay in `local.lua` (Q89).
+- A Quickshell Settings app (S16–S21 dropped on 2026-12-08: the control centre panels keep the quick controls; deeper system settings stay in their own tools and `local.lua`).
 - The hardware stability workarounds: kernel arguments and the core-offlining services (Q1, `docs/adr/0002`).
 
 ## S1 · Docs
@@ -208,37 +208,31 @@ Decisions behind these items: `docs/adr/` for the repo, `theme/.config/theme/doc
 - [x] ~~Currency conversion in the calculator (Q100)~~ (dropped: the calculator was removed in S14b)
 - [x] Reviewed and checked on screen
 
-## S16 · Settings: the window and the Sound page
+## S16 · ~~Settings: the window and the Sound page~~
 
-- [x] Settings: a floating window in the theme's glass, with pages, opened from the launcher by name and from the sheets' settings buttons (Q84–Q87)
-- [x] An ADR on where Settings writes (Q88)
-- [x] Sound page: devices, app levels, the microphone's noise filter; pavucontrol no longer needed (Q89, Q92; card profiles and a device per app dropped by the user, Q217, Q220)
-- [x] Reviewed and checked on screen
+- [x] ~~Settings: a floating window in the theme's glass, with pages, opened from the launcher by name and from the sheets' settings buttons (Q84–Q87)~~ (dropped 2026-12-08: the separate Settings app was removed)
+- [x] ~~An ADR on where Settings writes (Q88)~~ (removed with Settings)
+- [x] ~~Sound page~~ (removed with Settings; the Output and Input panels keep devices, app levels, the microphone's noise filter, and EasyEffects/WirePlumber fixes; pavucontrol stays removed)
 
-## S17 · Settings: Network page
+## S17 · ~~Settings: Network page~~
 
-- [x] Saved and hidden networks, wired, addresses and a DNS choice per network; the sheet's *Network settings* opens it (Q89, Q93; hidden networks dropped by the user, Q238; settings only for the network in use, IP and DNS edited as on Windows, Q247, Q248)
-- [x] Reviewed and checked on screen
+- [x] ~~Saved and hidden networks, wired, addresses and a DNS choice per network~~ (dropped 2026-12-08: removed with Settings; the Wi-Fi panel keeps live speed and Disconnect)
 
-## S18 · Settings: Bluetooth page
+## S18 · ~~Settings: Bluetooth page~~
 
-- [x] Paired devices (forget, rename, connect automatically) and pairing (Q89; each device on a page of its own, the panel keeps the quick part, Q249–Q251; Forget named Remove by the user, Q253)
-- [x] Reviewed and checked on screen
+- [x] ~~Paired devices (forget, rename, connect automatically) and pairing~~ (dropped 2026-12-08: removed with Settings; the Bluetooth panel keeps quick pairing and connection)
 
-## S19 · Settings: Power page
+## S19 · ~~Settings: Power page~~
 
-- [x] A charge limit to choose, Full charge and the performance profile; idle timings stay out (Q89; the limit stays one 80% switch, and the page adds a profile per power source, Power saver when low, what the lid and the power button do, the battery's health and a week's chart, and low battery notifications, the user's call, Q257–Q261)
-- [x] Reviewed and checked on screen
+- [x] ~~Power page, profiles per power source, lid and power button~~ (dropped 2026-12-08: removed with Settings; low battery notifications at 20%/10%/5% and the Battery panel's charge limit stay)
 
-## S20 · Settings: Input page
+## S20 · ~~Settings: Input page~~
 
-- [x] Key repeat, touchpad, mouse speed and acceleration through a generated `settings.lua` that `local.lua` still overrides; the input method opens its own tool (Q88, Q89; the user added scroll speed, the mouse's natural scrolling and a switch for the touchpad, Q264)
-- [x] Reviewed and checked on screen
+- [x] ~~Key repeat, touchpad, mouse speed and acceleration through a generated `settings.lua`~~ (dropped 2026-12-08: removed with Settings; input options stay in `input.lua` and `local.lua`)
 
-## S21 · Settings: About & updates page
+## S21 · ~~Settings: About & updates page~~
 
-- [x] Hardware, kernel and uptime (Q89; page named About with Hardware and System cards and a Copy button; pending updates and Timeshift restore points dropped by the user, Q265–Q267)
-- [x] Reviewed and checked on screen
+- [x] ~~About page with hardware, system info and copy~~ (dropped 2026-12-08: removed with Settings)
 
 ## S22 · Polkit prompt
 

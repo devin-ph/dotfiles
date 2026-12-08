@@ -2,8 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // The line under the input while the noise filter is off: EasyEffects is not running (with a Start
-// button), or a microphone the filter does not take is in use. In the Input panel and on Settings'
-// Sound page.
+// button), or a microphone the filter does not take is in use, in the Input panel.
 RowLayout {
     id: root
     property Item keyScope: null

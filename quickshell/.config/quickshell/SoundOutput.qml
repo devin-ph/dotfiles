@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // The output's level and where the sound goes (each device, or each of its ports, as an entry
-// of its own): the top of the control centre's Output panel and of Settings' Sound page.
+// of its own): the top of the control centre's Output panel.
 Column {
     id: root
     property Item keyScope: null

@@ -11,14 +11,6 @@ Singleton {
     // capacity it still holds, in percent, or -1 when the firmware does not say.
     readonly property var cell: UPower.devices.values.find(d => d.isLaptopBattery && d.ready) || null
     readonly property real health: cell && cell.healthSupported ? cell.healthPercentage : -1
-    // What it holds when full now, and what it held new, in Wh (0 when unknown).
-    readonly property real capacity: cell ? cell.energyCapacity : 0
-    readonly property real designCapacity: capacity > 0 && health > 0 ? capacity * 100 / health : 0
-    // Who made it, its model and its chemistry, as its driver names them ("ASUS A32-K55 · Li-ion").
-    readonly property string model: [[maker.text().trim(), cell ? cell.model : ""].filter(t => t).join(" "), chemistry.text().trim()]
-        .filter(t => t).join(" · ")
-    FileView { id: maker; path: root.cell ? "/sys/class/power_supply/" + root.cell.nativePath + "/manufacturer" : ""; printErrors: false }
-    FileView { id: chemistry; path: root.cell ? "/sys/class/power_supply/" + root.cell.nativePath + "/technology" : ""; printErrors: false }
     readonly property bool available: !!device && device.ready && device.isPresent
         && device.isLaptopBattery && isFinite(device.percentage) && device.percentage >= 0 && device.percentage <= 1
     readonly property real percent: available ? device.percentage * 100 : 0
@@ -58,11 +50,11 @@ Singleton {
     }
 
     // Charge limit: off by default, so the battery charges to 100%; on, it stops at
-    // `chargeLimit`. The switches in the Battery panel and on the Power page set it, and the choice
+    // `chargeLimit`. The Battery panel's switch sets it, and the choice
     // is saved (statePath charge.json) and applied each time the UI host starts, because the
     // firmware forgets the limit at every boot; the system config's udev rule only lets the wheel
-    // group write it. Without a writable limit (another machine, or no system config) the switches
-    // stay hidden.
+    // group write it. Without a writable limit (another machine, or no system config) the switch
+    // stays hidden.
     readonly property int chargeLimit: 80
     property string limitPath: ""
     property int limit: 0
@@ -76,13 +68,11 @@ Singleton {
         saved.setText(JSON.stringify({limit: on}) + "\n");
         applyLimit();
     }
-    // Why the last write did not take, said on the Power page.
-    property string limitError: ""
     property int writing: 0
     function applyLimit(): void {
         if (!limitAvailable || limitWanted === null || writer.running) return;
         const want = limitWanted ? chargeLimit : 100;
-        if (limit === want) { limitError = ""; return; }
+        if (limit === want) return;
         writing = want;
         writer.command = ["sh", "-c", 'printf %s "$2" > "$1"; cat "$1"', "sh", limitPath, String(want)];
         writer.running = true;
@@ -90,7 +80,6 @@ Singleton {
     // A switch flipped while the last write ran is applied now; a limit the battery refused is not
     // written again until the switch asks again.
     function written(): void {
-        limitError = limit === writing ? "" : "The battery did not take the charge limit";
         if ((limitWanted ? chargeLimit : 100) !== writing) applyLimit();
     }
     FileView {

@@ -60,23 +60,15 @@ hl.window_rule({
 })
 
 
--- The UI host's annotator, Settings and pins are ordinary windows (class org.quickshell). The
--- annotator opens floating in the middle at the size Super+Space gives, Settings in the middle at
--- 900 × 640; pins float on every workspace in the bottom-right corner at the size they ask for
--- (Pins.qml keeps them small).
+-- The UI host's annotator and pins are ordinary windows (class org.quickshell). The annotator
+-- opens floating in the middle at the size Super+Space gives; pins float on every workspace in
+-- the bottom-right corner at the size they ask for (Pins.qml keeps them small).
 hl.window_rule({
     name  = "annotator-floating",
     match = { class = "^org\\.quickshell$", title = "^Annotator$" },
     float = true,
     center = true,
     size  = "monitor_w*0.7 monitor_h*0.7",
-})
-hl.window_rule({
-    name  = "settings-floating",
-    match = { class = "^org\\.quickshell$", title = "^Settings$" },
-    float = true,
-    center = true,
-    size  = "900 640",
 })
 hl.window_rule({
     name  = "pin-floating",

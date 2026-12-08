@@ -4,14 +4,12 @@ import Quickshell.Services.Pipewire
 
 // The microphone's level with a live meter under it (is the microphone hearing me?) and where
 // the sound comes from (each device or port as an entry; a Bluetooth headset's microphone
-// switches it to its call profile): the top of the control centre's Input panel and of Settings'
-// Sound page. The microphone is the real one, also while the noise filter is the default input
-// (Mixer.microphone); muting mutes it and the filter together.
+// switches it to its call profile): the top of the control centre's Input panel. The microphone is
+// the real one, also while the noise filter is the default input (Mixer.microphone); muting mutes
+// it and the filter together.
 Column {
     id: root
     property Item keyScope: null
-    // Whether the meter may listen (Settings' window on screen).
-    property bool metering: true
     readonly property var source: Mixer.microphone
     readonly property var choices: Mixer.choicesFor(true)
     width: parent ? parent.width : 0
@@ -32,7 +30,7 @@ Column {
     Rectangle {
         x: 2; width: parent.width - 4; height: 4; radius: 2
         color: Theme.fade(Theme.palette.text, .10)
-        PwNodePeakMonitor { id: peak; node: root.source; enabled: root.visible && root.metering && !microphone.muted }
+        PwNodePeakMonitor { id: peak; node: root.source; enabled: root.visible && !microphone.muted }
         Rectangle {
             height: parent.height; radius: parent.radius
             property real level: microphone.muted ? 0 : Math.min(1, Math.sqrt(peak.peak) * 1.2)

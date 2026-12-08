@@ -247,12 +247,6 @@ PopupSheet {
                 // The panel this slot draws; it unloads once the slot has left.
                 property string name: ""
                 readonly property bool radio: name === "network" || name === "bluetooth"
-                // Every panel ends the same way: a hairline, then its Settings page where one exists.
-                // Display has none yet.
-                readonly property var settings: {
-                    const key = ({network: "network", bluetooth: "bluetooth", output: "sound", input: "sound", battery: "power"})[name];
-                    return Settings.pages.find(p => p.key === key) || null;
-                }
                 function focusBack(): void { backButton.forceActiveFocus(); }
                 // The panel's row for the sheet's opening: the page itself animates its own opacity.
                 readonly property var rows: [column]
@@ -303,21 +297,6 @@ PopupSheet {
                     Loader {
                         width: parent.width
                         sourceComponent: ({network: wifiPanel, bluetooth: bluetoothPanel, output: outputPanel, input: inputPanel, display: displayPanel, battery: batteryPanel})[slot.name] || null
-                    }
-                    Column {
-                        width: parent.width; spacing: 6
-                        visible: !!slot.settings
-                        Rectangle { width: parent.width; height: 1; color: Theme.fade(Theme.palette.text, .08) }
-                        ActionRow {
-                            width: parent.width; implicitHeight: Theme.controlHeight
-                            Keys.forwardTo: [root.keyScope]
-                            text: slot.settings ? slot.settings.name + " settings…" : ""
-                            onClicked: {
-                                const settings = slot.settings;
-                                root.dismiss();
-                                Settings.open(settings.key);
-                            }
-                        }
                     }
                 }
             }

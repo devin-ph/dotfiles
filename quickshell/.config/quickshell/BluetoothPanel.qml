@@ -4,8 +4,7 @@ import QtQuick.Controls
 
 // The control centre's Bluetooth panel: paired devices and those nearby (discovered while it
 // shows); a click pairs, connects or disconnects (BluetoothPairing). A connected device shows its
-// battery, and offers to disconnect when touched. Its switch is in the panel's header; renaming,
-// removing and connecting automatically are on Settings' Bluetooth page.
+// battery, and offers to disconnect when touched. Its switch is in the panel's header.
 Column {
     id: root
     property Item keyScope: null

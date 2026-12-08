@@ -7,7 +7,7 @@ import Quickshell.Services.UPower
 // Performance profiles through power-profiles-daemon, which maps them onto the kernel's platform
 // profile (and the firmware's fan curves with it) and lets the active session switch them through
 // polkit: no root helper. Without the daemon running, `available` is false and the control centre
-// and the Power page leave the profiles out.
+// leaves the profiles out.
 Singleton {
     id: root
     property bool available: false
@@ -40,59 +40,7 @@ Singleton {
         PowerProfiles.profile = key === "power-saver" ? PowerProfile.PowerSaver
             : key === "performance" ? PowerProfile.Performance : PowerProfile.Balanced;
     }
-    // The profile for each power source, chosen on the Power page and saved (statePath
-    // performance.json): applied at login and whenever the charger is plugged in or out, so a
-    // change by hand (the Fn key, the control centre) lasts until then. On battery at `lowAt`% or
-    // less, Power saver while `saverWhenLow`, once as the charge gets there.
-    readonly property int lowAt: 20
-    property string chargerProfile: "performance"
-    property string batteryProfile: "balanced"
-    property bool saverWhenLow: true
-    readonly property bool low: UPower.onBattery && Battery.available && Math.round(Battery.percent) <= lowAt
-    readonly property string due: UPower.onBattery ? (low && saverWhenLow ? "power-saver" : batteryProfile) : chargerProfile
-    function follow(): void { if (available) setProfile(due); }
-    // A choice changed on the Power page applies at once only where it is the one in force.
-    function choose(name: string, value: var): void {
-        const before = due;
-        root[name] = value;
-        saved.setText(JSON.stringify({charger: chargerProfile, battery: batteryProfile, saverWhenLow: saverWhenLow}) + "\n");
-        if (due !== before) follow();
-    }
-    FileView {
-        id: saved
-        path: Quickshell.statePath("performance.json")
-        blockLoading: true
-        printErrors: false
-        atomicWrites: true
-        onLoaded: {
-            try {
-                const choice = JSON.parse(text());
-                const known = key => root.profiles.some(p => p.key === key);
-                if (known(choice.charger)) root.chargerProfile = choice.charger;
-                if (known(choice.battery)) root.batteryProfile = choice.battery;
-                if (typeof choice.saverWhenLow === "boolean") root.saverWhenLow = choice.saverWhenLow;
-            } catch (e) {}
-        }
-    }
-    Connections {
-        target: UPower
-        function onOnBatteryChanged(): void {
-            if (!UPower.onBattery) session.saved = false;
-            root.follow();
-        }
-    }
-    onLowChanged: if (low && saverWhenLow && !session.saved) { session.saved = true; setProfile("power-saver"); }
-    // Kept over a reload of the config, which is not a login and must not undo a change by hand.
-    PersistentProperties {
-        id: session
-        reloadableId: "q0-performance"
-        property bool followed: false
-        // Power saver was put on for this time on battery.
-        property bool saved: false
-    }
-    onAvailableChanged: if (available && !session.followed) { session.followed = true; follow(); }
-    // Checked at start and whenever the control centre or the Power page opens, so a daemon started
-    // later shows up.
+    // Checked at start and whenever the control centre opens, so a daemon started later shows up.
     function refresh(): void { if (!probe.running) probe.running = true; }
     Process {
         id: probe

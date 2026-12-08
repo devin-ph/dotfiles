@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 
-// A one-line text field on a raised card (a Wi-Fi password, a DNS server, an address). `mono` for
-// addresses; `invalid` rims it in the warning colour until it is typed in again. Its rim brightens
+// A one-line text field on a raised card (a Wi-Fi password). `mono` for fixed-width text;
+// `invalid` rims it in the warning colour until it is typed in again. Its rim brightens
 // under the pointer and takes the focus colour while typed in; reached with Tab, its text is
 // selected, ready to be typed over.
 TextField {

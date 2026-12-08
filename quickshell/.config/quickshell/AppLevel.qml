@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // One app's playback stream as a level: its icon (a tap mutes it), its name and what it plays,
-// in the Output panel and Settings' Sound page.
+// in the Output panel.
 LevelSlider {
     id: app
     required property var stream

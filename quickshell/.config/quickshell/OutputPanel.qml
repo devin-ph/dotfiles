@@ -2,10 +2,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 
-// The control centre's Output panel, opened from the square beside the volume: everything about
-// the output, as on Settings' Sound page. The level, one list of where the sound can go (each
-// device, or each of its ports, as an entry of its own) and every app that plays with its level (a
-// tap on its icon mutes it). Devices are read again whenever they change while it shows.
+// The control centre's Output panel, opened from the square beside the volume: the level, one list
+// of where the sound can go (each device, or each of its ports, as an entry of its own) and every
+// app that plays with its level (a tap on its icon mutes it). Devices are read again whenever they
+// change while it shows.
 Column {
     id: root
     property Item keyScope: null

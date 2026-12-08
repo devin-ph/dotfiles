@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Networking
 
-// Joining a Wi-Fi network, for the Wi-Fi panel and Settings' Network page.
+// Joining a Wi-Fi network, for the Wi-Fi panel.
 // - choose(network): a saved or open one connects at once; a new one secured by a password asks
 //   for it first (`asking`), and submit(password) connects with it.
 // - A join that fails sets `error` about `failed`; a wrong or missing password asks again.

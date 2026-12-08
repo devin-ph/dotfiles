@@ -2,8 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // The apps on one side of sound: each app playing with its level (a tap on its icon mutes it), or
-// each app listening by its icon and name. In the Output and Input panels and on Settings' Sound
-// page.
+// each app listening by its icon and name, in the Output and Input panels.
 Column {
     id: root
     property Item keyScope: null

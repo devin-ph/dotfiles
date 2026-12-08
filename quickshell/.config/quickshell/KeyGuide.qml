@@ -7,7 +7,7 @@ import Quickshell.Io
 // `hyprctl binds -j` each time the guide opens, so it never drifts from hypr/keybinds.lua. A
 // bind's description reads "Group: what it does" (keybinds.lua writes it); the groups are Launch,
 // Windows, Workspaces, Capture & recording and System, in that order, and a bind without one of
-// them goes under System; one with no description at all (the power button, the lid) is left out. Binds with the same group, modifiers and description make one row with
+// them goes under System. Binds with the same group, modifiers and description make one row with
 // all their keys (H J K L, 1…0). The filter keeps the rows whose description or keys hold every
 // typed word; a group left empty hides. KeyGuideView draws it in KeyGuideWindow (layer
 // q0-keyguide). The `keyguide` IPC target: toggle, open, close, search(query), inspect.
@@ -39,12 +39,10 @@ Singleton {
         const merged = new Map();
         for (const bind of binds) {
             const description = String(bind.description || "");
-            // The power button and the lid: not keys.
-            if (!description) continue;
             const colon = description.indexOf(": ");
             let group = colon > 0 ? description.slice(0, colon) : "";
             let text = colon > 0 ? description.slice(colon + 2) : description;
-            if (!groupNames.includes(group)) { group = "System"; text = description; }
+            if (!groupNames.includes(group)) { group = "System"; text = description || "Unnamed bind"; }
             const mods = modifiers.filter(([bit]) => bind.modmask & bit).map(([, name]) => name);
             const id = [group, bind.modmask, text].join("\u0001");
             if (!merged.has(id)) merged.set(id, {group: group, text: text, mods: mods, keys: []});

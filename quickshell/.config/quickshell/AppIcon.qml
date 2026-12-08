@@ -1,7 +1,7 @@
 import QtQuick
 
 // A listening app's icon on a small tinted square (its own icon, else a microphone): the Input
-// panel's and Settings' Sound page's rows of apps using the microphone.
+// panel's rows of apps using the microphone.
 Rectangle {
     id: root
     required property var stream

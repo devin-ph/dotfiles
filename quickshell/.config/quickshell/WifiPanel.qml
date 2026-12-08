@@ -6,14 +6,13 @@ import Quickshell.Networking
 
 // The control centre's Wi-Fi panel: the networks nearby (scanned while it is open), a password for
 // a new secured one (WifiJoin), Sign in on the row of a network behind a captive portal, and while
-// Wi-Fi is in use its speed and Disconnect at the end. A click on the network in use opens its page
-// in Settings (Network).
+// Wi-Fi is in use its speed and Disconnect at the end.
 Column {
     id: root
     property Item keyScope: null
     readonly property color sheetTone: Theme.palette.toneConnectivity
     readonly property var forward: keyScope ? [keyScope] : []
-    // The panel hands the sheet back: Sign in opens the browser, the network in use Settings.
+    // The panel hands the sheet back: Sign in opens the browser.
     signal leave()
     spacing: Theme.gap
     // It looks for networks as it opens, the way ↻ does: until that scan ends the list is the one
@@ -21,13 +20,6 @@ Column {
     Component.onCompleted: { Connectivity.scanWatchers++; Connectivity.rescanWifi(); }
     Component.onDestruction: Connectivity.scanWatchers--
     WifiJoin { id: join }
-    // The network in use opens its page; any other is joined.
-    function activate(network: var): void {
-        if (!network.connected) { join.choose(network); return; }
-        Connectivity.inUsePageRequested = true;
-        Settings.open("network");
-        root.leave();
-    }
     ScrollView {
         id: networksScroll
         width: parent.width; height: Math.min(220, networks.implicitHeight)
@@ -48,13 +40,12 @@ Column {
                     current: modelData.connected || modelData === join.asking
                     portal: modelData.connected && Connectivity.portal
                     busy: modelData.stateChanging
-                    clickable: !portal && (modelData.connected || modelData.known || join.openNetwork(modelData) || join.canUsePassword(modelData))
-                    leads: modelData.connected && !portal
+                    clickable: !portal && !modelData.connected && (modelData.known || join.openNetwork(modelData) || join.canUsePassword(modelData))
                     detail: portal ? "" : modelData.connected ? (limited ? "No internet" : "")
                         : modelData.stateChanging ? "Connecting…" : modelData.known ? "Saved"
                         : join.openNetwork(modelData) ? "Open" : join.canUsePassword(modelData) ? "Secured" : "Not supported"
-                    accessibleName: name + (modelData.connected ? " · connected · details" : detail ? " · " + detail : "")
-                    onActivated: root.activate(modelData)
+                    accessibleName: name + (modelData.connected ? " · connected" : detail ? " · " + detail : "")
+                    onActivated: if (!modelData.connected) join.choose(modelData)
                     onSignIn: { Connectivity.signIn(); root.leave(); }
                 }
             }

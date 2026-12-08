@@ -5,12 +5,12 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 
 // The audio model (ADR-0005): output and input devices with the default of each, and
-// application streams, each with volume and mute; sound cards with their profiles and ports. The bar's audio control, the control centre (its volume, the Output and
-// Input panels) and Settings' Sound page draw it; the `mixer` IPC target exposes the same
-// functions. Volumes are perceptual percentages, as wpctl shows them, limited to 100. Setting a
-// default writes PipeWire's configured default (what wpctl set-default writes); the session
-// manager then switches to it. Everything is written to PipeWire and WirePlumber, nothing kept
-// here (repo docs/adr/0009).
+// application streams, each with volume and mute; sound cards with their profiles and ports. The
+// bar's audio control and the control centre (its volume, the Output and Input panels) draw it;
+// the `mixer` IPC target exposes the same functions. Volumes are perceptual percentages, as wpctl
+// shows them, limited to 100. Setting a default writes PipeWire's configured default (what wpctl
+// set-default writes); the session manager then switches to it. Everything is written to PipeWire
+// and WirePlumber, nothing kept here.
 // The microphone's noise filter is EasyEffects' chain (the easyeffects config), always on: while
 // EasyEffects runs, its filtered source is the default input, and the filter listens to the
 // microphone with the highest priority (EasyEffects picks it itself, a USB or Bluetooth one over
@@ -291,7 +291,7 @@ Singleton {
         portsLater.restart();
     }
     Timer { id: portsLater; interval: 400; onTriggered: root.readPorts() }
-    // The output and input lists (the Output and Input panels, Sound): each device in reach, or each of its ports when it
+    // The Output and Input panels' one list: each device in reach, or each of its ports when it
     // has two or more, as an entry of its own: {key, node, port, card, profile, label, icon, current}.
     // A Bluetooth headset playing in its music profile adds its microphone as an input entry:
     // choosing it switches the headset to its call profile, and choosing another input switches it

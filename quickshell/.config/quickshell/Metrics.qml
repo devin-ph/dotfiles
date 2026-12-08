@@ -59,8 +59,6 @@ Singleton {
         while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
         return (v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)) + " " + units[i];
     }
-    // A link's speed (a Wi-Fi link's rate, an Ethernet port's), given in Mb/s.
-    function linkSpeed(mbps: real): string { return mbps >= 1000 ? +(mbps / 1000).toFixed(1) + " Gb/s" : mbps > 0 ? Math.round(mbps) + " Mb/s" : ""; }
     function pushRaw(history: var, value: real): var {
         const next = history.concat([value]);
         const keep = Math.ceil(historySpan / 2000) + 1;

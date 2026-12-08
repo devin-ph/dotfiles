@@ -18,6 +18,7 @@ import fcntl
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -44,13 +45,15 @@ MANIFEST = CONFIG / 'wallust' / 'consumers.toml'
 DATA = Path(os.environ.get('XDG_DATA_HOME') or HOME / '.local/share')
 # Built by the pipeline itself rather than expanded from a semantic template.
 PALETTE_OUTPUT = 'palette.json'
-# The name of the Papirus folder colour nearest the accent (the "Folder icons" consumer).
-PAPIRUS_FOLDER = 'papirus-folder'
-# The login screen's inputs (the "Login screen" consumer): the lock screen's roles and
-# blur, taken from the palette output, plus the wallpaper they belong to, so that a new
-# wallpaper with the same palette still counts as a change.
+# Resolved Colloid icon theme name (folder colour + polarity, the "Icon theme" consumer).
+ICON_THEME = 'icon-theme'
+# Resolved Bibata cursor theme name (polarity-matched, the "Cursor theme" consumer).
+CURSOR_THEME = 'cursor-theme'
+# The login screen's inputs (the "Login screen" consumer): polarity, lock screen's roles,
+# surface policy and blur, taken from the palette output, plus the wallpaper they belong to,
+# so that a new wallpaper with the same palette still counts as a change.
 LOGIN_SCREEN = 'login-screen.json'
-PIPELINE_OUTPUTS = ('semantic.env', 'glass.env', PALETTE_OUTPUT, PAPIRUS_FOLDER, LOGIN_SCREEN)
+PIPELINE_OUTPUTS = ('semantic.env', 'glass.env', PALETTE_OUTPUT, ICON_THEME, CURSOR_THEME, LOGIN_SCREEN)
 VALIDATORS = ('lua', 'toml', 'ini', 'css', 'kvantum', 'json', 'none')
 PHASES = ('animate', 'midpoint', 'post', 'on-launch')
 WRITES = ('atomic', 'betterdiscord', 'kvantum-generation')
@@ -67,15 +70,12 @@ POST_JOB_WAIT = 15
 ACTIVATING = 'activating'
 ACTIVATION_WAIT = 20
 # Post-phase reload builtins that only apply committed files to the user's own files, with no
-# IPC: generate-only runs them too, so a folder colour or login screen it commits is applied.
-FILE_ONLY_RELOADS = ('papirus-folders', 'login-screen')
-# The transition clock (ADR-0003).
-TRANSITION_MS = 1100
+# IPC: generate-only runs them too, so a login screen it commits is applied.
+FILE_ONLY_RELOADS = ('login-screen',)
+# The transition clock (DESIGN.md §4.2, ADR-0003): breathEase ease-out fade over 1.25 s.
+TRANSITION_MS = 1250
 MIDPOINT_MS = 450
-# Linear: awww's front (any = a circle growing or shrinking from a random point) then moves at
-# one speed for the whole 1.1 s, and consumers fade on the same line. With the old ease-in-out
-# (0.4,0,0.2,1) the visible sweep was ~0.25 s (measured 2026-11-05).
-BEZIER = '0.0,0.0,1.0,1.0'
+BEZIER = '0.22,1.0,0.36,1.0'
 # The clock starts when the image starts moving: this long after `awww img` returns (negative:
 # before it). Measured live on 2026-11-05 (awww 0.12.1, 144 Hz) by fitting awww's front and the
 # border fade in screen recordings of real activations: the image starts 80 ms (mean of 8; -144
@@ -89,10 +89,19 @@ WALLPAPER_LAG_RANGE = (-500, 1000)
 # Wallust.kvconfig, and the stable theme name (a link in the Kvantum dir) points at the newest.
 KVANTUM_THEME = 'Wallust'
 KVANTUM_GENERATIONS = 16
-# GTK: the Wallust theme (adw-gtk3-dark plus the generated GTK colours) under two names
-# (theme/tools/install-gtk-theme); switching between them makes running GTK3 apps reload it.
-GTK_THEMES = ('Wallust', 'Wallust-alt')
+# Surface policy keys promoted from glass.env into palette.json's surface section (DESIGN.md §3.1).
+SURFACE_KEYS = ('washi_alpha', 'veil_alpha', 'grain_opacity', 'scrim_alpha', 'shadow_alpha',
+                'border_alpha', 'border_active_alpha', 'blur_variant', 'blur_size',
+                'blur_passes', 'blur_noise')
+SURFACE_INT_KEYS = ('blur_size', 'blur_passes')
+SURFACE_STR_KEYS = ('blur_variant',)
+# GTK: polarity-paired Wallust themes (adw-gtk3-dark for Dark, adw-gtk3 for Light), each under
+# two names (theme/tools/install-gtk-theme); switching names makes running GTK3 apps reload it.
+GTK_DARK_THEMES = ('Wallust', 'Wallust-alt')
+GTK_LIGHT_THEMES = ('Wallust-Light', 'Wallust-Light-alt')
+GTK_ALL_THEMES = GTK_DARK_THEMES + GTK_LIGHT_THEMES
 GTK_THEME_KEY = ('org.gnome.desktop.interface', 'gtk-theme')
+COLOR_SCHEME_KEY = ('org.gnome.desktop.interface', 'color-scheme')
 PORTAL_UNIT = 'xdg-desktop-portal-lxqt.service'
 # systemd starts a unit at most 5 times in 10 s by default and leaves it failed after that, so
 # portal restarts are spaced at least this far apart (at most 4 in 10 s). The last restart and
@@ -107,30 +116,35 @@ ZEN_SOCKETS = 'zen-theme'
 ZEN_REQUEST = b'{"version":1,"request":"apply-palette"}\n'
 ZEN_TIMEOUT = 2.5   # the receiver gives up on a request itself after 2 s
 ZEN_REPLY_BYTES = 4096
-# Papirus (theme/tools/install-icons-and-cursor): Papirus-Dark is the icon theme; its folder
-# icons are links into Papirus, which papirus-folders retargets. Each colour papirus-folders
-# offers, as the front-face fill of Papirus 20260801's 48x48/places/folder-<colour>.svg.
-PAPIRUS_THEMES = ('Papirus', 'Papirus-Dark')
-PAPIRUS_FOLDER_COLOURS = {
-    'adwaita': '#93c0ea', 'black': '#4f4f4f', 'blue': '#5294e2', 'bluegrey': '#607d8b',
-    'breeze': '#57b8ec', 'brown': '#ae8e6c', 'carmine': '#a30002', 'cyan': '#00bcd4',
-    'darkcyan': '#45abb7', 'deeporange': '#eb6637', 'green': '#87b158', 'grey': '#8e8e8e',
-    'indigo': '#5c6bc0', 'magenta': '#ca71df', 'nordic': '#81a1c1', 'orange': '#ee923a',
-    'palebrown': '#d1bfae', 'paleorange': '#eeca8f', 'pink': '#f06292', 'red': '#e25252',
-    'teal': '#16a085', 'violet': '#7e57c2', 'white': '#e4e4e4', 'yaru': '#676767',
-    'yellow': '#f9bd30',
+# Colloid icon themes (DESIGN.md §5.2): 9 folder colour variants x Light/Dark symbolic sets.
+# Colloid[-<Color>]-Light provides dark symbolic glyphs on light surfaces; Colloid[-<Color>]-Dark
+# provides light symbolic glyphs on dark surfaces.
+ICON_THEME_KEY = ('org.gnome.desktop.interface', 'icon-theme')
+COLLOID_COLOURS = {
+    '': '#5b9bf8', 'Purple': '#BA68C8', 'Pink': '#F06292', 'Red': '#F44336',
+    'Orange': '#FB8C00', 'Yellow': '#FFD600', 'Green': '#66BB6A', 'Teal': '#4DB6AC',
+    'Grey': '#888888',
 }
+COLLOID_GREY_THRESHOLD = 0.045
+# Bibata-Modern cursor themes (DESIGN.md §5.2): deep ink on Light, soft ivory on Dark.
+CURSOR_THEME_KEY = ('org.gnome.desktop.interface', 'cursor-theme')
+CURSOR_THEMES = {'light': 'Bibata-Modern-Classic', 'dark': 'Bibata-Modern-Ice'}
+CURSOR_SIZE = 24
+DEFAULT_CURSOR_MARKERS = ('install-icons-and-cursor', 'theme-update')
 # Login screen: the post phase stages STATE/sddm/{background.jpg, theme.conf, checksum} (the
 # checksum last: the root-owned path unit that the sddm-wallust-sync repo installs watches it,
 # validates the files and copies them where the greeter reads them).
 LOGIN_STAGING = 'sddm'
-LOGIN_ROLES = ('background', 'surface', 'foreground', 'foreground_muted', 'accent', 'accent_alt',
-               'border_active', 'error')
+LOGIN_ROLES = ('background', 'surface', 'foreground', 'foreground_bright', 'foreground_muted',
+               'accent', 'accent_alt', 'on_accent', 'border_active', 'error', 'shadow')
+LOGIN_SURFACE_KEYS = ('scrim_alpha', 'washi_alpha', 'veil_alpha', 'grain_opacity')
 # The greeter's background is the wallpaper covering the largest output (this size outside
-# Hyprland), treated as hypr/hyprlock.conf treats its background: contrast, brightness,
-# vibrancy, the glass policy's blur, noise.
+# Hyprland), treated softly by polarity so the radial aperture veil handles typography contrast.
 LOGIN_SIZE = (1920, 1080)
-LOGIN_CONTRAST, LOGIN_BRIGHTNESS, LOGIN_VIBRANCY, LOGIN_NOISE = 0.90, 0.82, 0.17, 0.008
+LOGIN_TREATMENT = {
+    'dark': {'contrast': 0.92, 'brightness': 0.90, 'vibrancy': 0.12, 'noise': 0.012},
+    'light': {'contrast': 0.96, 'brightness': 1.00, 'vibrancy': 0.08, 'noise': 0.010},
+}
 LOGIN_JPEG_QUALITY = 92
 # (step, phases committed and told in it, ms after the clock start). Post-phase
 # consumers are left to run_post, after the transition.
@@ -348,33 +362,63 @@ def environment(path):
 
 
 def palette_document(semantic, glass, start=None, duration_ms=TRANSITION_MS):
-    '''The palette output: every role, the glass policy and the transition clock. start is
-    wall-clock epoch ms of the clock start (None for a preview, which has no clock).'''
+    '''The palette output: polarity, brightness, swatches, every semantic role, the surface &
+    legacy glass policy, and the transition clock. start is wall-clock epoch ms of the clock
+    start (None for a preview, which has no clock).'''
+    polarity = semantic.get('polarity', 'dark').strip().lower()
+    if polarity not in ('light', 'dark'):
+        raise RuntimeError(f'Invalid polarity {polarity!r} in semantic.env')
+    try:
+        brightness = round(float(semantic.get('wallpaper_brightness', '0.35')), 4)
+    except ValueError as error:
+        raise RuntimeError('Invalid wallpaper_brightness in semantic.env') from error
+    swatches = [item.strip().lower() for item in semantic.get('swatches', '').split(',')
+                if re.fullmatch(r'#[0-9A-Fa-f]{6}', item.strip())]
     roles = {key: value.lower() for key, value in semantic.items()
              if re.fullmatch(r'#[0-9A-Fa-f]{6}', value)}
     policy = {}
     for key, value in glass.items():
-        try:
-            policy[key.removeprefix('GLASS_').lower()] = float(value)
-        except ValueError as error:
-            raise RuntimeError(f'Glass policy value {key} is not a number') from error
+        name = key.removeprefix('GLASS_').lower()
+        if name in SURFACE_STR_KEYS:
+            policy[name] = value.strip()
+        elif name in SURFACE_INT_KEYS:
+            try:
+                policy[name] = int(float(value))
+            except ValueError as error:
+                raise RuntimeError(f'Surface policy value {key} is not an integer') from error
+        else:
+            try:
+                policy[name] = float(value)
+            except ValueError as error:
+                raise RuntimeError(f'Surface policy value {key} is not a number') from error
     if not roles or not policy:
-        raise RuntimeError('Palette output has no roles or no glass policy')
-    return {'roles': roles, 'glass': policy,
-            'transition': {'start': start, 'duration_ms': duration_ms,
-                           'bezier': [float(v) for v in BEZIER.split(',')]}}
+        raise RuntimeError('Palette output has no roles or no surface policy')
+    surface = {key: policy[key] for key in SURFACE_KEYS if key in policy}
+    return {
+        'polarity': polarity,
+        'brightness': brightness,
+        'swatches': swatches,
+        'roles': roles,
+        'surface': surface,
+        'glass': policy,
+        'transition': {'start': start, 'duration_ms': duration_ms,
+                       'bezier': [float(v) for v in BEZIER.split(',')]},
+    }
 
 
 def login_screen_document(palette, wallpaper):
-    '''The login screen's inputs: the lock screen's roles and blur from the palette output, and
-    the wallpaper's identity (path, size, mtime), so a new wallpaper is a change by itself.'''
+    '''The login screen's inputs: polarity, the lock screen's roles, surface policy and blur
+    from the palette output, and the wallpaper's identity (path, size, mtime), so a new
+    wallpaper is a change by itself.'''
     try:
+        polarity = palette['polarity']
         roles = {role: palette['roles'][role] for role in LOGIN_ROLES}
-        blur = {'size': palette['glass']['blur_size'], 'passes': palette['glass']['blur_passes']}
+        surface = {key: float(palette['surface'][key]) for key in LOGIN_SURFACE_KEYS}
+        blur = {'size': palette['surface']['blur_size'], 'passes': palette['surface']['blur_passes']}
     except KeyError as error:
         raise RuntimeError(f'Palette output lacks {error} for the login screen') from error
     info = Path(wallpaper).stat()
-    return {'roles': roles, 'blur': blur,
+    return {'polarity': polarity, 'roles': roles, 'surface': surface, 'blur': blur,
             'wallpaper': {'path': str(wallpaper), 'size': info.st_size, 'mtime_ns': info.st_mtime_ns}}
 
 
@@ -392,11 +436,56 @@ def oklab(hex_value):
             0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
 
 
-def papirus_folder(accent):
-    '''The Papirus folder colour nearest the accent by OKLab ΔE (ties: alphabetical).'''
-    target = oklab(accent)
-    return min(sorted(PAPIRUS_FOLDER_COLOURS),
-               key=lambda name: sum((x - y) ** 2 for x, y in zip(target, oklab(PAPIRUS_FOLDER_COLOURS[name]))))
+def icon_theme_installed(name):
+    return any((root / name / 'index.theme').is_file() for root in (DATA / 'icons', Path('/usr/share/icons')))
+
+
+def cursor_theme_installed(name):
+    return any(((root / name / 'index.theme').is_file() or (root / name / 'cursor.theme').is_file())
+               for root in (DATA / 'icons', Path('/usr/share/icons')))
+
+
+def colloid_folder_variant(accent):
+    '''Nearest Colloid folder colour variant by OKLab chromaticity (achromatic -> Grey).'''
+    _, ta, tb = oklab(accent)
+    chroma = math.hypot(ta, tb)
+    if chroma < COLLOID_GREY_THRESHOLD:
+        return 'Grey'
+    scale = 0.16 / chroma
+    ta, tb = ta * scale, tb * scale
+
+    def distance(name):
+        _, ca, cb = oklab(COLLOID_COLOURS[name])
+        cc = math.hypot(ca, cb)
+        if cc < 1e-6:
+            return math.inf
+        cscale = 0.16 / cc
+        return math.hypot(ta - ca * cscale, tb - cb * cscale)
+
+    return min(sorted(COLLOID_COLOURS), key=distance)
+
+
+def colloid_icon_theme(accent, polarity):
+    '''Resolve the installed Colloid icon theme matching the accent hue and polarity.'''
+    variant = colloid_folder_variant(accent)
+    suffix = 'Light' if polarity == 'light' else 'Dark'
+    candidates = []
+    if variant:
+        candidates.append(f'Colloid-{variant}-{suffix}')
+        if polarity == 'light':
+            candidates.append(f'Colloid-{variant}')
+    candidates.append(f'Colloid-{suffix}')
+    if polarity == 'light':
+        candidates.append('Colloid')
+    for candidate in candidates:
+        if icon_theme_installed(candidate):
+            return candidate
+    return candidates[0]
+
+
+def cursor_theme_for(polarity):
+    '''Bibata-Modern-Classic (deep ink) on Light, Bibata-Modern-Ice (soft ivory) on Dark.'''
+    return CURSOR_THEMES['light' if polarity == 'light' else 'dark']
 
 
 def palette_bytes(document):
@@ -553,14 +642,28 @@ def build(wallpaper, directory, consumers):
     # for an 8K PNG, and the same palette every time.
     run([sys.executable, BIN / 'palette-interpreter.py', wallpaper, directory / 'semantic.env'],
         timeout=90, keep_output=True)
-    run([sys.executable, BIN / 'glass-policy.py', directory / 'semantic.env',
-         wallust / 'glass-policy.conf', directory / 'glass.env'], keep_output=True)
-    semantic, glass = environment(directory / 'semantic.env'), environment(directory / 'glass.env')
+    semantic = environment(directory / 'semantic.env')
+    polarity = semantic.get('polarity', 'dark').strip().lower()
+    run([sys.executable, BIN / 'glass-policy.py', '--polarity', polarity,
+         directory / 'semantic.env', wallust / 'glass-policy.conf', directory / 'glass.env'],
+        keep_output=True)
+    glass = environment(directory / 'glass.env')
     document = palette_document(semantic, glass)
     (directory / PALETTE_OUTPUT).write_bytes(palette_bytes(document))
     (directory / LOGIN_SCREEN).write_bytes(palette_bytes(login_screen_document(document, wallpaper)))
-    (directory / PAPIRUS_FOLDER).write_text(papirus_folder(semantic['accent']) + '\n')
+    # Use dark_accent (never sRGB-clamped at dark light-mode ink lightness) for folder hue matching.
+    folder_seed = semantic.get('dark_accent', semantic['accent'])
+    (directory / ICON_THEME).write_text(colloid_icon_theme(folder_seed, polarity) + '\n')
+    (directory / CURSOR_THEME).write_text(cursor_theme_for(polarity) + '\n')
     values = semantic | glass
+    values['color_scheme'] = 'prefer-light' if polarity == 'light' else 'prefer-dark'
+    for key, raw in glass.items():
+        if key.endswith('_ALPHA'):
+            try:
+                alpha_val = max(0.0, min(1.0, float(raw)))
+                values[f'{key}_HEX'] = f'{round(alpha_val * 255):02x}'
+            except ValueError:
+                pass
     built, warnings = [], []
     for consumer in consumers:
         try:
@@ -774,7 +877,7 @@ def login_size():
 
 
 def awww_img(wallpaper):
-    return ['awww', 'img', wallpaper, '--transition-type', 'any',
+    return ['awww', 'img', wallpaper, '--transition-type', 'fade',
             '--transition-duration', f'{TRANSITION_MS / 1000:g}', '--transition-fps', str(transition_fps()),
             '--transition-bezier', BEZIER]
 
@@ -1132,21 +1235,51 @@ def reload_spotify(consumer, failures, clock=None):
     return True
 
 
+def committed_polarity():
+    """Read polarity ('light' or 'dark') from the committed palette.json or semantic.env."""
+    palette_path = CONFIG / 'theme-generated' / PALETTE_OUTPUT
+    try:
+        polarity = json.loads(palette_path.read_text()).get('polarity', '').strip().lower()
+        if polarity in ('light', 'dark'):
+            return polarity
+    except (OSError, ValueError, AttributeError):
+        pass
+    semantic_path = CONFIG / 'theme-generated' / 'semantic.env'
+    try:
+        polarity = environment(semantic_path).get('polarity', '').strip().lower()
+        if polarity in ('light', 'dark'):
+            return polarity
+    except (OSError, RuntimeError):
+        pass
+    return 'dark'
+
+
 def reload_gtk_theme(consumer, failures, clock=None):
-    """Running GTK3 apps read the user stylesheet once, but reload their theme, and with it
-    the generated colours the Wallust theme imports, whenever the desktop's theme name
-    changes. The theme is installed under two names, so switching to the other one refreshes
-    them with nothing in between to flash. A theme of the user's own choice is left alone."""
+    """Update portal color-scheme (prefer-light / prefer-dark) and switch the GTK3 theme
+    wrapper twin for the active polarity so running GTK3 apps reload gtk-colors.css.
+    A user's custom GTK theme outside the Wallust pair is left untouched."""
+    polarity = committed_polarity()
+    reached = False
+    target_scheme = 'prefer-light' if polarity == 'light' else 'prefer-dark'
+    current_scheme = (capture(['gsettings', 'get', *COLOR_SCHEME_KEY]) or '').strip().strip('\'"')
+    if current_scheme != target_scheme:
+        reached = True
+        if not run(['gsettings', 'set', *COLOR_SCHEME_KEY, target_scheme], required=False, timeout=5):
+            failures.append(f'{consumer.name} color-scheme switch failed')
+
     current = capture(['gsettings', 'get', *GTK_THEME_KEY])
     name = (current or '').strip().strip('\'"')
-    if name not in GTK_THEMES:
-        return False
-    other = GTK_THEMES[1 - GTK_THEMES.index(name)]
-    if not (DATA / 'themes' / other / 'gtk-3.0').is_dir():
-        failures.append(f'{consumer.name} theme {other} is not installed (theme/tools/install-gtk-theme); '
+    if name not in GTK_ALL_THEMES:
+        return reached
+    pair = GTK_LIGHT_THEMES if polarity == 'light' else GTK_DARK_THEMES
+    # Same polarity: flip to the -alt twin to force GTK3 reload. Polarity flip: jump straight
+    # to the new polarity's primary theme (always different from name, so GTK3 still reloads).
+    target = pair[1 - pair.index(name)] if name in pair else pair[0]
+    if not (DATA / 'themes' / target / 'gtk-3.0').is_dir():
+        failures.append(f'{consumer.name} theme {target} is not installed (theme/tools/install-gtk-theme); '
                         'running GTK3 apps not refreshed')
-        return False
-    if not run(['gsettings', 'set', *GTK_THEME_KEY, other], required=False, timeout=5):
+        return reached
+    if not run(['gsettings', 'set', *GTK_THEME_KEY, target], required=False, timeout=5):
         failures.append(f'{consumer.name} theme switch failed')
     return True
 
@@ -1218,70 +1351,99 @@ def record_portal_restart(generation):
         pass
 
 
-def reload_papirus_folders(consumer, failures, clock=None):
-    """Give Papirus's folder icons the colour in the committed file (file managers and file
-    dialogs show them through Papirus-Dark), then refresh the icon caches in the background.
-    Only for the user's own Papirus copy (papirus-folders would ask for sudo otherwise), and
-    only when the folders show another colour."""
-    themes = [DATA / 'icons' / name for name in PAPIRUS_THEMES]
-    folder = themes[0] / '48x48' / 'places' / 'folder.svg'
-    tool = shutil.which('papirus-folders')
-    if not tool or not all((theme / 'index.theme').is_file() for theme in themes) or not folder.exists():
-        log(f'{consumer.name}: Papirus or papirus-folders is not installed '
-            '(theme/tools/install-icons-and-cursor); folder colour not applied')
-        return False
-    if not os.access(folder, os.W_OK):
-        failures.append(f'{consumer.name}: {themes[0]} is not writable; folder colour not applied')
-        return False
+def reload_icon_theme(consumer, failures, clock=None):
+    """Apply the resolved Colloid icon theme (polarity + nearest folder colour) via gsettings."""
     try:
-        colour = consumer.file_targets()[0].path.read_text().strip()
+        name = consumer.file_targets()[0].path.read_text().strip()
     except OSError as error:
-        failures.append(f'{consumer.name} colour unreadable ({error})')
+        failures.append(f'{consumer.name} unreadable ({error})')
         return False
-    if colour not in PAPIRUS_FOLDER_COLOURS:
-        failures.append(f'{consumer.name}: unknown Papirus folder colour {colour!r}')
+    if not name or not re.fullmatch(r'Colloid(?:-[A-Za-z]+)*', name):
+        failures.append(f'{consumer.name}: unexpected Colloid theme name {name!r}')
         return False
-    if folder.is_symlink() and os.readlink(folder) == f'folder-{colour}.svg':
+    if not icon_theme_installed(name):
+        log(f'{consumer.name}: {name} is not installed under {DATA / "icons"} or /usr/share/icons; skipped')
         return False
-    # -o: no papirus-folders config of its own; the caches are refreshed below, detached.
-    if not run([tool, '-o', '-t', themes[0], '-C', colour], required=False, timeout=30,
-               env={'DISABLE_UPDATE_ICON_CACHE': '1'}):
-        failures.append(f'{consumer.name} colour change failed')
-        return True
-    for theme in themes:
-        try:
-            subprocess.Popen(['gtk-update-icon-cache', '-q', '-f', str(theme)], stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True, close_fds=True)
-        except OSError as error:
-            log(f'{consumer.name}: icon cache refresh could not start ({error})')
+    current = (capture(['gsettings', 'get', *ICON_THEME_KEY]) or '').strip().strip('\'"')
+    if current == name:
+        return False
+    if not run(['gsettings', 'set', *ICON_THEME_KEY, name], required=False, timeout=5):
+        failures.append(f'{consumer.name} switch to {name} failed')
     return True
 
 
-def login_background(record, blur):
+def reload_cursor_theme(consumer, failures, clock=None):
+    """Switch the desktop cursor between Bibata-Modern-Classic (Light) and Bibata-Modern-Ice
+    (Dark) via gsettings, live hyprctl setcursor, and ~/.local/share/icons/default/index.theme."""
+    try:
+        name = consumer.file_targets()[0].path.read_text().strip()
+    except OSError as error:
+        failures.append(f'{consumer.name} unreadable ({error})')
+        return False
+    if name not in CURSOR_THEMES.values():
+        failures.append(f'{consumer.name}: unexpected cursor theme {name!r}')
+        return False
+    if not cursor_theme_installed(name):
+        log(f'{consumer.name}: {name} is not installed under {DATA / "icons"} or /usr/share/icons; skipped')
+        return False
+    reached = False
+    current = (capture(['gsettings', 'get', *CURSOR_THEME_KEY]) or '').strip().strip('\'"')
+    if current != name:
+        reached = True
+        if not run(['gsettings', 'set', *CURSOR_THEME_KEY, name], required=False, timeout=5):
+            failures.append(f'{consumer.name} gsettings switch failed')
+    if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
+        reached = True
+        if not run(['hyprctl', 'setcursor', name, str(CURSOR_SIZE)], required=False, timeout=5):
+            failures.append(f'{consumer.name} live hyprctl setcursor failed')
+    default_index = DATA / 'icons' / 'default' / 'index.theme'
+    desired = (
+        '[Icon Theme]\n'
+        'Name=Default\n'
+        'Comment=The desktop cursor (~/.config/theme/tools/install-icons-and-cursor; managed by theme-update)\n'
+        f'Inherits={name}\n'
+    )
+    try:
+        if default_index.exists():
+            existing = default_index.read_text()
+            if any(marker in existing for marker in DEFAULT_CURSOR_MARKERS) and existing != desired:
+                os.replace(replacement(default_index, desired.encode()), default_index)
+                reached = True
+        elif not default_index.is_symlink():
+            os.replace(replacement(default_index, desired.encode()), default_index)
+            reached = True
+    except OSError as error:
+        failures.append(f'{consumer.name} default/index.theme update failed ({error})')
+    return reached
+
+
+def login_background(record, blur, polarity='dark'):
     """The greeter's background as JPEG bytes: the wallpaper scaled to cover login_size() and
-    cropped to it, centred, as awww shows it (so a panorama or portrait wallpaper stays within
-    the root sync's pixel limit, and only what the greeter shows is blurred), with hyprlock's
-    background treatment. The noise is seeded from the wallpaper's identity, so the same inputs always
-    give the same bytes (and an unchanged login screen is not staged again)."""
-    from PIL import Image, ImageChops, ImageEnhance, ImageFilter
+    cropped to it, centred, as awww shows it, with gentle polarity-aware treatment (no dark
+    crushing in Light polarity, so SDDM's radial aperture veil handles typography contrast).
+    The noise is seeded deterministically from the wallpaper identity and polarity."""
+    from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps
     target = login_size()
     with Image.open(record['path']) as source:
         source.draft('RGB', target)
-        image = source.convert('RGB')
+        image = ImageOps.exif_transpose(source).convert('RGB')
     scale = max(target[0] / image.width, target[1] / image.height)
     size = (max(target[0], round(image.width * scale)), max(target[1], round(image.height * scale)))
     left, top = (size[0] - target[0]) // 2, (size[1] - target[1]) // 2
     image = image.resize(target, Image.Resampling.LANCZOS, reducing_gap=3.0,
                          box=(left / scale, top / scale, (left + target[0]) / scale,
                               (top + target[1]) / scale))
-    level = [min(255, max(0, round((((v / 255 - 0.5) * LOGIN_CONTRAST + 0.5) * LOGIN_BRIGHTNESS) * 255)))
+    treatment = LOGIN_TREATMENT['light' if polarity == 'light' else 'dark']
+    c_val, b_val, v_val, n_val = (treatment['contrast'], treatment['brightness'],
+                                  treatment['vibrancy'], treatment['noise'])
+    level = [min(255, max(0, round((((v / 255 - 0.5) * c_val + 0.5) * b_val) * 255)))
              for v in range(256)]
-    image = ImageEnhance.Color(image.point(level * 3)).enhance(1 + LOGIN_VIBRANCY)
+    image = ImageEnhance.Color(image.point(level * 3)).enhance(1 + v_val)
     # Hyprland-style blur (size, passes): each pass doubles the reach.
     image = image.filter(ImageFilter.GaussianBlur(blur['size'] * 2 ** blur['passes'] / 2))
-    amplitude = max(1, round(LOGIN_NOISE * 255 / 2))
-    noise = Image.frombytes('L', image.size, random.Random(json.dumps(record, sort_keys=True))
+    amplitude = max(1, round(n_val * 255 / 2))
+    seed_key = json.dumps({'wallpaper': record, 'polarity': polarity}, sort_keys=True)
+    noise = Image.frombytes('L', image.size, random.Random(seed_key)
                             .randbytes(image.width * image.height))
     noise = noise.point([v * (2 * amplitude + 1) // 256 for v in range(256)])
     image = Image.merge('RGB', [ImageChops.add(channel, noise, offset=-amplitude) for channel in image.split()])
@@ -1291,22 +1453,27 @@ def login_background(record, blur):
 
 
 def reload_login_screen(consumer, failures, clock=None):
-    """Stage the login screen for the root-owned sync (sddm-wallust-sync): the wallpaper blurred like the
-    lock screen's background and the lock screen's colours, then their checksum, written last,
-    which the system path unit watches. Whether that sync is installed is not this side's
-    concern: an uninstalled sync simply finds the newest staging when it is installed."""
+    """Stage the login screen for the root-owned sync (sddm-wallust-sync): the polarity-treated
+    blurred wallpaper, polarity-aware roles and Washi/Shoji surface opacities in theme.conf,
+    then their checksum, written last, which the system path unit watches."""
     try:
         data = json.loads(consumer.file_targets()[0].path.read_text())
+        polarity = str(data.get('polarity', 'dark')).strip().lower()
+        if polarity not in ('light', 'dark'):
+            raise ValueError(f'invalid polarity {polarity!r}')
         roles = {role: data['roles'][role] for role in LOGIN_ROLES}
         if not all(isinstance(v, str) and re.fullmatch(r'#[0-9a-f]{6}', v) for v in roles.values()):
             raise ValueError('a colour is not #rrggbb')
+        surface = {key: float(data['surface'][key]) for key in LOGIN_SURFACE_KEYS}
+        if not all(0.0 <= v <= 1.0 for v in surface.values()):
+            raise ValueError('a surface alpha is out of [0, 1]')
         blur = {key: float(data['blur'][key]) for key in ('size', 'passes')}
         record = data['wallpaper']
     except (OSError, ValueError, KeyError, TypeError) as error:
         failures.append(f'{consumer.name} inputs unreadable ({error}); the login screen keeps its previous look')
         return False
     try:
-        background = login_background(record, blur)
+        background = login_background(record, blur, polarity)
     except ImportError:
         failures.append(f'{consumer.name} not staged (Pillow is not installed); '
                         'the login screen keeps its previous look')
@@ -1314,8 +1481,12 @@ def reload_login_screen(consumer, failures, clock=None):
     except Exception as error:   # any decoding failure of the wallpaper, bombs included
         failures.append(f'{consumer.name} background failed ({error}); the login screen keeps its previous look')
         return False
+    theme_lines = ['[General]', f'polarity={polarity}']
+    theme_lines += [f'{r}={roles[r]}' for r in LOGIN_ROLES]
+    theme_lines += [f'{k}={surface[k]:.3f}' if k == 'grain_opacity' else f'{k}={surface[k]:.2f}'
+                    for k in LOGIN_SURFACE_KEYS]
     files = {'background.jpg': background,
-             'theme.conf': ('[General]\n' + ''.join(f'{r}={roles[r]}\n' for r in LOGIN_ROLES)).encode()}
+             'theme.conf': ('\n'.join(theme_lines) + '\n').encode()}
     files['checksum'] = ''.join(f'{hashlib.sha256(content).hexdigest()}  {name}\n'
                                 for name, content in files.items()).encode()
     staging = STATE / LOGIN_STAGING
@@ -1333,7 +1504,7 @@ def reload_login_screen(consumer, failures, clock=None):
     except OSError as error:
         failures.append(f'{consumer.name} staging failed ({error}); the login screen keeps its previous look')
         return False
-    log(f'{consumer.name}: staged {Path(record["path"]).name} for the greeter')
+    log(f'{consumer.name}: staged {Path(record["path"]).name} ({polarity}) for the greeter')
     return True
 
 
@@ -1388,8 +1559,8 @@ def reload_zen(consumer, failures, clock=None):
 
 RELOAD_BUILTINS = {'hyprland': reload_hyprland, 'spotify': reload_spotify,
                    'gtk-theme': reload_gtk_theme, 'lxqt-portal': reload_lxqt_portal,
-                   'papirus-folders': reload_papirus_folders, 'zen': reload_zen,
-                   'login-screen': reload_login_screen}
+                   'icon-theme': reload_icon_theme, 'cursor-theme': reload_cursor_theme,
+                   'zen': reload_zen, 'login-screen': reload_login_screen}
 
 
 def tell_consumers(consumers, changed=None, clock=None):

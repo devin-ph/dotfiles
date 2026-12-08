@@ -15,6 +15,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import contextlib
 import fcntl
 import hashlib
+import importlib.util
 import json
 import multiprocessing
 import os
@@ -235,12 +236,29 @@ def listing(args):
     items = []
     for name in wallpapers(entries):
         path = args.root / name
-        thumb = thumbnail(args, path, entries[name])
+        entry = entries[name]
+        thumb = thumbnail(args, path, entry)
         # A link is given by its target, the path a theme request records as the wallpaper.
         items.append({'name': name, 'path': os.path.realpath(path) if path.is_symlink() else str(path),
                       'thumbnail': str(thumb), 'ready': thumb.is_file(),
-                      'colours': entries[name].get('colours')})
+                      'colours': entry.get('colours'), 'polarity': entry.get('polarity'),
+                      'brightness': entry.get('brightness'), 'swatches': entry.get('swatches')})
     return {'errors': errors, 'root': str(args.root), 'current': current_wallpaper(args), 'items': items}
+
+
+_PALETTE_INTERPRETER = None
+
+
+def palette_interpreter():
+    """Load the sibling palette-interpreter.py once per process for exact OKLCH polarity & swatches."""
+    global _PALETTE_INTERPRETER
+    if _PALETTE_INTERPRETER is None:
+        script = Path(__file__).resolve().parent / 'palette-interpreter.py'
+        spec = importlib.util.spec_from_file_location('palette_interpreter', script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _PALETTE_INTERPRETER = module
+    return _PALETTE_INTERPRETER
 
 
 def colours(image):
@@ -253,12 +271,22 @@ def colours(image):
     return [['#{:02x}{:02x}{:02x}'.format(*palette[i * 3:i * 3 + 3]), round(count / total, 3)] for count, i in counts]
 
 
+def thumbnail_info(image):
+    """Extract legacy colours plus OKLCH polarity, brightness and organic ink-drop swatches."""
+    info = {'colours': colours(image)}
+    try:
+        info.update(palette_interpreter().thumbnail_metadata(image))
+    except Exception:
+        pass
+    return info
+
+
 def make_thumbnail(source, target):
     """The thumbnail of SOURCE, written atomically (a reader never sees a partial JPEG) unless it
-    is there already: its colours, and whether it was made. Runs in a worker."""
+    is there already: its colour & polarity metadata, and whether it was made. Runs in a worker."""
     if target.is_file():
         with Image.open(target) as image:
-            return colours(image.convert('RGB')), False
+            return thumbnail_info(image.convert('RGB')), False
     with Image.open(source) as image:
         if image.format in {'JPEG', 'MPO'}:
             image.draft('RGB', (THUMB_SIZE[0] * 2, THUMB_SIZE[1] * 2))  # decode at a fraction
@@ -278,12 +306,12 @@ def make_thumbnail(source, target):
     finally:
         if os.path.exists(name):
             os.unlink(name)
-    return colours(image), True
+    return thumbnail_info(image), True
 
 
 def record(args, entries, found):
-    """Keep the colours worked out (name -> colours) in the index, for the files still as they
-    were when the pass began."""
+    """Keep the colours & polarity metadata worked out (name -> info) in the index, for the files
+    still as they were when the pass began."""
     if not found:
         return
     with index_lock(args):
@@ -291,7 +319,7 @@ def record(args, entries, found):
         for name, value in found.items():
             entry = index.get(name)
             if same(entry, entries[name]['size'], entries[name]['mtime']):
-                entry['colours'] = value
+                entry.update(value)
         save_index(args, index)
 
 
@@ -302,7 +330,8 @@ def thumbnails(args):
     entries, errors = discover(args)
     directory(thumbnail_dir(args))
     wanted = {name: thumbnail(args, args.root / name, entries[name]) for name in wallpapers(entries)}
-    missing = [name for name, target in wanted.items() if 'colours' not in entries[name] or not target.is_file()]
+    missing = [name for name, target in wanted.items()
+               if not target.is_file() or any(k not in entries[name] for k in ('colours', 'polarity', 'swatches'))]
     made, failed, found = 0, [], {}
     if missing:
         os.nice(10)
@@ -318,8 +347,8 @@ def thumbnails(args):
                     continue
                 made += new
                 if args.progress:
-                    print(json.dumps({'path': str(args.root / name), 'thumbnail': str(wanted[name]),
-                                      'colours': found[name]}), flush=True)
+                    payload = {'path': str(args.root / name), 'thumbnail': str(wanted[name]), **found[name]}
+                    print(json.dumps(payload), flush=True)
                 if len(found) >= 64:  # an interrupted pass keeps what it did
                     record(args, entries, found)
                     found = {}

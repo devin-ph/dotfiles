@@ -4,11 +4,11 @@
 # Each [[consumer]]:
 #   name       display name, used in warnings ("<name> template unavailable ...", "<name> reload failed")
 #   template   file name in wallust/semantic-templates/, expanded with ${role} values; a list for a
-#              consumer built from several files (Kvantum's generation, fcitx5's theme). semantic.env, glass.env and palette.json
-#              are the pipeline's own outputs (palette interpreter, glass policy, palette output),
-#              not templates; so is papirus-folder, the name of the Papirus folder colour nearest
-#              the accent by OKLab ΔE, and login-screen.json, the lock screen's roles and blur from
-#              the palette output plus the wallpaper's path, size and mtime (the login screen's inputs).
+#              consumer built from several files (Kvantum's generation, fcitx5's theme). semantic.env,
+#              glass.env and palette.json are the pipeline's own outputs (palette interpreter, surface
+#              policy, palette output), not templates; so are icon-theme (Colloid Light/Dark + folder
+#              colour variant), cursor-theme (Bibata-Modern-Classic/Ice) and login-screen.json (polarity,
+#              lock screen roles, surface policy, blur and wallpaper identity).
 #   targets    where the built file goes, relative to $XDG_CONFIG_HOME. A plain string, or a table:
 #                path   the destination
 #                template  which of the consumer's templates it receives; needed only when there
@@ -31,7 +31,7 @@
 #                           if the image started before that (follows the clock itself)
 #                on-launch  committed at the clock start, never told (read on next launch)
 #                midpoint   committed and told at clock start + 450 ms
-#                post       after the transition (+1.1 s), in a detached job that never delays the
+#                "post"     after the transition (+1.25 s), in a detached job that never delays the
 #                           request; outside rollback, a failure is only a warning
 #              A failure after the clock start rolls back animate, on-launch and midpoint commits and
 #              the wallpaper, and tells again whoever was already told.
@@ -42,20 +42,21 @@
 #                            the transition clock
 #                "spotify"   spicetify refresh --no-restart when spicetify's current_theme is "text",
 #                            then spotify-live-reload if spotify is running
-#                "gtk-theme" running GTK3 apps reload their theme when the desktop's gtk-theme
-#                            changes: switch it between Wallust and Wallust-alt (the same theme,
-#                            installed by theme/tools/install-gtk-theme). Only when one of them is
-#                            set; a theme of the user's own choice is left alone
+#                "gtk-theme" set org.gnome.desktop.interface color-scheme (prefer-light / prefer-dark)
+#                            and switch gtk-theme between Wallust/Wallust-alt (Dark) or
+#                            Wallust-Light/Wallust-Light-alt (Light) so running GTK3 apps reload
+#                            gtk-colors.css. A theme of the user's own choice is left alone
 #                "lxqt-portal" restart the LXQt file-dialog portal (it loads Kvantum once) when
 #                            it runs and has no dialog open; restarts are at least 3 s apart (systemd's
 #                            start limit), a superseded post phase leaves it to the newer one, and a
 #                            refused restart is reset and started again, never left failed
-#                "papirus-folders" give the user's Papirus copy's folder icons the colour in the
-#                            committed file (papirus-folders), unless they already show it,
-#                            then refresh the icon caches in a detached process
+#                "icon-theme" apply the resolved Colloid icon theme (polarity + nearest folder colour)
+#                            via gsettings set org.gnome.desktop.interface icon-theme
+#                "cursor-theme" switch the Bibata-Modern cursor (Classic on Light, Ice on Dark) via
+#                            gsettings, live hyprctl setcursor, and ~/.local/share/icons/default/index.theme
 #                "login-screen" stage the login screen for the root-owned sync (sddm-wallust-sync): the
-#                            wallpaper blurred like hyprlock's background and the lock screen's
-#                            colours in $XDG_STATE_HOME/theme/sddm/, then their checksum, which the
+#                            polarity-treated blurred wallpaper and polarity-aware roles + surface
+#                            opacities in $XDG_STATE_HOME/theme/sddm/, then their checksum, which the
 #                            system path unit (sddm-wallust-sync) watches. Unchanged
 #                            staging is not rewritten
 #                "zen"       ask each running Zen's theme receiver ($XDG_RUNTIME_DIR/zen-theme/
@@ -229,9 +230,9 @@ reload = ["sh", "-c", """busctl --user list --no-legend | awk '$1 ~ /^org[.]pwmt
     while read -r name; do busctl --user call "$name" /org/pwmt/zathura org.pwmt.zathura SourceConfig >/dev/null; done"""]
 process = "zathura"
 
-# GTK and libadwaita named colours. GTK3 reads them through the Wallust theme (adw-gtk3-dark
-# underneath) and is refreshed at the midpoint; GTK4 and libadwaita read them on launch through
-# ~/.config/gtk-4.0/gtk.css (a toolkit limit).
+# GTK and libadwaita named colours. GTK3 reads them through the polarity-matched Wallust /
+# Wallust-Light wrapper themes and is refreshed at the midpoint alongside portal color-scheme;
+# GTK4 and libadwaita read them on launch through ~/.config/gtk-4.0/gtk.css.
 [[consumer]]
 name = "GTK"
 template = "gtk-colors.css"
@@ -240,6 +241,28 @@ required = true
 validator = "css"
 phase = "midpoint"
 reload = "gtk-theme"
+
+# Desktop icons (Colloid Light/Dark + 9 folder colour variants): resolves the nearest folder
+# colour to the wallpaper's accent and switches light/dark symbolic icons live via gsettings.
+[[consumer]]
+name = "Icon theme"
+template = "icon-theme"
+targets = ["theme-generated/icon-theme"]
+required = false
+validator = "none"
+phase = "midpoint"
+reload = "icon-theme"
+
+# Desktop cursor (Bibata-Modern-Classic on Light polarity, Bibata-Modern-Ice on Dark polarity):
+# updates gsettings, live Hyprland cursor, and ~/.local/share/icons/default/index.theme.
+[[consumer]]
+name = "Cursor theme"
+template = "cursor-theme"
+targets = ["theme-generated/cursor-theme"]
+required = false
+validator = "none"
+phase = "midpoint"
+reload = "cursor-theme"
 
 # All Qt apps (QT_STYLE_OVERRIDE=kvantum) and the LXQt file-dialog portal read the stable theme
 # name Wallust, a link to the newest generation; Qt apps pick it up on launch.
@@ -251,18 +274,6 @@ required = false
 validator = "kvantum"
 phase = "post"
 reload = "lxqt-portal"
-
-# Folder icons in file managers and file dialogs (Papirus-Dark, installed by
-# theme/tools/install-icons-and-cursor): the Papirus folder colour nearest the accent. The file
-# only changes when that nearest colour does, so papirus-folders only runs then.
-[[consumer]]
-name = "Folder icons"
-template = "papirus-folder"
-targets = ["theme-generated/papirus-folder"]
-required = false
-validator = "none"
-phase = "post"
-reload = "papirus-folders"
 
 # The login screen (SDDM): the greeter shows the last activated wallpaper, blurred like the lock
 # screen, with its clock, date and password layout and colours. The post phase stages it in user

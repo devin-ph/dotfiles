@@ -3,8 +3,9 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 
-// The OSD window: a click-through overlay at the bottom centre of the focused screen, mapped
-// only while the card shows. Layer namespace q0-osd (blurred by its rule in hypr/rules.lua).
+// The interactive OSD window: floats at the bottom centre of the focused screen, mapped only
+// while the card shows, accepting pointer hover, clicks, drags, and scroll without taking
+// keyboard focus. Layer namespace q0-osd (blurred by its rule in hypr/rules.lua).
 PanelWindow {
     id: root
     screen: Quickshell.screens.find(s => Hyprland.focusedMonitor && s.name === Hyprland.focusedMonitor.name)
@@ -19,9 +20,9 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "q0-osd"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    mask: Region {}
     // Never over the power overlay.
     visible: (Osd.visible || card.opacity > 0) && !Power.visible
+    onVisibleChanged: if (!visible) Osd.setHeld(false)
     OsdCard {
         id: card
         anchors.fill: parent

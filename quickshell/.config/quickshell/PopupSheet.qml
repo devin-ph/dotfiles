@@ -47,6 +47,9 @@ PopupWindow {
     // Every sheet is one width. Nothing is drawn outside the glass: Hyprland blurs a popup's whole
     // rectangle, so a drop shadow would show as a blurred halo.
     implicitWidth: Theme.sheetWidth
+    // Steady Wayland popup width can exceed the visible glass width (e.g. CenterSheet widening
+    // 412 <-> 640) so only the inner Washi surface animates without per-frame popup buffer resizes.
+    property real glassWidth: implicitWidth
     readonly property real bodyHeight: body.item ? (body.item as Item).implicitHeight : 0
     // A body whose height animates (the control centre's panels) asks for a steadier window
     // height, its reserveHeight: the window is not resized on every frame, only the glass.
@@ -72,8 +75,8 @@ PopupWindow {
     function enterSheet(): void {
         exit.stop();
         surface.opacity = 0;
-        grow.jump(.92); drop.jump(-8);
-        grow.to(1, Theme.springs.sheet); drop.to(0, Theme.springs.sheet);
+        grow.jump(.94); drop.jump(-6);
+        grow.to(1, Theme.springs.bloom); drop.to(0, Theme.springs.bloom);
         enter.restart();
         enterRows();
     }
@@ -217,30 +220,31 @@ PopupWindow {
         active: root.backingWindowVisible && !root.closing
         onCleared: { if (root.closing) return; if (root.visible) root.clearedByCompositor = true; root.dismiss(); }
     }
-    // Opening: the glass grows from its control (scale 0.92 → 1) and drops 8 px into place on a
-    // spring while it fades in. Closing is quicker and plain: it fades, shrinks to 0.96 and lifts 4 px.
+    // Opening: the Washi sheet blooms from its control (scale 0.94 → 1) and settles 6 px into place
+    // along Theme.springs.bloom while fading in. Closing lifts gently and fades out.
     Spring { id: grow; value: 1; target: 1; epsilon: .0005 }
     Spring { id: drop; epsilon: .02 }
     NumberAnimation { id: enter; target: surface; property: "opacity"; to: 1; duration: Theme.motionGlassFade; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass }
     ParallelAnimation {
         id: exit
-        NumberAnimation { target: surface; property: "opacity"; to: 0; duration: Theme.motionClose; easing.type: Easing.InCubic }
-        NumberAnimation { target: grow; property: "value"; to: .96; duration: Theme.motionClose; easing.type: Easing.InCubic }
-        NumberAnimation { target: drop; property: "value"; to: -4; duration: Theme.motionClose; easing.type: Easing.InCubic }
+        NumberAnimation { target: surface; property: "opacity"; to: 0; duration: Theme.motionClose; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveEaseIn }
+        NumberAnimation { target: grow; property: "value"; to: .96; duration: Theme.motionClose; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveEaseIn }
+        NumberAnimation { target: drop; property: "value"; to: -4; duration: Theme.motionClose; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveEaseIn }
         onFinished: if (root.closing) root.visible = false
     }
     GlassSurface {
         id: surface
+        x: Math.round((parent.width - width) / 2)
         y: Theme.gap
-        width: parent.width; height: root.glassHeight
+        width: root.glassWidth; height: root.glassHeight
         // Pages sliding sideways stop at the glass's edge.
         clip: true
         transform: [
-            Scale { origin.x: Math.max(0, Math.min(surface.width, root.originX)); origin.y: 0; xScale: grow.value; yScale: grow.value },
+            Scale { origin.x: Math.max(0, Math.min(surface.width, root.originX - surface.x)); origin.y: 0; xScale: grow.value; yScale: grow.value },
             Translate { y: drop.value }
         ]
         property color sheetTone: root.tone
-        material: "sheet"
+        material: "washi"
         Loader {
             anchors.fill: parent
             active: !!root.backdrop && root.visible

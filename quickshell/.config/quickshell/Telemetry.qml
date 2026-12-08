@@ -1,75 +1,117 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 
-// The left island's metrics: an icon in the metric's own tone and a percentage each, centred in
-// its control; warning and critical readings take the status colour instead. Hovering one shows a one-line summary; clicking opens the system sheet on its
-// tab, and the island's highlight slides to the metric on show.
+// Organic 4-Stem System Pulse (DESIGN.md §6.1): four slender vertical ink stems reflecting
+// CPU, GPU, MEM and DSK load without permanent % readouts on the bar. Heights breathe smoothly
+// along Theme.springs.glide in calm neutral ink, shifting colour only on warning/critical
+// severity (or mineral primary while the System sheet is open). Hovering shows exact figures
+// in a Hint; clicking toggles the 4-Ring System sheet.
 Item {
     id: root
     height: Theme.barHeight
-    implicitWidth: row.implicitWidth
+    implicitWidth: pill.implicitWidth
     width: implicitWidth
     property string activeTab: ""
     signal requested(string key)
     readonly property var keys: ["CPU", "GPU", "MEM", "DSK"]
+    readonly property bool selected: activeTab.length > 0
+
     function centerFor(key: string): real {
-        const item = metrics.itemAt(keys.indexOf(key));
-        return item ? item.mapToItem(root, item.width / 2, 0).x : 0;
+        return width / 2;
     }
-    readonly property Item litItem: activeTab ? metrics.itemAt(keys.indexOf(activeTab)) : null
-    IslandHighlight {
-        key: root.litItem ? root.activeTab : ""
-        leftEdge: root.litItem ? root.litItem.x : 0
-        rightEdge: root.litItem ? root.litItem.x + root.litItem.width : 0
-        y: (root.height - height) / 2
-        tone: lit ? Theme.metricTone(lit) : Theme.palette.primary
-        down: !!root.litItem && root.litItem.down
+    function valueFor(key: string): string {
+        return key === "CPU" ? Metrics.cpu
+            : key === "GPU" ? Metrics.gpu
+            : key === "MEM" ? Metrics.memory
+            : Metrics.disk;
     }
-    Row {
-        id: row
-        height: root.height
-        Repeater {
-            id: metrics
-            // Stable delegates retain hover/focus while the providers update.
-            model: root.keys
-            delegate: ControlButton {
-                id: metric
-                required property string modelData
-                readonly property string severity: Metrics.severityFor(modelData)
-                // The metric's own tone; the system sheet's tab and chart share it.
-                readonly property color hue: Theme.metricTone(modelData)
-                readonly property color tone: severity === "critical" ? Theme.palette.critical : severity === "warning" ? Theme.palette.warning : Theme.palette.text
-                value: modelData === "CPU" ? Metrics.cpu : modelData === "GPU" ? Metrics.gpu : modelData === "MEM" ? Metrics.memory : Metrics.disk
-                compact: true; islandHighlight: true
-                implicitWidth: 60; implicitHeight: Theme.barControlHeight
-                anchors.verticalCenter: parent.verticalCenter
-                padding: 4
-                ink: tone
-                accent: hue
-                selected: root.activeTab === modelData
-                hint: Metrics.briefFor(modelData)
-                Accessible.name: hint + " · " + value + (severity !== "normal" ? " · " + severity : "")
-                onClicked: root.requested(modelData)
-                contentItem: Item {
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 6
-                        SymbolIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.barIconSize; height: Theme.barIconSize
-                            name: "local/metric-" + ({CPU: "cpu", GPU: "gpu", MEM: "memory", DSK: "disk"})[metric.modelData]
-                            ink: metric.severity === "normal" ? metric.hue : metric.tone
-                            filled: metric.selected
-                        }
-                        UiText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: metric.value || "n/a"; numeric: true
-                            color: metric.selected && metric.severity === "normal" ? Theme.palette.bright : metric.tone
-                        }
+    function fractionOf(value: string): real {
+        const m = String(value || "").match(/^(\d+(?:\.\d+)?)%/);
+        return m ? Math.max(0, Math.min(1, Number(m[1]) / 100)) : 0;
+    }
+    function preferredKey(): string {
+        if (activeTab.length) return activeTab;
+        const flagged = keys.find(k => Metrics.severityFor(k) === "critical")
+            || keys.find(k => Metrics.severityFor(k) === "warning");
+        return flagged || "CPU";
+    }
+
+    readonly property string summaryText: "CPU " + Metrics.cpu + " · GPU " + Metrics.gpu + " · MEM " + Metrics.memory + " · DSK " + Metrics.disk
+
+    Item {
+        id: pill
+        anchors.centerIn: parent
+        implicitWidth: stemsRow.width + 20
+        width: implicitWidth
+        height: 28
+        Spring { id: press; value: 1; target: 1; epsilon: .0005 }
+        scale: press.value
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: root.selected ? Theme.fade(Theme.palette.primary, Theme.selectedAlpha)
+                : Theme.fade(Theme.palette.text, mouse.pressed ? Theme.pressedAlpha : mouse.containsMouse ? Theme.hoverAlpha : 0)
+            Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+        }
+
+        Row {
+            id: stemsRow
+            anchors.centerIn: parent
+            height: 16
+            spacing: 4
+            Repeater {
+                id: stems
+                model: root.keys
+                delegate: Item {
+                    id: stemSlot
+                    required property string modelData
+                    readonly property string raw: root.valueFor(modelData)
+                    readonly property string severity: Metrics.severityFor(modelData)
+                    readonly property real targetHeight: 4 + 12 * root.fractionOf(raw)
+                    width: 2.5
+                    height: stemsRow.height
+
+                    property bool seeded: false
+                    Spring { id: stemSpring; value: 4; target: 4; epsilon: .05 }
+                    Component.onCompleted: { stemSpring.jump(targetHeight); seeded = true; }
+                    onTargetHeightChanged: if (seeded) stemSpring.to(targetHeight, Theme.springs.glide); else stemSpring.jump(targetHeight)
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 2.5
+                        height: Math.max(3, Math.min(stemsRow.height, stemSpring.value))
+                        radius: width / 2
+                        color: stemSlot.severity === "critical" ? Theme.palette.critical
+                            : stemSlot.severity === "warning" ? Theme.palette.warning
+                            : root.selected ? (root.activeTab === stemSlot.modelData ? Theme.palette.primary : Theme.fade(Theme.palette.primary, .58))
+                            : Theme.fade(Theme.palette.text, mouse.containsMouse ? .78 : .52)
+                        Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionIsland } }
                     }
                 }
             }
         }
     }
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onPressed: press.to(.96, Theme.springs.press)
+        onReleased: press.to(1, Theme.springs.press)
+        onCanceled: press.to(1, Theme.springs.press)
+        onClicked: root.requested(root.preferredKey())
+    }
+
+    Hint {
+        owner: root
+        requested: mouse.containsMouse && !root.selected
+        text: root.summaryText
+    }
+
+    Accessible.role: Accessible.Button
+    Accessible.name: "System · " + root.summaryText
+    Accessible.onPressAction: root.requested(root.preferredKey())
 }

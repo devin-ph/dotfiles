@@ -9,6 +9,9 @@ Button {
     property string hint: ""
     // Rows for the hint instead of its text (Hint.rows).
     property var hintRows: []
+    // Passive hover hints belong strictly to compact Bar micro-icons (GLOSSARY: Hint).
+    // Sheets, panels, and overlays rely on inline labels and direct cues instead.
+    property bool allowHint: false
     property bool selected: false
     // Part of a larger control that paints its hover and highlight itself (the control cluster's icons).
     property bool joined: false
@@ -35,16 +38,16 @@ Button {
     // Keep pointer activation separate from keyboard navigation focus.
     focusPolicy: Qt.TabFocus
     opacity: enabled ? 1 : Theme.disabledOpacity
-    // A bar control sinks a little while pressed.
+    // Tactile ceramic depress along Theme.springs.press (DESIGN.md §4.1).
     Spring { id: press; value: 1; target: 1; epsilon: .0005 }
     scale: press.value
-    onPressedChanged: if (compact && !joined) press.to(pressed ? .96 : 1, Theme.springs.press)
-    // A neutral icon takes the accent while selected; a status-coloured or grey (off) one keeps its colour.
-    readonly property color shownInk: root.selected && Qt.colorEqual(ink, Theme.palette.text) ? accent : ink
+    onPressedChanged: if (!joined) press.to(pressed ? .975 : 1, Theme.springs.press)
+    // A neutral or muted icon takes the accent while selected; status-coloured ones keep theirs.
+    readonly property color shownInk: root.selected && (Qt.colorEqual(ink, Theme.palette.text) || Qt.colorEqual(ink, Theme.palette.muted)) ? accent : ink
     background: Rectangle {
         radius: root.round ? height / 2 : Theme.controlRadius
         color: root.joined || root.selected && root.islandHighlight ? "transparent"
-            : root.selected ? Theme.fade(root.accent, Theme.selectedAlpha + (root.down ? .06 : 0))
+            : root.selected ? Theme.fade(root.accent, Theme.selectedAlpha + (root.down ? .04 : 0))
             : Theme.fade(Theme.palette.text, root.down ? Theme.pressedAlpha : root.hovered ? Theme.hoverAlpha : 0)
         border.width: root.visualFocus ? Theme.focusWidth : 0
         border.color: Theme.palette.focus
@@ -72,5 +75,5 @@ Button {
             }
         }
     }
-    Hint { owner: root; requested: root.hovered && !root.selected && (root.hint.length > 0 || root.hintRows.length > 0); text: root.hint; rows: root.hintRows }
+    Hint { owner: root; requested: root.allowHint && root.hovered && !root.selected && (root.hint.length > 0 || root.hintRows.length > 0); text: root.hint; rows: root.hintRows }
 }

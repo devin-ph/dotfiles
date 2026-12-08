@@ -1,33 +1,41 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 
-// A one-colour Phosphor icon (icons/phosphor, fetched by scripts/fetch-icons.sh), tinted with
-// `ink`. Small icons (≤ 18 px: the bar, rows in sheets) use the Bold weight so they hold up at
-// that size; larger ones use Regular. `filled` crossfades to the Fill weight for an on or
-// selected state; level icons (Wi-Fi, battery, volume) stay outlined so their level reads.
-// Callers use freedesktop names (with or without a category) or `local/<name>`; both map onto
-// Phosphor names. Anything unmapped falls back to Adwaita's symbolic icon.
+// A Phosphor v2.1.1 icon (icons/phosphor/{light,duotone}, fetched by scripts/fetch-icons.sh),
+// rendered via Image + MultiEffect so dual-layer SVG opacity (duotone's 20% interior ink wash)
+// renders authentically in any `ink` colour (DESIGN.md §5.2).
+// Resting state uses `light`; `filled: true` (on / selected) crossfades smoothly to `duotone`
+// on Theme.springs.morph. Level icons (Wi-Fi, battery, volume) stay in `light` so their level
+// reads clearly. Legacy weights ("bold", "regular") map cleanly to "light".
 Item {
     id: root
     required property string name
     property color ink: Theme.palette.text
     property string category: "status"
     property bool filled: false
+    // Default weight is Phosphor "light"; legacy "bold"/"regular" values map cleanly to "light".
+    property string weight: "light"
+    readonly property string resolvedWeight: (weight === "bold" || weight === "regular" || !weight.length) ? "light" : weight
+
     // `local/<name>` falls through to the Phosphor file of that name when the table has no entry.
     readonly property string glyph: glyphOf(name)
-    function glyphOf(n: string): string { return n.startsWith("local/") ? (map(n.slice(6)) || n.slice(6)) : map(n.replace(/^[a-z]+\//, "")); }
+    function glyphOf(n: string): string {
+        return n.startsWith("local/") ? (map(n.slice(6)) || n.slice(6)) : map(n.replace(/^[a-z]+\//, ""));
+    }
     readonly property bool level: /^(wifi|battery|speaker)-/.test(glyph)
-    property string weight: Math.min(width, height) <= 18 ? "bold" : "regular"
     readonly property bool showFill: filled && !level && glyph.length > 0
-    // The glyph worked out again here: read as a property, it can still hold the last name's while
-    // the name changes, and an empty one briefly points at Adwaita.
+    readonly property color solidInk: Qt.rgba(ink.r, ink.g, ink.b, 1.0)
+
+    // Recomputes glyph directly so changing `name` never briefly points at an empty Adwaita path.
     function path(w: string): string {
         if (!name.length) return "";
         const g = glyphOf(name);
         if (g.length) return "file://" + Quickshell.shellPath("icons/phosphor/" + w + "/" + g + ".svg");
         return "file:///usr/share/icons/Adwaita/symbolic/" + (name.includes("/") ? name : category + "/" + name) + "-symbolic.svg";
     }
+
     function map(n: string): string {
         const table = {
             "audio-volume-high": "speaker-high", "audio-volume-medium": "speaker-low", "audio-volume-low": "speaker-none",
@@ -43,6 +51,11 @@ Item {
             "dialog-warning": "warning", "audio-headphones": "headphones", "audio-headset": "headset",
             "input-keyboard": "keyboard", "input-mouse": "mouse", "phone": "device-mobile", "computer": "desktop",
             "weather-clear-night": "moon",
+            // Polkit prompt (S22) and security icons.
+            "shield-check": "shield-check", "security-high": "shield-check", "dialog-password": "shield-check",
+            "key": "key", "password": "key",
+            "eye": "eye", "view-reveal": "eye", "password-show-on": "eye",
+            "eye-slash": "eye-slash", "view-conceal": "eye-slash", "password-show-off": "eye-slash",
             // The shell's own names.
             "sleep": "moon", "metric-cpu": "cpu", "metric-gpu": "monitor",
             "metric-memory": "memory", "metric-disk": "hard-drives"
@@ -60,20 +73,62 @@ Item {
         }
         return "";
     }
+
     Behavior on ink { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionPopup } }
     implicitWidth: Theme.iconSize; implicitHeight: Theme.iconSize
-    component IconLayer: Button {
+
+    property bool seeded: false
+    Spring { id: morph; value: root.showFill ? 1 : 0 }
+    Component.onCompleted: { morph.jump(showFill ? 1 : 0); seeded = true; }
+    onShowFillChanged: if (seeded) morph.to(showFill ? 1 : 0, Theme.springs.morph); else morph.jump(showFill ? 1 : 0)
+
+    readonly property size iconSourceSize: Qt.size(
+        Math.max(1, Math.ceil(root.width * (Screen.devicePixelRatio || 1))),
+        Math.max(1, Math.ceil(root.height * (Screen.devicePixelRatio || 1))))
+
+    Item {
         anchors.fill: parent
-        icon.width: root.width; icon.height: root.height
-        icon.color: root.ink
-        display: AbstractButton.IconOnly
-        background: null
-        padding: 0
-        // Only a picture: the pointer goes to what lies under it (a row's › would take the row's hover).
-        enabled: false
-        hoverEnabled: false
-        Behavior on opacity { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutQuint } }
+        opacity: Math.max(0, Math.min(1, 1 - morph.value)) * root.ink.a
+        visible: opacity > 0.001 && lightImg.source.toString().length > 0
+        Image {
+            id: lightImg
+            anchors.fill: parent
+            source: root.path(root.resolvedWeight)
+            sourceSize: root.iconSourceSize
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: lightImg
+            source: lightImg
+            // Lift black currentColor SVG glyphs to white before tinting so both solid strokes
+            // and duotone's 20% opacity interior wash render in the exact target `ink` colour.
+            brightness: 1.0
+            colorization: 1.0
+            colorizationColor: root.solidInk
+        }
     }
-    IconLayer { icon.source: root.path(root.weight); opacity: root.showFill ? 0 : 1 }
-    IconLayer { icon.source: root.showFill || opacity > 0 ? root.path("fill") : ""; opacity: root.showFill ? 1 : 0 }
+
+    Item {
+        anchors.fill: parent
+        opacity: Math.max(0, Math.min(1, morph.value)) * root.ink.a
+        visible: opacity > 0.001 && duotoneImg.source.toString().length > 0
+        Image {
+            id: duotoneImg
+            anchors.fill: parent
+            source: root.showFill || morph.value > 0.001 ? root.path("duotone") : ""
+            sourceSize: root.iconSourceSize
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: duotoneImg
+            source: duotoneImg
+            brightness: 1.0
+            colorization: 1.0
+            colorizationColor: root.solidInk
+        }
+    }
 }

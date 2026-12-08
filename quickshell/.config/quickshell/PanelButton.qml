@@ -1,8 +1,7 @@
 import QtQuick
 
-// The square beside a level on the control centre's main page: it opens that level's panel and
-// shows what the panel is about (a speaker for Output, a microphone for Input; for Display a
-// moon, filled and tinted while night light is on). Its hint names the device in use.
+// A square tonal icon button opening a sub-panel. Kept hint-free (GLOSSARY: Hint); `hint`
+// feeds Accessible.name for screen readers.
 FocusScope {
     id: root
     property string symbol: ""
@@ -26,11 +25,11 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         radius: Theme.cardRadius
-        color: root.on ? Theme.fade(root.tone, pointer.containsMouse ? .30 : Theme.selectedAlpha)
-            : pointer.containsMouse ? Theme.fade(Theme.palette.text, .12) : Theme.palette.card
+        color: root.on ? Theme.fade(root.tone, pointer.containsMouse ? .22 : Theme.selectedAlpha)
+            : pointer.containsMouse ? Theme.palette.cardRaised : Theme.palette.card
         readonly property bool ringed: root.activeFocus && root.focusReason !== Qt.MouseFocusReason
-        border.width: ringed ? Theme.focusWidth : 1
-        border.color: ringed ? Theme.palette.focus : Theme.fade(Theme.palette.text, .05)
+        border.width: ringed ? Theme.focusWidth : 0
+        border.color: Theme.palette.focus
         Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
     }
     SymbolIcon {
@@ -44,13 +43,9 @@ FocusScope {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onPressed: { root.used = true; press.to(.96, Theme.springs.press); }
-        onContainsMouseChanged: if (!containsMouse) root.used = false
+        onPressed: press.to(.975, Theme.springs.press)
         onReleased: press.to(1, Theme.springs.press)
         onCanceled: press.to(1, Theme.springs.press)
         onClicked: root.clicked()
     }
-    // Gone once pressed: the page it sits on is about to slide away.
-    property bool used: false
-    Hint { owner: root; requested: pointer.containsMouse && !root.used; text: root.hint }
 }

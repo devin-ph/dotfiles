@@ -47,5 +47,4 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
-    Hint { owner: root; requested: pointer.containsMouse; text: root.hint }
 }

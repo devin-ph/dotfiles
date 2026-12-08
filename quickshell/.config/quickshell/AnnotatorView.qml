@@ -14,9 +14,8 @@ import QtQuick.Shapes
 FocusScope {
     id: root
     property bool paletteOpen: false
-    // Narrow windows (tiled beside others): header buttons show only their icons, their labels
-    // shown as hints, and the pill drops the opacity, then the fixed swatches (the previous and
-    // current colours stay).
+    // Narrow windows (tiled beside others): header buttons show compact icons, and the pill drops
+    // the opacity, then the fixed swatches (the previous and current colours stay). Zero Hints.
     readonly property bool narrow: width < 980
     readonly property bool pillRoomy: width >= 660
     function enter(): void {
@@ -43,10 +42,10 @@ FocusScope {
         function onCropChanged(): void { if (Annotator.tool !== "crop") area.reset(); }
     }
 
-    // The window's glass.
+    // The window's Washi work surface.
     Rectangle {
         anchors.fill: parent
-        color: Theme.fade(Theme.palette.popup, .62)
+        color: Theme.palette.washi
     }
 
     // Header.
@@ -56,7 +55,7 @@ FocusScope {
         Rectangle {
             anchors.bottom: parent.bottom
             width: parent.width; height: 1
-            color: Theme.fade(Theme.palette.text, .07)
+            color: Theme.palette.divider
         }
         Row {
             anchors.verticalCenter: parent.verticalCenter
@@ -81,12 +80,14 @@ FocusScope {
             }
             ToolGroup {
                 ControlButton {
-                    symbol: "local/arrow-counter-clockwise"; hint: "Undo"
+                    symbol: "local/arrow-counter-clockwise"
+                    Accessible.name: "Undo"
                     enabled: Annotator.canUndo && !Annotator.busy
                     onClicked: Annotator.undo()
                 }
                 ControlButton {
-                    symbol: "local/arrow-clockwise"; hint: "Redo"
+                    symbol: "local/arrow-clockwise"
+                    Accessible.name: "Redo"
                     enabled: Annotator.canRedo && !Annotator.busy
                     onClicked: Annotator.redo()
                 }
@@ -101,7 +102,7 @@ FocusScope {
             LabelButton { symbol: "local/floppy-disk"; label: "Save"; compact: root.narrow; enabled: !Annotator.busy; onClicked: Annotator.save() }
             PrimaryButton { symbol: "local/copy"; text: "Copy"; enabled: !Annotator.busy; onClicked: Annotator.copy() }
             RowDivider {}
-            ControlButton { symbol: "window-close"; hint: "Close"; onClicked: Annotator.close() }
+            ControlButton { symbol: "window-close"; Accessible.name: "Close"; onClicked: Annotator.close() }
         }
     }
 
@@ -361,7 +362,8 @@ FocusScope {
         GlassSurface {
             anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
             visible: Annotator.imageWidth > 0 && area.width - pill.width > 2 * (width + 28)
-            material: "control"
+            material: "veil"
+            radius: Theme.controlRadius
             width: info.implicitWidth + 18; height: 26
             UiText {
                 id: info
@@ -371,14 +373,20 @@ FocusScope {
             }
         }
 
-        // The tool's pill.
+        // The floating Washi tool pill (squircle geometry, gliding smoothly along Theme.springs.glide).
         GlassSurface {
             id: pill
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-            material: "sheet"
+            material: "washi"
+            radius: Theme.sheetRadius
             shadow: true
-            width: (Annotator.tool === "crop" ? cropRow.implicitWidth : brushRow.implicitWidth) + 24
+            Follow {
+                id: pillWidth
+                goal: (Annotator.tool === "crop" ? cropRow.implicitWidth : brushRow.implicitWidth) + 24
+                spec: Theme.springs.glide
+            }
+            width: pillWidth.value
             height: 48
             MouseArea { anchors.fill: parent }
             Row {
@@ -514,8 +522,17 @@ FocusScope {
             onPressed: root.paletteOpen = false
         }
         GlassSurface {
-            visible: root.paletteOpen && Annotator.tool !== "crop"
-            material: "sheet"
+            id: pickerSheet
+            readonly property bool shown: root.paletteOpen && Annotator.tool !== "crop"
+            visible: opacity > 0.01
+            opacity: shown ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.motionGlassFade; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
+            Spring { id: pickerBloom; value: .95; target: .95; epsilon: .0005 }
+            onShownChanged: pickerBloom.to(shown ? 1 : .95, Theme.springs.bloom)
+            scale: pickerBloom.value
+            transformOrigin: Item.Bottom
+            material: "washi"
+            radius: Theme.sheetRadius
             shadow: true
             width: spectrum.implicitWidth + 28; height: spectrum.implicitHeight + 28
             x: Math.max(12, Math.min(parent.width - width - 12, currentColour.mapToItem(area, 0, 0).x + currentColour.width / 2 - width / 2))
@@ -536,14 +553,15 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         visible: !!Annotator.dialog
-        color: Theme.fade(Theme.roles.background, .5)
+        color: Theme.palette.scrim
         MouseArea { anchors.fill: parent }
         GlassSurface {
             id: dialog
             readonly property bool discard: !!Annotator.dialog && Annotator.dialog.kind === "discard"
             function primary(): void { if (discard) Annotator.dialog = null; else Annotator.store(false); }
             anchors.centerIn: parent
-            material: "sheet"
+            material: "washi"
+            radius: Theme.sheetRadius
             shadow: true
             width: 380; height: dialogColumn.implicitHeight + 40
             Column {

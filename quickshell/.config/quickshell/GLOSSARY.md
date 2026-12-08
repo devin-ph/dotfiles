@@ -11,7 +11,7 @@ The continuous, borderless **Shoji veil** strip across the top of each screen, c
 _Avoid_: Topbar, panel, waybar, island
 
 **Living centrepiece**:
-The middle zone of the **Bar**: at rest it shows the clock and brief date; while media plays it expands smoothly to weave in an organic audio wave and the current track or synced lyric line.
+The middle zone of the **Bar**: at rest it shows the clock and brief date; while media plays it expands adaptively into available bar space to weave a 6-band live audio silk ribbon and the current track or synced lyric line (gliding at a speed synced to the line's remaining duration when wider than the ribbon).
 _Avoid_: Centre island, dynamic island, media pill
 
 **System pulse**:
@@ -50,10 +50,6 @@ _Avoid_: Battery threshold, conservation mode
 One notification as the battery falls to 20%, 10% and 5% on battery, each replacing the last, gone once the charger is in.
 _Avoid_: Battery alert
 
-**Night light**:
-The screen's colours warmed to about 4500 K, with no warmth to set: on by hand, or from sunset to sunrise, worked out from the time zone's place. A change by hand lasts until the next sunset or sunrise. Both choices are remembered across logins.
-_Avoid_: Blue light filter, night shift, redshift
-
 **Badge**:
 A small mark at a bar icon's corner that adds a state without a figure: the dot on the notifications control (unread notifications exist, uncounted), the warning dot on the network (no internet, or a sign-in page), and the battery's bolt (charging), heart (held at the charge limit) or plug (full on the charger).
 _Avoid_: Counter, indicator
@@ -65,11 +61,11 @@ A **Washi surface** popup opened from a **Bar** control that takes the pointer g
 _Avoid_: Popup, dropdown, menu
 
 **System sheet**:
-The **Sheet** the **System pulse** opens: one tab per **Metric** with its **Metric history** chart and details; the disk tab adds usage and what it reads and writes. Another tab pushes its page in from its side, as the right-zone **Sheets** do.
+The **Sheet** the **System pulse** opens: four organic circular ring gauges (`CPU`, `GPU`, `MEM`, `DSK`) showing each percentage and primary sub-reading at a glance, paired with one clean spline history card underneath holding only essential, non-duplicated figures.
 _Avoid_: Task manager, stats popup
 
 **Calendar sheet**:
-The sheet the clock opens: the selected day's weekday and date above the month grid, all named and ordered as the system locale says (its first day of the week included).
+The centred **Sheet** the clock opens (sharing the centred **Washi surface** with the **Media sheet** so switching between clock and media glides cleanly in place): the selected day's weekday and date in editorial serif above the month grid, with today marked by an Ensō ink ring, all named and ordered by the system locale.
 _Avoid_: Date picker, agenda
 
 **Battery panel**:
@@ -93,7 +89,7 @@ The player at the top of the media sheet: one media player at a time (Spotify, b
 _Avoid_: Mini player, media widget, media sheet
 
 **Media sheet**:
-The **Sheet** opened from the **Living centrepiece**'s media view: the **Media deck** and, under it, the **Lyrics**, on the **Ambient cover**. It has no heading.
+The centred **Sheet** opened directly below the **Living centrepiece**'s media view (sharing the centred **Washi surface** with the **Calendar sheet**): when **Lyrics** are present it expands cleanly into two columns (**Media deck** left, **Lyrics** right) over the **Ambient cover**; without lyrics it stays a single compact column. It has no heading.
 _Avoid_: Media panel, player popup
 
 **Lyrics**:
@@ -101,15 +97,15 @@ The words of the track the media deck shows, under it. Synced lyrics follow the 
 _Avoid_: Karaoke, subtitles
 
 **Hint**:
-A passive **Shoji veil** label shown after hovering a control. It never takes input. While a sheet is open, only the controls inside that sheet show theirs.
+A passive **Shoji veil** label shown only when hovering the **Bar**'s compact micro-icons while no **Sheet** is open. It never takes input and never appears inside a **Sheet**, **Panel**, or overlay (where direct visual cues and inline labels replace hover hints).
 _Avoid_: Tooltip, hover over
 
 **Control centre**:
-The sheet for quick controls, opened from the control cluster (audio, network and battery on the bar): the Wi-Fi and Bluetooth tiles; volume, microphone and brightness as bars of one length, each with a square beside it that opens its panel (Output, Input, Display); the battery, which opens its panel, and the performance profile.
+The sheet for quick controls, opened from the control cluster (audio, network and battery on the bar): split Wi-Fi and Bluetooth ceramic tiles at the top; two horizontal tactile sliders (volume and microphone, each showing its inline device label and chevron cue into Output and Input) beside a vertical ceramic brightness column; a tactile battery gauge card opening the Battery panel; and the three-step ceramic performance profile strip.
 _Avoid_: Quick settings, control panel
 
 **Panel**:
-An area of the **Control centre** pushed in sideways over its main page, on the same **Washi surface**: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), then its content. Its ← (or Escape) leads back to the main page.
+An area of the **Control centre** pushed in sideways over its main page, on the same **Washi surface**: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level), Input (the level with a live meter, where it comes from, the apps listening), and Battery. Every panel reads the same way: ← and its name (with its radio's switch), then its content. Its ← (or Escape) leads back to the main page.
 _Avoid_: Page, subpage, submenu
 
 **Noise filter**:
@@ -129,7 +125,7 @@ A notification card shown on its own at the screen edge, outside the notificatio
 _Avoid_: Popup, banner
 
 **OSD**:
-The card at the bottom of the screen that shows what a key just changed: the volume, the microphone and the brightness as a percentage, the keyboard backlight as its steps alone, the performance profile as the three profiles with the current one marked. The last two are keys the firmware handles itself.
+The interactive **Shoji veil** pill at the bottom of the screen that shows what a key just changed: volume, microphone, brightness, keyboard backlight steps, or the three performance profiles. Left untouched it fades away automatically; hovering holds it open for direct dragging, scrolling, mute toggling, or profile switching.
 _Avoid_: Volume popup, indicator
 
 **Power overlay**:

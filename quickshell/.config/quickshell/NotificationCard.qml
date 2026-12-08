@@ -46,18 +46,30 @@ Item {
     function dismiss(): void {
         if (stackKey) Notifications.clear(stackKey); else Notifications.dismiss(notification);
     }
+    readonly property real surfaceRadius: card.popup ? Theme.sheetRadius : Theme.cardRadius
+    // Toasts float on a Shoji veil with procedural grain; cards inside Washi sheets sit as
+    // borderless tonal steps (DESIGN.md §3.1–3.2, §6.4).
     GlassSurface {
-        id: surface
+        id: popupSurface
+        visible: card.popup
         anchors.fill: parent
-        material: card.popup ? "osd" : "control"
-        radius: card.popup ? Theme.sheetRadius : Theme.cardRadius
-        color: card.popup ? Theme.palette.popup : Theme.palette.card
-        border.color: card.critical ? Theme.fade(Theme.palette.critical, .6) : card.popup ? Theme.palette.edge : Theme.fade(Theme.palette.text, .05)
+        material: "veil"
+        radius: Theme.sheetRadius
+        border.color: card.critical ? Theme.fade(Theme.palette.critical, .55) : Theme.palette.edge
     }
-    // Hover and press: the shell's neutral wash over the card, as on every other control.
+    Rectangle {
+        id: sheetSurface
+        visible: !card.popup
+        anchors.fill: parent
+        radius: Theme.cardRadius
+        color: Theme.palette.card
+        border.width: card.critical ? 1 : 0
+        border.color: Theme.fade(Theme.palette.critical, .45)
+    }
+    // Hover and press: calm neutral ink wash over the card.
     Rectangle {
         anchors.fill: parent
-        radius: surface.radius
+        radius: card.surfaceRadius
         color: Theme.fade(Theme.palette.text, pointer.pressed ? Theme.pressedAlpha : card.hovered ? Theme.hoverAlpha : 0)
         Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
     }
@@ -101,7 +113,7 @@ Item {
             SymbolIcon {
                 visible: card.critical
                 implicitWidth: 12; implicitHeight: 12
-                name: "dialog-warning"; ink: Theme.palette.critical
+                name: "dialog-warning"; filled: true; ink: Theme.palette.critical
             }
             UiText {
                 Layout.minimumWidth: 0
@@ -126,7 +138,6 @@ Item {
                 Layout.preferredWidth: 22; Layout.preferredHeight: 22
                 symbolSize: 12; padding: 2
                 symbol: "window-close"; category: "ui"
-                hint: card.stackKey ? "Clear " + card.appName : "Dismiss"
                 Accessible.name: card.stackKey ? "Clear " + card.appName : "Dismiss " + (card.notification ? card.notification.summary : "")
                 onClicked: card.dismiss()
             }
@@ -142,7 +153,7 @@ Item {
             radius: Theme.controlRadius + 1
             color: Theme.fade(Theme.roles.background, .6)
             border.width: 1
-            border.color: Theme.fade(Theme.palette.text, .08)
+            border.color: Theme.palette.divider
             Image {
                 id: previewImage
                 anchors.fill: parent
@@ -179,7 +190,7 @@ Item {
                         visible: card.critical && !card.showApp
                         Layout.alignment: Qt.AlignTop; Layout.topMargin: 3
                         implicitWidth: 12; implicitHeight: 12
-                        name: "dialog-warning"; ink: Theme.palette.critical
+                        name: "dialog-warning"; filled: true; ink: Theme.palette.critical
                     }
                     UiText {
                         id: summary
@@ -207,7 +218,6 @@ Item {
                         Layout.preferredWidth: 22; Layout.preferredHeight: 22
                         symbolSize: 12; padding: 2
                         symbol: "window-close"; category: "ui"
-                        hint: card.stackKey ? "Clear " + card.appName : "Dismiss"
                         Accessible.name: card.stackKey ? "Clear " + card.appName : "Dismiss " + (card.notification ? card.notification.summary : "")
                         onClicked: card.dismiss()
                     }

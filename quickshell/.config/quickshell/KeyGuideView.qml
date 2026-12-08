@@ -37,7 +37,7 @@ Item {
     function scroll(by: real): void {
         body.contentY = Math.max(0, Math.min(body.contentHeight - body.height, body.contentY + by));
     }
-    GlassSurface { anchors.fill: parent; material: "sheet" }
+    GlassSurface { anchors.fill: parent; material: "washi" }
     SearchField {
         id: search
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.inset }
@@ -83,6 +83,11 @@ Item {
                                     anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 7 }
                                     text: group.modelData.name; role: "overline"
                                 }
+                                Rectangle {
+                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 2 }
+                                    height: 1
+                                    color: Theme.palette.divider
+                                }
                             }
                             Repeater {
                                 model: group.modelData.rows
@@ -118,6 +123,7 @@ Item {
         text: KeyGuide.error || (KeyGuide.rows.length ? "No key binds match" : "")
         role: "supporting"
     }
+    // Ceramic/paper key cap: soft tonal fill + whisper ink divider hairline, zero harsh outline.
     component KeyCap: Rectangle {
         id: cap
         required property string modelData
@@ -125,7 +131,7 @@ Item {
         radius: Theme.markRadius
         color: Theme.palette.cardRaised
         border.width: 1
-        border.color: Theme.palette.edge
+        border.color: Theme.palette.divider
         UiText { id: label; anchors.centerIn: parent; text: cap.modelData; role: "caption"; color: Theme.palette.text }
     }
 }

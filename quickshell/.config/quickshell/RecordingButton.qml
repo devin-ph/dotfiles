@@ -10,7 +10,10 @@ Button {
     hoverEnabled: true
     focusPolicy: Qt.TabFocus
     Accessible.name: "Recording · " + Recorder.elapsedText + " · stop"
-    // A recording is on: a steady red tint, with the neutral hover and press wash over it.
+    Spring { id: press; value: 1; target: 1; epsilon: .0005 }
+    scale: press.value
+    onPressedChanged: press.to(pressed ? .975 : 1, Theme.springs.press)
+    // A recording is on: a calm critical wash with neutral hover and press feedback.
     background: Rectangle {
         radius: Theme.controlRadius
         color: Theme.fade(Theme.palette.critical, .14)
@@ -29,7 +32,7 @@ Button {
             spacing: 6
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 8; height: 8; radius: 4
+                width: 7; height: 7; radius: 3.5
                 color: Theme.palette.critical
                 SequentialAnimation on opacity {
                     running: root.visible

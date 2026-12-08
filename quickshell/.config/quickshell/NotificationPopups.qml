@@ -45,12 +45,16 @@ PanelWindow {
     onVisibleChanged: if (!visible) Notifications.hovered = false
     Column {
         id: stack
-        x: root.stackRight - width
-        width: root.stackWidth
-        Behavior on x {
-            enabled: root.visible
-            NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutCubic }
+        readonly property real targetX: root.stackRight - width
+        Spring { id: slideX; epsilon: .2 }
+        onTargetXChanged: if (root.visible) slideX.to(targetX, Theme.springs.glide); else slideX.jump(targetX)
+        Connections {
+            target: root
+            function onVisibleChanged(): void { if (root.visible) slideX.jump(stack.targetX); }
         }
+        Component.onCompleted: slideX.jump(targetX)
+        x: slideX.value
+        width: root.stackWidth
         HoverHandler { onHoveredChanged: Notifications.hovered = hovered && root.visible }
         spacing: Theme.gap
         Repeater {
@@ -63,7 +67,7 @@ PanelWindow {
                 popup: true
                 opacity: 0
                 Component.onCompleted: enter.start()
-                NumberAnimation { id: enter; target: popup; property: "opacity"; to: 1; duration: Theme.motionPopup; easing.type: Easing.OutCubic }
+                NumberAnimation { id: enter; target: popup; property: "opacity"; to: 1; duration: Theme.motionPopup; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass }
             }
         }
     }

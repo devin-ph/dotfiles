@@ -13,10 +13,18 @@ Singleton {
     // media sheet (allPlayers).
     function followed(player: var): bool { return /spotify/i.test(player.dbusName + " " + (player.identity || "")); }
     readonly property var players: Mpris.players.values.filter(p => root.followed(p)).sort((a, b) => a.dbusName.localeCompare(b.dbusName))
-    // Every player, browsers included, for the media sheet's deck (MediaDeck);
+    // Every player, browsers included, for mixer stream lookup (playerFor) and length memory;
     // playerctld only mirrors the others, so it is left out.
     readonly property var allPlayers: Mpris.players.values.filter(p => !/playerctld/i.test(p.dbusName))
         .sort((a, b) => Number(root.followed(b)) - Number(root.followed(a)) || a.dbusName.localeCompare(b.dbusName))
+    // Bumped whenever any MPRIS player changes playback state so deckPlayers re-evaluates reliably.
+    property int playbackRevision: 0
+    // Players shown in MediaDeck: followed players (Spotify) always, plus web/browser and other
+    // MPRIS players only while actively playing.
+    readonly property var deckPlayers: {
+        void playbackRevision;
+        return allPlayers.filter(p => root.followed(p) || p.isPlaying);
+    }
     // A player's name without its vendor: "Mozilla Firefox" → "Firefox".
     function shortName(player: var): string {
         const name = clean(player && player.identity) || String(player && player.dbusName || "").replace(/^org\.mpris\.MediaPlayer2\./, "").split(".")[0];
@@ -71,7 +79,7 @@ Singleton {
                 root.knownLengths = next;
             }
             readonly property bool playing: modelData.isPlaying
-            onPlayingChanged: root.lastPlayedName = modelData.dbusName
+            onPlayingChanged: { root.lastPlayedName = modelData.dbusName; root.playbackRevision += 1; }
             onLengthChanged: remember()
             onTrackChanged: remember()
             Component.onCompleted: { remember(); if (playing) root.lastPlayedName = modelData.dbusName; }

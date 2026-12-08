@@ -42,7 +42,7 @@ Column {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 56; height: 56; radius: 28
-            color: Theme.fade(Theme.toneFor(view), .10)
+            color: Theme.fade(Theme.toneFor(view), Theme.selectedAlpha)
             SymbolIcon { anchors.centerIn: parent; width: 24; height: 24; name: "legacy/preferences-system-notifications"; ink: Theme.toneFor(view) }
         }
         UiText { anchors.horizontalCenter: parent.horizontalCenter; text: "All caught up"; role: "label"; strong: true; color: Theme.palette.bright }
@@ -74,25 +74,23 @@ Column {
                     readonly property bool open: view.expanded === modelData.key && stacked
                     readonly property int edges: Math.min(2, items.length - 1)
                     width: groups.width
-                    // Expanding and collapsing resize the stack while one state fades into the other.
+                    // Expanding and collapsing resize the stack along Theme.springs.glide.
                     height: Math.max(0, size.value)
                     clip: true
-                    Follow { id: size; goal: group.open ? frame.height : collapsed.height }
-                    // Expanded: one frame holds the app's header and its cards. A click on a card
-                    // acts on it as usual; anywhere else in the frame collapses the stack.
+                    Follow { id: size; goal: group.open ? frame.height : collapsed.height; spec: Theme.springs.glide }
+                    // Expanded: borderless tonal frame holding the app's header, delicate divider and cards.
                     Rectangle {
                         id: frame
                         opacity: group.open ? 1 : 0
                         visible: opacity > 0
                         enabled: group.open
-                        Behavior on opacity { NumberAnimation { duration: Theme.motionRow; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionRow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
                         width: parent.width
                         height: frameBody.implicitHeight + 12
                         // Concentric with the cards inside it, 6 px in.
                         radius: Theme.cardRadius + 6
                         // Never lit itself: only the cards inside it show hover.
                         color: Theme.fade(Theme.palette.text, .04)
-                        border.color: Theme.fade(Theme.palette.text, .08)
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
@@ -128,6 +126,10 @@ Column {
                                     onClicked: Notifications.clear(group.modelData.key)
                                 }
                             }
+                            Rectangle {
+                                width: parent.width; height: 1
+                                color: Theme.palette.divider
+                            }
                             Repeater {
                                 // Kept while collapsed so the frame can fade out whole.
                                 model: group.stacked ? group.items : []
@@ -149,12 +151,12 @@ Column {
                         opacity: group.open ? 0 : 1
                         visible: opacity > 0
                         enabled: !group.open
-                        Behavior on opacity { NumberAnimation { duration: Theme.motionRow; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionRow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
                         width: parent.width
                         height: top.height + group.edges * 6
                         Repeater {
                             model: group.edges
-                            // Each edge shows only below the one above it (the cards are translucent).
+                            // Each edge shows only below the one above it as layered paper sheets.
                             delegate: Item {
                                 id: edge
                                 required property int index
@@ -165,10 +167,11 @@ Column {
                                     x: 8 * (edge.index + 1); y: 6 - 2 * Theme.cardRadius
                                     width: edge.width - 2 * x; height: 2 * Theme.cardRadius
                                     radius: Theme.cardRadius
-                                    // The edges light up with the card on top of them.
+                                    // The edges lift with the card on top of them.
                                     color: top.hovered ? Qt.tint(Theme.palette.card, Theme.fade(Theme.palette.text, Theme.hoverAlpha)) : Theme.palette.card
-                                    opacity: edge.index === 0 ? .9 : .6
-                                    border.color: Theme.fade(Theme.palette.text, top.hovered ? .12 : .08)
+                                    opacity: edge.index === 0 ? .88 : .58
+                                    border.width: 1
+                                    border.color: Theme.palette.divider
                                     Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
                                 }
                             }

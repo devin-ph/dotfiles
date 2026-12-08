@@ -27,7 +27,7 @@ Singleton {
         return recent.length ? severityOf(Math.round(recent.reduce((a, b) => a + b, 0) / recent.length) + "%", 80, 95) : "normal";
     }
     readonly property string memorySeverity: severityOf(memory, 85, 95)
-    readonly property string diskSeverity: severityOf(disk, 90, 97)
+    readonly property string diskSeverity: severityOf(disk, 90, 98)
     function severityFor(key: string): string {
         return key === "CPU" ? cpuSeverity : key === "GPU" ? gpuSeverity : key === "MEM" ? memorySeverity : diskSeverity;
     }
@@ -36,6 +36,7 @@ Singleton {
     property var cpuHistory: []
     property var gpuHistory: []
     property var memoryHistory: []
+    property var diskHistory: []
     function push(history: var, value: string, interval: int): var {
         const m = value.match(/^(\d+(?:\.\d+)?)%/);
         const next = history.concat([m ? Math.max(0, Math.min(100, Number(m[1]))) : NaN]);
@@ -43,7 +44,7 @@ Singleton {
         return next.length > keep ? next.slice(next.length - keep) : next;
     }
     function historyFor(key: string): var {
-        return key === "CPU" ? cpuHistory : key === "GPU" ? gpuHistory : key === "MEM" ? memoryHistory : [];
+        return key === "CPU" ? cpuHistory : key === "GPU" ? gpuHistory : key === "MEM" ? memoryHistory : diskHistory;
     }
     // Used fraction of the root filesystem, for the disk meter.
     property real diskFraction: -1
@@ -87,21 +88,30 @@ Singleton {
         id: diskstats
         path: "/proc/diskstats"
         onLoaded: {
-            let read = 0, written = 0;
+            let read = 0, written = 0, ioMs = 0;
             for (const line of text().split("\n")) {
                 const f = line.trim().split(/\s+/);
-                if (f.length < 10 || !/^(nvme\d+n\d+|sd[a-z]+|vd[a-z]+|mmcblk\d+)$/.test(f[2])) continue;
-                read += Number(f[5]) * 512; written += Number(f[9]) * 512;
+                if (f.length < 13 || !/^(nvme\d+n\d+|sd[a-z]+|vd[a-z]+|mmcblk\d+)$/.test(f[2])) continue;
+                read += Number(f[5]) * 512;
+                written += Number(f[9]) * 512;
+                ioMs += Number(f[12]);
             }
             const now = Date.now(), last = root.diskTotals;
             if (last && now > last.at) {
-                const seconds = (now - last.at) / 1000;
+                const elapsedMs = now - last.at;
+                const seconds = elapsedMs / 1000;
                 root.diskRead = Math.max(0, (read - last.read) / seconds);
                 root.diskWrite = Math.max(0, (written - last.written) / seconds);
                 root.diskReadHistory = root.pushRaw(root.diskReadHistory, root.diskRead);
                 root.diskWriteHistory = root.pushRaw(root.diskWriteHistory, root.diskWrite);
+                // Active I/O utilization % (Windows Task Manager "Active time" / iostat %util).
+                const util = Math.max(0, Math.min(100, Math.round(100 * Math.max(0, ioMs - last.ioMs) / elapsedMs)));
+                root.disk = util + "%";
+                root.diskHistory = root.push(root.diskHistory, root.disk, 2000);
+            } else if (root.disk === "n/a") {
+                root.disk = "0%";
             }
-            root.diskTotals = {at: now, read: read, written: written};
+            root.diskTotals = {at: now, read: read, written: written, ioMs: ioMs};
         }
     }
     Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: diskstats.reload() }
@@ -172,15 +182,13 @@ Singleton {
                 const row = text.trim().split("\n").pop().trim().split(/\s+/).map(Number);
                 const total = row[0], used = row[1], available = row[2];
                 if (row.length !== 3 || !row.every(Number.isFinite) || !(total > 0 && used >= 0 && used <= total && available >= 0)) {
-                    root.disk = "n/a"; root.diskHint = "Disk data unavailable"; return;
+                    root.diskHint = "Disk data unavailable"; return;
                 }
-                // used/total, not df's percentage excluding reserved blocks.
-                root.disk = Math.floor(100 * used / total) + "%";
                 root.diskFraction = used / total;
                 root.diskHint = "Disk /: " + root.gib(used) + " / " + root.gib(total) + "\nAvailable: " + root.gib(available);
             }
         }
-        onExited: code => { if (code !== 0) { root.disk = "n/a"; root.diskHint = "Disk data unavailable"; } }
+        onExited: code => { if (code !== 0) { root.diskHint = "Disk data unavailable"; } }
     }
     Timer { interval: 2000; running: true; repeat: true; onTriggered: mem.reload() }
     Timer { interval: 5000; running: true; repeat: true; onTriggered: if (!gpuProcess.running) gpuProcess.running = true }

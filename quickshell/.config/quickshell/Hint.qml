@@ -58,7 +58,7 @@ PopupWindow {
             id: label
             visible: !root.rows.length
             x: 11; y: 7
-            width: Math.min(340, Math.ceil(implicitWidth))
+            width: Math.min(340, Math.ceil(implicitWidth) + 4)
             text: root.text
             wrapMode: Text.Wrap
             maximumLineCount: 2

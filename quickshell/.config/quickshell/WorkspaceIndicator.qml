@@ -3,11 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-// The workspace indicator: one dot per workspace on this monitor (solid when it has windows,
-// faint when empty). The current workspace's dot blooms into a capsule on a spring and pushes
-// its neighbours aside while the previous one shrinks back to a dot. A new workspace grows in from
-// nothing and a closed one shrinks away; the indicator's width follows every frame, so the
-// island grows and shrinks exactly with it.
+// The workspace indicator (DESIGN.md §6.1): clean round dots for inactive/occupied workspaces and
+// a balanced full-pill active capsule (radius = height / 2, zero irregular distortion) blooming
+// smoothly on Theme.springs.glide with a faint ambient accent glow.
 Item {
     id: root
     required property ShellScreen screen
@@ -82,35 +80,44 @@ Item {
                 readonly property bool current: !!live && live.active
                 readonly property bool occupied: !!workspace && workspace.toplevels.values.length > 0
                 readonly property bool urgent: !!workspace && workspace.urgent
-                // 0 → 1 as the slot grows in, back to 0 as it goes.
+                readonly property color pillAccent: urgent ? Theme.palette.critical : Theme.palette.primary
+                // 0 -> 1 as the slot grows in, back to 0 as it goes.
                 Spring { id: birth; value: slot.fresh ? 0 : 1; target: value; epsilon: .002 }
                 readonly property real born: Math.max(0, birth.value)
-                onLeavingChanged: birth.to(leaving ? 0 : 1, Theme.springs.move)
+                onLeavingChanged: birth.to(leaving ? 0 : 1, Theme.springs.glide)
                 Spring { id: marker; epsilon: .05 }
                 readonly property real markerWidth: marker.value
-                onCurrentChanged: if (root.ready) marker.to(current ? root.capsule : root.dot, Theme.springs.move); else marker.jump(current ? root.capsule : root.dot)
+                onCurrentChanged: if (root.ready) marker.to(current ? root.capsule : root.dot, Theme.springs.glide); else marker.jump(current ? root.capsule : root.dot)
                 readonly property real markerX: (width - markerWidth * born) / 2
                 Component.onCompleted: {
                     if (live) workspace = live;
                     marker.jump(current ? root.capsule : root.dot);
-                    birth.to(leaving ? 0 : 1, Theme.springs.move);
+                    birth.to(leaving ? 0 : 1, Theme.springs.glide);
                 }
                 onBornChanged: if (leaving && born <= 0) Qt.callLater(() => root.forget(slot.wsId))
                 width: (markerWidth + root.gap) * born
                 height: root.height
+
+                // Balanced full-pill capsule (radius = height / 2, zero irregular distortion, zero glow).
                 Rectangle {
+                    id: pill
                     x: slot.markerX
                     anchors.verticalCenter: parent.verticalCenter
                     width: slot.markerWidth * slot.born
-                    height: root.dot * (.5 + .5 * slot.born); radius: height / 2
+                    height: root.dot * (.5 + .5 * slot.born)
+                    radius: height / 2
                     opacity: slot.born
-                    color: slot.urgent ? Theme.palette.critical : slot.current ? Theme.palette.primary
-                        : Theme.fade(Theme.palette.text, slot.occupied ? .62 : .22)
+                    color: slot.urgent ? Theme.palette.critical
+                        : slot.current ? Theme.palette.primary
+                        : Theme.fade(Theme.palette.text, (slot.occupied ? .56 : .24) + (mouse.containsMouse ? .16 : 0))
                     Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionIsland; easing.type: Easing.OutQuint } }
                 }
+
                 MouseArea {
+                    id: mouse
                     anchors.fill: parent
                     enabled: !!slot.live
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: slot.live.activate()
                     onWheel: event => { root.scroll(event.angleDelta.y); event.accepted = true; }

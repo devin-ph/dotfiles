@@ -90,7 +90,8 @@ PanelWindow {
         GlassSurface {
             id: label
             visible: root.lit.width > 0
-            material: "control"
+            material: "veil"
+            radius: Theme.controlRadius
             shadow: true
             width: labelRow.implicitWidth + 16; height: 26
             x: Math.max(6, Math.min(root.width - width - 6, Capture.mode === "window" ? root.lit.x + 8 : root.lit.x))
@@ -140,9 +141,9 @@ PanelWindow {
             }
             onExited: if (!root.dragging) root.pointer = Qt.point(-1, -1)
         }
-        // The toolbar: a glass capsule at the bottom centre, icons only (hints on hover): capture or
-        // record, region or window, the whole screen at once, cancel. It never changes width:
-        // recording's sound switches sit in a pill of their own that slides out beside it.
+        // The toolbar: a glass capsule at the bottom centre with inline labels (zero hover Hints):
+        // capture or record, region or window, the whole screen at once, cancel. It never changes
+        // width: recording's sound switches sit in a pill of their own that slides out beside it.
         Item {
             id: toolbar
             anchors.horizontalCenter: parent.horizontalCenter
@@ -159,9 +160,9 @@ PanelWindow {
             }
             GlassSurface {
                 id: bar
-                material: "sheet"
+                material: "veil"
                 shadow: true
-                radius: height / 2
+                radius: Theme.sheetRadius
                 width: tools.implicitWidth + 14; height: tools.implicitHeight + 14
                 HoverHandler { id: barHover }
                 Row {
@@ -169,33 +170,34 @@ PanelWindow {
                     anchors.centerIn: parent
                     spacing: 8
                     IconTrack {
-                        model: [{key: "capture", symbol: "local/camera", hint: "Capture"},
+                        model: [{key: "capture", symbol: "local/camera", label: "Capture"},
                             // One recording at a time.
-                            {key: "record", symbol: "local/video-camera", hint: "Record", enabled: !Recorder.recording && !Recorder.starting}]
+                            {key: "record", symbol: "local/video-camera", label: "Record", enabled: !Recorder.recording && !Recorder.starting}]
                         current: Capture.record ? "record" : "capture"
                         accent: root.accent
                         onChosen: key => Capture.record = key === "record"
                     }
                     IconTrack {
-                        model: [{key: "region", symbol: "local/selection", hint: "Region"},
-                            {key: "window", symbol: "local/app-window", hint: "Window"}]
+                        model: [{key: "region", symbol: "local/selection", label: "Region"},
+                            {key: "window", symbol: "local/app-window", label: "Window"}]
                         current: Capture.mode
                         accent: root.accent
                         onChosen: key => Capture.mode = key
                     }
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
-                        ControlButton {
-                            round: true; implicitWidth: 36; implicitHeight: 36
+                        spacing: 4
+                        LabelButton {
+                            implicitHeight: 36
                             symbol: "local/monitor"
-                            hint: "Screen"
+                            label: "Screen"
+                            Accessible.name: "Screen"
                             onClicked: Capture.takeScreen()
                         }
                         ControlButton {
-                            round: true; implicitWidth: 36; implicitHeight: 36
+                            implicitWidth: 36; implicitHeight: 36
                             symbol: "window-close"
-                            hint: "Cancel"
+                            Accessible.name: "Cancel"
                             onClicked: Capture.cancel()
                         }
                     }
@@ -211,32 +213,34 @@ PanelWindow {
             }
             GlassSurface {
                 id: sound
-                material: "sheet"
+                material: "veil"
                 shadow: true
-                radius: height / 2
+                radius: Theme.sheetRadius
                 width: switches.implicitWidth + 14; height: bar.height
-                x: bar.width + (Capture.record ? 10 : -width / 2)
+                Follow { id: soundX; goal: bar.width + (Capture.record ? 10 : -sound.width / 2); spec: Theme.springs.glide }
+                x: soundX.value
                 opacity: Capture.record ? 1 : 0
                 visible: opacity > 0
-                Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutQuint } }
-                Behavior on opacity { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
                 HoverHandler { id: soundHover }
                 Row {
                     id: switches
                     anchors.centerIn: parent
-                    spacing: 2
-                    ControlButton {
-                        round: true; implicitWidth: 36; implicitHeight: 36
+                    spacing: 4
+                    LabelButton {
+                        implicitHeight: 36
                         symbol: Capture.systemAudio ? "audio-volume-high" : "audio-volume-muted"
-                        hint: "System audio"
+                        label: "Audio"
+                        Accessible.name: "System audio"
                         accent: root.accent
                         selected: Capture.systemAudio
                         onClicked: Capture.systemAudio = !Capture.systemAudio
                     }
-                    ControlButton {
-                        round: true; implicitWidth: 36; implicitHeight: 36
+                    LabelButton {
+                        implicitHeight: 36
                         symbol: Capture.microphone ? "audio-input-microphone" : "microphone-sensitivity-muted"
-                        hint: "Microphone"
+                        label: "Mic"
+                        Accessible.name: "Microphone"
                         accent: root.accent
                         selected: Capture.microphone
                         onClicked: Capture.microphone = !Capture.microphone

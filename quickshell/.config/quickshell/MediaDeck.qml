@@ -15,12 +15,12 @@ Item {
     id: root
     property Item keyScope: null
     readonly property var forward: keyScope ? [keyScope] : []
-    readonly property var players: Media.allPlayers
+    readonly property var players: Media.deckPlayers
     // The sheet's tone (Theme.toneFor), as the mixer's sliders; it follows the palette live.
     readonly property color accent: Theme.toneFor(root)
     // The player picked with the arrows; until then (each time the sheet opens) and once it
-    // goes, a playing one leads (Media.allPlayers lists Spotify first, so of several playing
-    // players Spotify wins); with none playing, the one that played last.
+    // goes, a playing one leads (Media.deckPlayers lists Spotify first, and includes web/browser
+    // players only while actively playing); with none playing, the one that played last.
     property string chosenName: ""
     readonly property var player: players.find(p => p.dbusName === chosenName)
         || players.find(p => p.isPlaying) || players.find(p => p.dbusName === Media.lastPlayedName)
@@ -65,6 +65,7 @@ Item {
     }
 
     width: parent ? parent.width : 0
+    readonly property bool compactLayout: width > 0 && width < 300
     implicitHeight: column.implicitHeight
     visible: players.length > 0
     // Its parts, which the sheet brings in one by one as it opens.
@@ -90,77 +91,9 @@ Item {
                 SymbolIcon { anchors.fill: parent; visible: !appImage.visible; name: "audio-x-generic"; category: "mimetypes"; ink: root.accent }
             }
             UiText {
-                Layout.minimumWidth: 0; elide: Text.ElideRight
+                Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight
                 role: "label"; strong: true; color: Theme.palette.bright
                 text: root.player ? Media.shortName(root.player) : ""
-            }
-            Item { Layout.fillWidth: true }
-            // What Spotify plays next, opposite the app's name, as a card: its cover, title and
-            // artist, and the skip glyph that says a click plays it.
-            AbstractButton {
-                id: upNext
-                readonly property var next: root.player && Media.followed(root.player) ? UpNext.next : ({})
-                visible: !!next.title
-                Layout.maximumWidth: root.width * .62
-                implicitWidth: Math.min(Layout.maximumWidth, nextRow.implicitWidth + 14)
-                implicitHeight: 44
-                hoverEnabled: true
-                focusPolicy: Qt.TabFocus
-                Keys.forwardTo: root.forward
-                Accessible.name: "Up next · " + (next.title || "") + (next.artist ? " · " + next.artist : "")
-                onClicked: if (root.player && root.player.canGoNext) root.player.next()
-                Spring { id: nextPress; value: 1; target: 1; epsilon: .0005 }
-                scale: nextPress.value
-                onPressedChanged: nextPress.to(pressed ? .96 : 1, Theme.springs.press)
-                background: Rectangle {
-                    radius: Theme.cardRadius
-                    color: Theme.fade(Theme.palette.text, upNext.down ? .14 : upNext.hovered ? .11 : .06)
-                    border.width: upNext.visualFocus ? Theme.focusWidth : 0; border.color: Theme.palette.focus
-                    Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
-                }
-                contentItem: Item {
-                    RowLayout {
-                        id: nextRow
-                        anchors.fill: parent; anchors.leftMargin: 4; anchors.rightMargin: 10
-                        spacing: 9
-                        Item {
-                            Layout.preferredWidth: 36; Layout.preferredHeight: 36
-                            Rectangle { anchors.fill: parent; radius: 7; color: Theme.fade(root.accent, .2) }
-                            // A mask has to be a layer of its own, or MultiEffect hides the whole image.
-                            Rectangle { id: nextMask; anchors.fill: parent; radius: 7; visible: false; layer.enabled: true }
-                            Image {
-                                anchors.fill: parent
-                                source: upNext.next.art || ""; sourceSize.width: 72; sourceSize.height: 72
-                                asynchronous: true; fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready
-                                layer.enabled: true
-                                layer.effect: MultiEffect { maskEnabled: true; maskSource: nextMask; maskThresholdMin: .5; maskSpreadAtMin: 1 }
-                            }
-                        }
-                        ColumnLayout {
-                            Layout.fillWidth: true; Layout.minimumWidth: 0
-                            spacing: 0
-                            UiText {
-                                id: nextTitle
-                                Layout.fillWidth: true; Layout.minimumWidth: 0
-                                text: upNext.next.title || ""; role: "body"; strong: true; elide: Text.ElideRight
-                                color: Theme.palette.bright
-                            }
-                            UiText {
-                                id: nextArtist
-                                Layout.fillWidth: true; Layout.minimumWidth: 0
-                                visible: text.length > 0
-                                text: upNext.next.artist || ""; role: "supporting"; elide: Text.ElideRight
-                            }
-                        }
-                        SymbolIcon {
-                            Layout.preferredWidth: 14; Layout.preferredHeight: 14
-                            name: "media-skip-forward"; filled: true
-                            ink: upNext.hovered ? root.accent : Theme.palette.muted
-                        }
-                    }
-                }
-                // The full names when the card cuts them.
-                Hint { owner: upNext; requested: upNext.hovered && (nextTitle.truncated || nextArtist.truncated); text: "Up next · " + (upNext.next.title || "") + (upNext.next.artist ? "\n" + upNext.next.artist : "") }
             }
         }
 
@@ -172,20 +105,21 @@ Item {
             clip: true
             RowLayout {
                 id: trackRow
-                width: parent.width; spacing: 14
+                width: parent.width; spacing: root.compactLayout ? 12 : 14
                 Item {
-                    Layout.preferredWidth: 84; Layout.preferredHeight: 84
+                    Layout.preferredWidth: root.compactLayout ? 74 : 84
+                    Layout.preferredHeight: root.compactLayout ? 74 : 84
                     RectangularShadow { anchors.fill: parent; radius: 12; blur: 16; offset.y: 4; color: Theme.palette.shadow; visible: cover.ready }
                     Rectangle {
                         anchors.fill: parent; radius: 12
                         color: Theme.fade(root.accent, .14)
-                        SymbolIcon { anchors.centerIn: parent; width: 30; height: 30; name: "audio-x-generic"; category: "mimetypes"; ink: root.accent; visible: !cover.ready }
+                        SymbolIcon { anchors.centerIn: parent; width: 28; height: 28; name: "audio-x-generic"; category: "mimetypes"; ink: root.accent; visible: !cover.ready }
                     }
-                    CoverArt { id: cover; anchors.fill: parent; source: root.art; sourceSize: 192; visible: false; layer.enabled: true }
+                    CoverArt { id: cover; anchors.fill: parent; source: root.art; owner: root.player ? root.player.dbusName : ""; sourceSize: 192; visible: false; layer.enabled: true }
                     MultiEffect {
                         anchors.fill: parent; source: cover
                         opacity: cover.ready ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+                        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
                         maskEnabled: true; maskSource: coverMask
                     }
                     Rectangle { id: coverMask; anchors.fill: parent; radius: 12; visible: false; layer.enabled: true }
@@ -194,7 +128,7 @@ Item {
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.alignment: Qt.AlignVCenter
                     spacing: 3
                     UiText {
-                        width: parent.width; role: "title"; face: "display"; font.pixelSize: 17
+                        width: parent.width; role: "title"; face: "display"; font.pixelSize: root.compactLayout ? 16 : 17
                         color: Theme.palette.bright; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                         text: root.player ? Media.clean(root.player.trackTitle) || "Untitled track" : ""
                     }
@@ -212,8 +146,8 @@ Item {
             }
             ParallelAnimation {
                 id: slide
-                NumberAnimation { target: trackRow; property: "x"; from: root.direction * 36; to: 0; duration: Theme.motionPopup + 80; easing.type: Easing.OutQuint }
-                NumberAnimation { target: trackRow; property: "opacity"; from: 0; to: 1; duration: Theme.motionPopup + 80; easing.type: Easing.OutCubic }
+                NumberAnimation { target: trackRow; property: "x"; from: root.direction * 32; to: 0; duration: Theme.motionPopup + 80; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass }
+                NumberAnimation { target: trackRow; property: "opacity"; from: 0; to: 1; duration: Theme.motionPopup + 80; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass }
             }
         }
 
@@ -256,11 +190,11 @@ Item {
             }
             Row {
                 anchors.centerIn: parent
-                spacing: 14
+                spacing: root.compactLayout ? 10 : 14
                 ControlButton {
                     anchors.verticalCenter: parent.verticalCenter
                     Keys.forwardTo: root.forward
-                    implicitWidth: 38; implicitHeight: 38
+                    implicitWidth: 36; implicitHeight: 36
                     symbol: "media-skip-backward"; category: "actions"; accent: root.accent
                     enabled: !!root.player && root.player.canGoPrevious
                     Accessible.name: "Previous track"
@@ -269,7 +203,8 @@ Item {
                 AbstractButton {
                     id: playButton
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitWidth: 48; implicitHeight: 48
+                    implicitWidth: root.compactLayout ? 44 : 48
+                    implicitHeight: root.compactLayout ? 44 : 48
                     focusPolicy: Qt.TabFocus
                     Keys.forwardTo: root.forward
                     enabled: !!root.player && root.player.canTogglePlaying
@@ -277,8 +212,10 @@ Item {
                     opacity: enabled ? 1 : Theme.disabledOpacity
                     Accessible.name: root.playing ? "Pause" : "Play"
                     onClicked: root.player.togglePlaying()
-                    scale: down ? .94 : hovered ? 1.05 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+                    Spring { id: playScale; value: 1; target: 1; epsilon: .0005 }
+                    scale: playScale.value
+                    onDownChanged: playScale.to(down ? .975 : hovered ? 1.04 : 1, Theme.springs.press)
+                    onHoveredChanged: if (!down) playScale.to(hovered ? 1.04 : 1, Theme.springs.press)
                     background: Rectangle {
                         radius: width / 2; color: root.accent
                         border.width: playButton.visualFocus ? Theme.focusWidth : 0; border.color: Theme.palette.focus
@@ -290,7 +227,7 @@ Item {
                 ControlButton {
                     anchors.verticalCenter: parent.verticalCenter
                     Keys.forwardTo: root.forward
-                    implicitWidth: 38; implicitHeight: 38
+                    implicitWidth: 36; implicitHeight: 36
                     symbol: "media-skip-forward"; category: "actions"; accent: root.accent
                     enabled: !!root.player && root.player.canGoNext
                     Accessible.name: "Next track"
@@ -343,6 +280,72 @@ Item {
             }
         }
 
+        // Up next: full-width quiet Washi strip beneath the controls (clicking skips to it).
+        AbstractButton {
+            id: upNext
+            readonly property var next: root.player && Media.followed(root.player) ? UpNext.next : ({})
+            visible: !!next.title
+            width: parent.width
+            implicitHeight: 44
+            hoverEnabled: true
+            focusPolicy: Qt.TabFocus
+            Keys.forwardTo: root.forward
+            Accessible.name: "Up next · " + (next.title || "") + (next.artist ? " · " + next.artist : "")
+            onClicked: if (root.player && root.player.canGoNext) root.player.next()
+            Spring { id: nextPress; value: 1; target: 1; epsilon: .0005 }
+            scale: nextPress.value
+            onPressedChanged: nextPress.to(pressed ? .985 : 1, Theme.springs.press)
+            background: Rectangle {
+                radius: Theme.cardRadius
+                color: upNext.down || upNext.hovered ? Theme.palette.cardRaised : Theme.palette.card
+                border.width: upNext.visualFocus ? Theme.focusWidth : 1
+                border.color: upNext.visualFocus ? Theme.palette.focus : Theme.palette.divider
+                Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+            }
+            contentItem: Item {
+                RowLayout {
+                    id: nextRow
+                    anchors.fill: parent; anchors.leftMargin: 6; anchors.rightMargin: 10
+                    spacing: 9
+                    Item {
+                        Layout.preferredWidth: 32; Layout.preferredHeight: 32
+                        Rectangle { anchors.fill: parent; radius: 7; color: Theme.fade(root.accent, .18) }
+                        Rectangle { id: nextMask; anchors.fill: parent; radius: 7; visible: false; layer.enabled: true }
+                        Image {
+                            anchors.fill: parent
+                            source: upNext.next.art || ""; sourceSize.width: 64; sourceSize.height: 64
+                            asynchronous: true; fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready
+                            layer.enabled: true
+                            layer.effect: MultiEffect { maskEnabled: true; maskSource: nextMask; maskThresholdMin: .5; maskSpreadAtMin: 1 }
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        spacing: 1
+                        UiText {
+                            id: nextTitle
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            text: upNext.next.title || ""; role: "body"; strong: true; elide: Text.ElideRight
+                            color: Theme.palette.bright
+                        }
+                        UiText {
+                            id: nextArtist
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            visible: text.length > 0
+                            text: upNext.next.artist || ""; role: "supporting"; elide: Text.ElideRight
+                        }
+                    }
+                    UiText {
+                        role: "micro"
+                        text: "NEXT"
+                        font.letterSpacing: 0.7
+                        color: upNext.hovered ? root.accent : Theme.palette.muted
+                        Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
+                    }
+                }
+            }
+        }
+
         // Stepping between players: arrows either side of a dot per player.
         RowLayout {
             width: parent.width; spacing: 0
@@ -351,8 +354,7 @@ Item {
                 Keys.forwardTo: root.forward
                 implicitWidth: 28; implicitHeight: 28; compact: true
                 symbol: "local/caret-left"; accent: root.accent
-                hint: "Previous player"
-                Accessible.name: hint
+                Accessible.name: "Previous player"
                 onClicked: root.go(-1)
             }
             Item {
@@ -368,9 +370,9 @@ Item {
                             readonly property bool current: index === root.index
                             readonly property var dotPlayer: root.players[index] || null
                             anchors.verticalCenter: parent.verticalCenter
-                            width: current ? 18 : 6; height: 6; radius: 3
+                            width: dotWidth.value; height: 6; radius: 3
+                            Follow { id: dotWidth; goal: dot.current ? 18 : 6; spec: Theme.springs.glide }
                             color: current ? root.accent : Theme.fade(Theme.palette.text, dotPlayer && dotPlayer.isPlaying ? .45 : .2)
-                            Behavior on width { NumberAnimation { duration: Theme.motionPopup; easing.type: Easing.OutQuint } }
                             Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
                             MouseArea {
                                 anchors.fill: parent; anchors.margins: -5
@@ -385,8 +387,7 @@ Item {
                 Keys.forwardTo: root.forward
                 implicitWidth: 28; implicitHeight: 28; compact: true
                 symbol: "local/caret-right"; accent: root.accent
-                hint: "Next player"
-                Accessible.name: hint
+                Accessible.name: "Next player"
                 onClicked: root.go(1)
             }
         }

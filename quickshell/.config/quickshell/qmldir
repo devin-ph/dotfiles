@@ -2,6 +2,7 @@ singleton Theme 1.0 Theme.qml
 singleton Metrics 1.0 Metrics.qml
 Bar 1.0 Bar.qml
 CalendarPopup 1.0 CalendarPopup.qml
+CenterSheet 1.0 CenterSheet.qml
 ClockDisplay 1.0 ClockDisplay.qml
 ControlCluster 1.0 ControlCluster.qml
 GlassSurface 1.0 GlassSurface.qml
@@ -17,7 +18,6 @@ PlayMorph 1.0 PlayMorph.qml
 RefreshButton 1.0 RefreshButton.qml
 ThinBar 1.0 ThinBar.qml
 singleton Lyrics 1.0 Lyrics.qml
-singleton NightLight 1.0 NightLight.qml
 singleton UpNext 1.0 UpNext.qml
 UiText 1.0 UiText.qml
 PopupSheet 1.0 PopupSheet.qml
@@ -97,9 +97,7 @@ OutputPanel 1.0 OutputPanel.qml
 InputPanel 1.0 InputPanel.qml
 SheetPage 1.0 SheetPage.qml
 PanelButton 1.0 PanelButton.qml
-DisplayPanel 1.0 DisplayPanel.qml
 LevelRow 1.0 LevelRow.qml
-IslandHighlight 1.0 IslandHighlight.qml
 Follow 1.0 Follow.qml
 RightSheet 1.0 RightSheet.qml
 ArtTone 1.0 ArtTone.qml

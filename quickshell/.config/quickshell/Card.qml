@@ -25,8 +25,6 @@ Item {
         anchors.fill: parent
         radius: Theme.cardRadius
         color: Theme.palette.card
-        border.width: 1
-        border.color: Theme.fade(Theme.palette.text, .05)
     }
     ColumnLayout {
         id: column
@@ -47,7 +45,7 @@ Item {
                 visible: root.symbol.length > 0 && !root.iconSource.length
                 Layout.preferredWidth: 28; Layout.preferredHeight: 28
                 radius: 14
-                color: Theme.fade(root.tone, .18)
+                color: Theme.fade(root.tone, Theme.selectedAlpha)
                 SymbolIcon { anchors.centerIn: parent; width: 15; height: 15; name: root.symbol; category: root.category; ink: root.tone; filled: root.filled }
             }
             ColumnLayout {

@@ -16,16 +16,19 @@ Item {
     readonly property var result: Lyrics.resultFor(player)
     readonly property bool synced: !!result && result.kind === "synced"
     readonly property bool plain: !!result && result.kind === "plain"
+    readonly property bool loading: !!player && trackKey.length > 0 && (!result || result.kind === "loading")
+    readonly property bool instrumental: !!result && result.kind === "instrumental"
     readonly property var lines: synced || plain ? result.lines : []
     readonly property bool shown: lines.length > 0
+    readonly property bool hasLyrics: shown
     readonly property bool canSeek: synced && !!player && player.canSeek && player.positionSupported
     // The line being sung, or -1 before the first.
     property int current: -1
     property bool following: true
     // Lines turn a moment early: the eye expects the words with the voice, not after it.
     readonly property real lead: .2
-    // About four lines: the one being sung with a little of what comes before and after.
-    implicitHeight: shown ? 132 : 0
+    // About four editorial serif lines: the active line with calm context above and below.
+    implicitHeight: shown ? 148 : 0
 
     // Asked for once the track's metadata settles, whichever player the deck shows.
     readonly property string trackKey: Lyrics.keyOf(Lyrics.trackOf(player))
@@ -55,7 +58,7 @@ Item {
     }
     function follow(instant: bool): void {
         if (!following) return;
-        if (instant) scroll.jump(restingY()); else scroll.to(restingY(), Theme.springs.move);
+        if (instant) scroll.jump(restingY()); else scroll.to(restingY(), Theme.springs.glide);
     }
     function seek(seconds: real): void {
         if (!canSeek) return;
@@ -98,6 +101,46 @@ Item {
     }
 
     HoverHandler { id: reading }
+    // Calm Ma placeholder when lyrics are loading, instrumental, or unavailable.
+    Column {
+        anchors.centerIn: parent
+        width: Math.max(0, parent.width - 24)
+        spacing: 10
+        visible: !root.shown
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 7
+            visible: root.loading
+            Repeater {
+                model: 3
+                delegate: Rectangle {
+                    id: loadDot
+                    required property int index
+                    width: 6; height: 6; radius: 3
+                    color: Theme.palette.muted
+                    SequentialAnimation on opacity {
+                        running: root.visible && !root.shown && root.loading
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: loadDot.index * 160 }
+                        NumberAnimation { from: .25; to: .85; duration: 520; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: .25; duration: 520; easing.type: Easing.InOutSine }
+                        PauseAnimation { duration: (2 - loadDot.index) * 160 }
+                    }
+                }
+            }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: !root.loading
+            textFormat: Text.PlainText
+            text: root.instrumental ? "Instrumental" : "No lyrics available"
+            font.family: Theme.serifFont
+            font.italic: true
+            font.pixelSize: 15
+            color: Theme.palette.muted
+            opacity: .68
+        }
+    }
     Item {
         id: frame
         anchors.fill: parent
@@ -114,8 +157,9 @@ Item {
             contentWidth: width; contentHeight: column.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            // The lines are laid out after they arrive (and again at a new width): place the view then.
+            // The lines are laid out after they arrive (and again at a new width/height): place the view then.
             onContentHeightChanged: if (root.following) root.follow(true)
+            onHeightChanged: if (root.following) root.follow(true)
             onMovementStarted: { root.following = false; resume.restart(); }
             onMovementEnded: resume.restart()
             Column {
@@ -141,19 +185,25 @@ Item {
                             color: Theme.fade(Theme.palette.text, pointer.containsMouse && root.canSeek && !line.isBreak ? Theme.hoverAlpha : 0)
                             Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
                         }
-                        UiText {
+                        Text {
                             id: words
                             visible: !line.isBreak
                             x: 8; y: 5; width: parent.width - 16
+                            textFormat: Text.PlainText
                             text: line.modelData.text
-                            role: "title"; face: "display"; font.pixelSize: 16
+                            font.family: Theme.serifFont
+                            font.pixelSize: 17
+                            font.weight: line.now ? Font.Medium : Font.Normal
+                            font.letterSpacing: .1
+                            lineHeight: 1.28
                             wrapMode: Text.Wrap
-                            color: Theme.palette.bright
-                            opacity: !root.synced ? .82 : line.now ? 1 : line.sung ? .26 : .44
+                            color: line.now ? Theme.palette.bright : Theme.palette.text
+                            opacity: !root.synced ? .85 : line.now ? 1.0 : line.sung ? .38 : .52
                             transformOrigin: Item.Left
-                            scale: !root.synced || line.now ? 1 : .9
-                            Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                            Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                            scale: !root.synced || line.now ? 1.0 : .95
+                            Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionPopup } }
+                            Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
+                            Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
                         }
                         // A pause: three dots that breathe while it lasts.
                         Row {
@@ -202,27 +252,30 @@ Item {
         readonly property var line: root.current >= 0 ? root.lines[root.current] : null
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.away < 0 ? 4 : parent.height - height - 4
-        width: Math.min(parent.width - 24, words.implicitWidth + 24); height: 26
+        width: Math.min(parent.width - 24, pinnedWords.implicitWidth + 24); height: 28
         enabled: wanted
         opacity: wanted ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveGlass } }
         Spring { id: lift; value: 1; target: 1; epsilon: .0005 }
         scale: lift.value
-        onPressedChanged: lift.to(pressed ? .96 : 1, Theme.springs.press)
+        onPressedChanged: lift.to(pressed ? .975 : 1, Theme.springs.press)
         hoverEnabled: true
         focusPolicy: Qt.TabFocus
-        Accessible.name: words.text
+        Accessible.name: pinnedWords.text
         onClicked: root.resumeNow()
         background: Rectangle {
             radius: height / 2
-            color: Theme.mix(Theme.palette.card, Theme.toneFor(pinned), pinned.hovered ? .30 : .20)
+            color: Theme.mix(Theme.palette.card, Theme.toneFor(pinned), pinned.hovered ? .24 : .16)
             border.width: pinned.visualFocus ? Theme.focusWidth : 0; border.color: Theme.palette.focus
             Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.motionFast } }
         }
-        contentItem: UiText {
-            id: words
+        contentItem: Text {
+            id: pinnedWords
+            textFormat: Text.PlainText
             text: pinned.line && pinned.line.text.length ? pinned.line.text : "• • •"
-            role: "supporting"; strong: true
+            font.family: Theme.serifFont
+            font.pixelSize: 13
+            font.weight: Font.Medium
             color: Theme.toneFor(pinned)
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight

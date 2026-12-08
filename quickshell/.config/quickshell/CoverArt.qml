@@ -6,16 +6,41 @@ import QtQuick
 Item {
     id: root
     property string source: ""
+    // Changing owner (switching players) clears the previous player's art immediately
+    // instead of waiting for the same-player between-tracks grace timer.
+    property string owner: ""
     property int sourceSize: 192
     property int fillMode: Image.PreserveAspectCrop
     // An image is on screen.
     readonly property bool ready: shown.length > 0
     property string shown: ""
+    property string shownOwner: ""
     property bool front: false
-    onSourceChanged: {
-        if (!source.length) { clear.restart(); return; }
+    function clearNow(): void {
         clear.stop();
-        if (source === shown) return;
+        shown = "";
+        shownOwner = "";
+        a.requested = b.requested = "";
+        a.source = "";
+        b.source = "";
+    }
+    onOwnerChanged: {
+        if (owner === shownOwner) return;
+        clearNow();
+        if (source.length) {
+            a.requested = source;
+            a.source = source;
+            if (a.status === Image.Ready) settle(a);
+        }
+    }
+    onSourceChanged: {
+        if (!source.length) {
+            if (owner !== shownOwner) clearNow();
+            else clear.restart();
+            return;
+        }
+        clear.stop();
+        if (source === shown && owner === shownOwner) return;
         const back = front ? a : b;
         back.requested = source;
         back.source = source;
@@ -26,8 +51,9 @@ Item {
         if (image.requested !== source) return;
         front = image === b;
         shown = source;
+        shownOwner = owner;
     }
-    Timer { id: clear; interval: 1500; onTriggered: { root.shown = ""; a.requested = b.requested = ""; a.source = ""; b.source = ""; } }
+    Timer { id: clear; interval: 1500; onTriggered: root.clearNow() }
     Image {
         id: a
         property string requested: ""

@@ -7,27 +7,31 @@ The Quickshell desktop shell: the top bar on each screen and the surfaces it ope
 ### Bar
 
 **Bar**:
-The strip across the top of each screen, made of three islands.
-_Avoid_: Topbar, panel, waybar
+The continuous, borderless **Shoji veil** strip across the top of each screen, carrying workspaces and the **System pulse** on the left, the **Living centrepiece** in the middle, and quiet controls on the right.
+_Avoid_: Topbar, panel, waybar, island
 
-**Island**:
-One of the bar's three glass surfaces: left (metrics and workspaces), centre (clock) and right (the controls). The left island reads, an icon and a figure per metric; the right one controls, its icons showing their state without figures. Each island has one highlight that marks the control whose sheet is open, in that control's tone.
-_Avoid_: Module group, section, pill
+**Living centrepiece**:
+The middle zone of the **Bar**: at rest it shows the clock and brief date; while media plays it expands smoothly to weave in an organic audio wave and the current track or synced lyric line.
+_Avoid_: Centre island, dynamic island, media pill
+
+**System pulse**:
+The subtle organic micro-visualisation in the **Bar**'s left zone reflecting processor, graphics, memory and disk load without permanent percentage readouts; hovering reveals figures and clicking opens the **System sheet**.
+_Avoid_: Telemetry, stats bar, sensor readout
 
 **Input method**:
-The way fcitx5 types, shown in the right island as a two-letter code: the input method's language in the tone (VI while Ngó Sen or Unikey types), EN in grey on the plain keyboard, whichever of the two comes first in fcitx5's group. A click switches, a right click opens fcitx5's settings, as does its row on the Input page. Each window keeps its own state; the bar follows the focused one.
+The way fcitx5 types, shown in the **Bar**'s right zone as a two-letter code: the input method's language in the **Tone** (VI while Ngó Sen or Unikey types), EN in muted ink on the plain keyboard, whichever of the two comes first in fcitx5's group. A click switches, a right click opens fcitx5's settings. Each window keeps its own state; the **Bar** follows the focused one.
 _Avoid_: Keyboard layout, IME indicator
 
 **Control cluster**:
-The audio, network and battery icons in the right island, read as one control that opens the control centre; each keeps its own hint, and audio its scroll and right click. While an app captures the microphone, a microphone icon leads it (its hint names the apps; a right click mutes). The right island reads, in order: the recording's red dot while a recording runs, now playing, the input method, the control cluster, the bell and power, every icon at one even pitch.
+The audio, network and battery icons in the **Bar**'s right zone, read as one control that opens the **Control centre**; each keeps its own **Hint**, and audio its scroll and right click. While an app captures the microphone, a microphone icon leads it (its **Hint** names the apps; a right click mutes). The right zone reads, in order: the recording's red dot while a **Recording** runs, the **Input method**, the **Control cluster**, the bell and power, every icon at one even pitch.
 _Avoid_: Tray, status area
 
 **Workspace indicator**:
-The row of dots in the left island, one per workspace on that screen (solid when it has windows, faint when empty), and the single capsule that slides to the current one.
+The row of organic marks in the **Bar**'s left zone, one per workspace on that screen (solid when it has windows, faint when empty), with the current one blooming smoothly into a soft pebble.
 _Avoid_: Workspace pills, workspace buttons
 
 **Metric**:
-A system reading shown in the left island as an icon and a percentage: processor, graphics, memory or disk.
+A system reading (processor, graphics, memory or disk) reflected on the **Bar** through the **System pulse**, with exact percentages shown in its **Hint** and the **System sheet**.
 _Avoid_: Stat, sensor, telemetry item
 
 **Metric history**:
@@ -39,12 +43,8 @@ How alarming a reading is: normal, warning or critical. It is the only thing tha
 _Avoid_: Level, alert state
 
 **Charge limit**:
-An option, off by default, that stops charging at 80% instead of 100%, switched in the Battery panel and on the Power page; the choice is remembered across boots. On the charger at that charge the battery reads "Held at 80%", which is not a fault; turned on above 80%, it holds the charge where it is, since the battery is not drained down to the limit.
+An option, off by default, that stops charging at 80% instead of 100%, switched in the Battery panel; the choice is remembered across boots. On the charger at that charge the battery reads "Held at 80%", which is not a fault; turned on above 80%, it holds the charge where it is, since the battery is not drained down to the limit.
 _Avoid_: Battery threshold, conservation mode
-
-**Power source profile**:
-The performance profile chosen for each power source, Plugged in and On battery, applied at login and whenever the charger goes in or out. A profile changed by hand (the Fn key, the control centre) lasts until then. On battery at 20% or less, Power saver takes over while *Power saver when low* is on.
-_Avoid_: Power plan, battery mode
 
 **Low battery notification**:
 One notification as the battery falls to 20%, 10% and 5% on battery, each replacing the last, gone once the charger is in.
@@ -61,11 +61,11 @@ _Avoid_: Counter, indicator
 ### Surfaces
 
 **Sheet**:
-A glass popup opened from a bar control that takes the pointer grab until dismissed by Escape, a click outside or its control; it has no close button (system, calendar, control centre, media, notification centre). Every sheet has the same width.
+A **Washi surface** popup opened from a **Bar** control that takes the pointer grab until dismissed by Escape, a click outside or its control; it has no close button (system, calendar, control centre, media, notification centre). Every sheet has the same width.
 _Avoid_: Popup, dropdown, menu
 
 **System sheet**:
-The sheet a metric opens: one tab per metric with its history chart and details; the disk tab adds usage and what it reads and writes. Another tab pushes its page in from its side, as the right island's sheets do.
+The **Sheet** the **System pulse** opens: one tab per **Metric** with its **Metric history** chart and details; the disk tab adds usage and what it reads and writes. Another tab pushes its page in from its side, as the right-zone **Sheets** do.
 _Avoid_: Task manager, stats popup
 
 **Calendar sheet**:
@@ -77,7 +77,7 @@ The control centre's panel for the battery, opened from its battery card: the ch
 _Avoid_: Power sheet, battery popup
 
 **Card**:
-A grouped block inside a sheet, a soft layer above its glass (do not disturb, a notification, the battery's power, energy and health, the charge limit).
+A grouped block inside a **Sheet**, separated by a subtle tonal step of the **Washi surface** rather than a heavy border (do not disturb, a notification, the battery's power, energy and health, the charge limit).
 _Avoid_: Panel, box, section
 
 **Tile**:
@@ -85,7 +85,7 @@ A large control you act on directly: the control centre's Wi-Fi and Bluetooth ti
 _Avoid_: Button, toggle card
 
 **Ambient cover**:
-The media sheet's backdrop: the current track's artwork, heavily blurred, tinting the whole glass.
+The **Media sheet**'s backdrop: the current track's artwork diffused softly through a **Shoji veil**, tinting the whole surface.
 _Avoid_: Background image
 
 **Media deck**:
@@ -93,7 +93,7 @@ The player at the top of the media sheet: one media player at a time (Spotify, b
 _Avoid_: Mini player, media widget, media sheet
 
 **Media sheet**:
-The sheet now playing opens: the media deck and, under it, the lyrics, on the ambient cover. It has no heading.
+The **Sheet** opened from the **Living centrepiece**'s media view: the **Media deck** and, under it, the **Lyrics**, on the **Ambient cover**. It has no heading.
 _Avoid_: Media panel, player popup
 
 **Lyrics**:
@@ -101,7 +101,7 @@ The words of the track the media deck shows, under it. Synced lyrics follow the 
 _Avoid_: Karaoke, subtitles
 
 **Hint**:
-A passive glass label shown after hovering a control. It never takes input. While a sheet is open, only the controls inside that sheet show theirs.
+A passive **Shoji veil** label shown after hovering a control. It never takes input. While a sheet is open, only the controls inside that sheet show theirs.
 _Avoid_: Tooltip, hover over
 
 **Control centre**:
@@ -109,8 +109,12 @@ The sheet for quick controls, opened from the control cluster (audio, network an
 _Avoid_: Quick settings, control panel
 
 **Panel**:
-An area of the control centre pushed in sideways over its main page, on the same glass: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), its content, then its Settings page where one exists (Network settings…, Bluetooth settings…, Sound settings…, Power settings…). Its ← (or Escape) leads back to the main page. Settings has pages, not panels.
+An area of the **Control centre** pushed in sideways over its main page, on the same **Washi surface**: Wi-Fi, Bluetooth, Output (the level, where the sound goes, each app's level) and Input (the level with a live meter, where it comes from, the apps listening), Display (the brightness, night light and its schedule), Battery. Every panel reads the same way: ← and its name (with its radio's switch), then its content. Its ← (or Escape) leads back to the main page.
 _Avoid_: Page, subpage, submenu
+
+**Noise filter**:
+EasyEffects' chain on the microphone, always on: while EasyEffects runs, its filtered microphone is the default input, and it listens to the microphone with the highest priority (a headset's or a USB one over the laptop's). Choosing a lower microphone uses it without the filter, and the Input panel says so. Nothing else goes through EasyEffects.
+_Avoid_: Noise suppression, EasyEffects (the program), mic effects
 
 **Notification centre**:
 The sheet the bell opens: the notification history, as one notification stack per app, and do not disturb.
@@ -136,32 +140,14 @@ _Avoid_: Power menu, logout screen, wlogout
 The way a destructive switch in the power overlay runs: only after it has been held, while a ring fills around it.
 _Avoid_: Confirmation dialog, double click
 
-### Settings
-
-**Settings**:
-The window, floating in the theme's glass, that holds everything about an area of the system, one page per area, and stays open on its workspace while other windows are used. It writes straight into the system's own stores and keeps nothing itself. The launcher finds it, and each page by its name; a panel's settings button opens its page.
-_Avoid_: Control centre (the quick-controls sheet), control panel, preferences, system settings app
-
-**Page**:
-One area of Settings, listed in the window's column: Sound, Network, Bluetooth, Power, Input and About. A page holds everything about its area. The control centre's panels for Sound hold the same for their side (Output, Input); the Wi-Fi panel keeps only the quick part (the networks nearby, the connection's speed, Disconnect; a click on the network in use opens its page in Settings), and so does the Bluetooth panel (connect, disconnect, pair). A page shows its content in cards of rows, as other systems' settings do; one may push a page of its own for one thing in it, named after the page in the title (Network › the network's name). The Sound page: the output and where it plays, the microphone and where it listens, and the apps playing (each with its level) and listening. The Network page: Ethernet while a cable is plugged in, Wi-Fi with the network in use, the available networks (nearby, strongest first) and the saved networks out of range, faded; the network in use opens its own page. The Bluetooth page: its switch, the paired devices (each opens its own page) and the devices nearby, paired from their row. The Power page: the battery's charge over a day or a week, its health, capacity and model; the charge limit; a performance profile for each power source and Power saver when the battery is low; what closing the lid does, plugged in and on battery; what the power button does. A machine with neither a battery nor performance profiles has no Power page. The Input page: how long a held key waits before it repeats and how fast it repeats, and the input methods fcitx5 types with (its own settings open from their row); the touchpad, where the machine has one (on or off, speed, tap to click, scroll speed, natural scrolling, off while typing); the mouse, while one is plugged in (speed, acceleration, scroll speed, natural scrolling). The About page: read-only cards for Hardware (device model, processor, every GPU, memory and root disk) and System (OS, kernel, Hyprland version and uptime), with a Copy button for the whole summary.
-_Avoid_: Panel (that is the control centre's), tab, pane, section
-
-**Saved network**:
-A network NetworkManager keeps a profile for, joined once: Wi-Fi ones and the wired one. The one in use has its own page under the Network page: what it has (on Wi-Fi its security, band, channel, link speed and signal; its addresses, router, DNS and MAC address), whether it connects by itself, its IP assignment and DNS server assignment (Automatic or Manual, each edited in a dialog as on Windows, IPv4 and IPv6 apart), Disconnect, and Forget (Wi-Fi). A saved Wi-Fi network out of range can only be forgotten, from its faded row; one nearby is joined from its row, and forgotten from its page once in use.
-_Avoid_: Connection, profile (NetworkManager's words), known network
-
-**Paired device**:
-A Bluetooth device BlueZ keeps a pairing for. Each has its own page under the Bluetooth page: its state and battery with Connect or Disconnect, its name (edited in a dialog; the name is this computer's for it, the device keeps its own), whether it connects automatically (off, the device cannot connect by itself, only when asked from here), its address, and Remove. Pairing a nearby device makes it connect automatically; connecting one leaves that as it is.
-_Avoid_: Known device, bonded device, trusted device (BlueZ's words)
-
-**Noise filter**:
-EasyEffects' chain on the microphone, always on: while EasyEffects runs, its filtered microphone is the default input, and it listens to the microphone with the highest priority (a headset's or a USB one over the laptop's). Choosing a lower microphone uses it without the filter, and Sound says so. Nothing else goes through EasyEffects.
-_Avoid_: Noise suppression, EasyEffects (the program), mic effects
-
 ### Keyboard
 
+**Polkit prompt**:
+The centred **Washi surface** dialog the **UI host** presents when a privileged action asks for authentication, replacing external polkit agents so security prompts share the desktop's **Semantic palette**, **Polarity** and typography.
+_Avoid_: Auth popup, sudo dialog, polkit agent
+
 **Launcher**:
-The glass card, centred on the screen, where you type to find something and open or run it. It is opened from the keyboard, never from the bar.
+The centred **Washi surface** notebook sheet, with an unboxed ruled search field, where you type to find and open apps, files, **Clipboard history** or emoji. It is opened from the keyboard, never from the **Bar**.
 _Avoid_: Palette (that word means the colours), command palette, menu, runner, Rofi
 
 **Mode**:
@@ -169,7 +155,7 @@ One kind of thing the launcher lists: apps (the default), files, the clipboard h
 _Avoid_: Tab, view, plugin
 
 **App action**:
-Something an app's desktop entry offers besides opening it, such as Zen's New Private Window. The launcher lists it among the apps, with the app's icon and the action's name, once the query names it. Settings is listed like an app, each page as one of its actions, named as a place in it ("Settings › Sound").
+Something an app's desktop entry offers besides opening it, such as Zen's New Private Window. The launcher lists it among the apps, with the app's icon and the action's name, once the query names it.
 _Avoid_: Jump list, quick action, shortcut
 
 **Clipboard history**:
@@ -181,11 +167,11 @@ A clipboard history entry kept on purpose: listed first, and kept when the histo
 _Avoid_: Pin (that is a capture), favourite, starred clip
 
 **Wallpaper picker**:
-The full-screen surface where the wallpaper is chosen: the selected wallpaper fills the screen as the desktop would show it, with the bar drawn in the palette of its preview, over a filmstrip of the whole library, newest first. Choosing one with Return sends a theme request and closes the picker; a click on the selected one sends it and leaves the picker open to try another. Delete moves the selected one to the Trash; the wallpaper in use only after a dialog (Delete again, or Escape to cancel), and the next one takes its place. It is opened from the keyboard, never from the bar.
+The full-screen gallery surface where the **Wallpaper** is chosen: the selected wallpaper fills the screen as the desktop would show it, with the **Bar** drawn in the **Semantic palette** and **Polarity** of its **Preview**, over a **Shoji veil** gallery ribbon of the library (newest first, with ink-drop swatches, a light/dark cue, and type-to-filter search). Choosing one with Return sends a **Theme request** and closes the picker; a click on the selected one sends it and leaves the picker open to try another. Delete moves the selected one to the Trash; the wallpaper in use only after a dialog (Delete again, or Escape to cancel), and the next one takes its place. It is opened from the keyboard, never from the **Bar**.
 _Avoid_: Wallpaper switcher, gallery, preview (that is a built theme)
 
 **Key guide**:
-The glass card, centred like the launcher, that lists every key bind in groups, with a field to filter them. It is neither a sheet nor an overlay.
+The centred **Washi surface**, aligned like the **Launcher**, that lists every key bind in groups, with a field to filter them. It is neither a **Sheet** nor an overlay.
 _Avoid_: Cheat sheet, shortcuts, keymap, help overlay
 
 **Drop-down terminal**:
@@ -221,21 +207,21 @@ _Avoid_: Screencast, video capture, clip
 ### Colour
 
 **Palette role**:
-One of the named colours in the palette output that the wallpaper produces (accent, accent_alt, selection, border_active, the status roles…). The extracted colours are roles too: every distinct colour Wallust found, made readable but otherwise untouched.
+One of the named colours in the **Semantic palette** derived from the **Wallpaper** (`accent`, `accent_alt`, `selection`, `border_active`, the **Status roles**…).
 _Avoid_: Theme colour, wal colour
 
 **Presentation colour**:
-A colour the shell derives from palette roles for one purpose: primary for the workspace indicator and anything on or selected outside a module, highlight for noteworthy content (the badge), focus for keyboard focus, the selection fill for the item in use, and each module's tone. It never adds chroma the roles do not have, and colours are flat: no gradients.
+A colour the **UI host** derives from **Palette roles** for one purpose: calm neutral ink for resting controls, primary and secondary accents for **On** and **Selected** states, highlight for noteworthy marks, focus for keyboard focus, and selection fill for the item in use.
 _Avoid_: Theme colour, custom colour, accent2
 
 **Tone**:
-The colour a module carries everywhere it appears: a metric's icon and chart, a control's icon in the right island, and the sheet it opens (its sliders, switches, tabs and selected tint). Tones are wallust's extracted colours as they are (readable, never made more vivid, and never a grey one, which would read as off), dealt along the bar so that each control takes the one farthest from its neighbour and none goes unused: neighbours never share a colour, and a calm wallpaper gives a calm bar, in step with every other consumer. Status colours override a tone while a warning or critical state lasts. Media's tone comes from the playing track's artwork instead (its most colourful part at the palette tone's lightness), in now playing and the media sheet; a grey cover keeps the palette's.
+The restrained accent colour a control or surface carries while **On** or **Selected**. Resting controls share neutral ink rather than per-module rainbow hues; only media keeps its own **Tone** drawn from the playing track's artwork (a grey cover keeps the palette's), and **Status roles** override it while a warning or critical state lasts.
 _Avoid_: Module colour, category colour, hue
 
 ### States
 
 **Selected**:
-The one chosen among siblings: a tab, a segment, a date, the control whose sheet is open. Shown as a soft tint of its tone (primary outside a module), with its icon filled.
+The one chosen among siblings: a tab, a segment, a date, the control whose **Sheet** is open. Shown as a soft ink wash of its **Tone** (primary outside a module), with its icon in duotone.
 _Avoid_: Active, highlighted
 
 **On**:
@@ -243,7 +229,7 @@ A thing that is enabled or running: a switch, a connection tile, today, playback
 _Avoid_: Active, checked
 
 **Hover**:
-The pointer resting on a control. Neutral: it never uses an accent, so colour keeps meaning selected or on. One exception, asked for: the Wi-Fi panel's rows tint in the tone under the pointer, and the network in use slides in a ›, to say a click there does something (joins, or opens its page).
+The pointer resting on a control. Neutral: it never uses an accent, so colour keeps meaning selected or on. One exception, asked for: the Wi-Fi panel's rows tint in the tone under the pointer to say a click there joins the network.
 _Avoid_: Highlight
 
 **Muted**:

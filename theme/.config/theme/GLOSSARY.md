@@ -7,8 +7,12 @@ The system that derives one coherent look for the whole Hyprland desktop from th
 ### Colour
 
 **Wallpaper**:
-The image the user has chosen as the desktop background; the sole input from which a theme is derived.
+The image the user has chosen as the desktop background; the sole input from which a **Semantic palette** and its **Polarity** are derived.
 _Avoid_: background (that word is a role), image
+
+**Polarity**:
+Whether a **Semantic palette** is light or dark, derived solely from the **Wallpaper**'s perceptual brightness.
+_Avoid_: mode (that belongs to the launcher), colour scheme, theme variant
 
 **Hue family**:
 The wallpaper's pixels of one hue, with the share of the image they cover. Families, ranked by area × chroma, are all that is read from the wallpaper; never shown to a consumer.
@@ -19,7 +23,7 @@ The first-ranked hue family: the accent, and the hue the background and foregrou
 _Avoid_: source colour, main colour, primary
 
 **Semantic palette**:
-The complete set of roles derived from one wallpaper's hue families, with its readability guarantees already met.
+The complete set of **Roles** derived from one **Wallpaper**'s **Hue families** and **Polarity**, with its readability guarantees already met.
 _Avoid_: theme, colorscheme, colours
 
 **Role**:
@@ -34,9 +38,9 @@ _Avoid_: foreground-of, text colour, contrast colour
 A role that carries state rather than identity (`error`, `warning`, `success`, `info`). Its hue is anchored to the meaning and only tinted by the wallpaper, so a status never looks like the accent.
 _Avoid_: state colour, alert colour
 
-**Glass policy**:
-The translucency and blur levels derived alongside the semantic palette for glass surfaces.
-_Avoid_: opacity settings, transparency
+**Surface policy**:
+The translucency, haze blur and paper-grain levels derived alongside the **Semantic palette** and **Polarity** for **Washi surfaces** and **Shoji veils**.
+_Avoid_: opacity settings, transparency, glass policy
 
 ### Change
 
@@ -75,19 +79,27 @@ _Avoid_: version, snapshot (that word means a backup)
 ### Desktop
 
 **Consumer**:
-Any application or surface that displays the semantic palette, declared once with its phase and how it is told to change.
+Any application or surface that displays the **Semantic palette**, declared once with its **Phase** and how it is told to change.
 _Avoid_: target, app, client, integration
 
+**Fixed-dark consumer**:
+A **Consumer** whose own toolkit cannot render a stable light interface (Spotify, Discord), so it stays dark while still taking its accent and tint from the **Semantic palette**.
+_Avoid_: dark-only app, unsupported consumer, exception
+
 **UI host**:
-The single shell process (Quickshell) that draws the bar, OSD, notifications, launcher, wallpaper picker and audio mixer, so they share one palette and one animation engine.
+The single shell process (Quickshell) that draws the bar, OSD, notifications, launcher, wallpaper picker, control centre, capture tools and polkit prompt, so they share one **Semantic palette**, **Polarity** and animation engine.
 _Avoid_: bar, shell, widgets
 
-**Glass surface**:
-A translucent, blurred panel of the UI host whose tint and translucency follow the semantic palette and glass policy.
-_Avoid_: island, card, popup background
+**Washi surface**:
+A tactile, high-opacity matte panel with fine paper grain and soft ambient shadow used for sheets, cards, overlays and work surfaces, following the **Semantic palette** and **Surface policy**.
+_Avoid_: glass surface, island, card, popup background
+
+**Shoji veil**:
+A softly translucent, hazy panel that lets the **Wallpaper**'s diffused light breathe through without hard edges, used for the bar, toasts, ambient cover and airy overlays.
+_Avoid_: frosted glass, glass surface, transparent bar
 
 **Login screen**:
-The greeter shown before the session starts (SDDM). It shows the last activated wallpaper and semantic palette.
+The greeter shown before the session starts (SDDM). It mirrors the **Lock screen** and shows the last activated **Wallpaper**, **Polarity** and **Semantic palette**.
 _Avoid_: greeter theme, display manager
 
 **Lock screen**:

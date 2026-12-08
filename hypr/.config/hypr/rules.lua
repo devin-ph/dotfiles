@@ -85,8 +85,11 @@ hl.layer_rule({ match = { namespace = "^q0-osd$" }, blur = true, ignore_alpha = 
 -- ignore_alpha keeps the clear backdrop unblurred. The wallpaper picker (q0-picker)
 -- has no rule: its layer is opaque (the wallpaper it shows), and it blurs that itself.
 hl.layer_rule({ match = { namespace = "^q0-launcher$" }, blur = true, ignore_alpha = 0.2 })
--- The UI host's Key guide: a glass card on a transparent overlay, like the launcher.
+-- The UI host's Key guide: a Washi card on a transparent overlay, like the launcher.
 hl.layer_rule({ match = { namespace = "^q0-keyguide$" }, blur = true, ignore_alpha = 0.2 })
+-- The UI host's Polkit prompt (S22): a centred Washi card on a transparent overlay,
+-- matching the launcher and key guide with breathEase fade; ignore_alpha keeps the backdrop crisp.
+hl.layer_rule({ match = { namespace = "^q0-polkit$" }, blur = true, ignore_alpha = 0.2, animation = "fade" })
 -- The UI host's power overlay: blurs the whole screen behind it (no ignore_alpha: its veil is
 -- translucent everywhere).
 hl.layer_rule({ match = { namespace = "^q0-power$" }, blur = true })

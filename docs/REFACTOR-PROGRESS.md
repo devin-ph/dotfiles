@@ -8,8 +8,8 @@
 |---|---|---|---|---|
 | **Layer 0** | Baseline, Fonts & Assets Wiring | **Done** | Verified | Baseline committed (`010984e`); `Lora`, `Be Vietnam Pro`, `Maple Mono` verified via `fc-match`; `Colloid` (27 variants) & `Bibata-Modern-{Classic,Ice}` installed; `adw-gtk3` Light/Dark + `Wallust`/`Wallust-Light` installed; 92×2 Phosphor `light`/`duotone` icons fetched |
 | **Layer 1** | Theme Core Pipeline | **Done** | Verified (0 violations) | Bidirectional OKLCH + Kozo warmth + mineral cap + `on_*` + `dark_*` + polarity Surface policy + Colloid/Bibata/GTK twins + 1.25s fade; verified on 7 isolated full builds + 50-wallpaper sweep |
-| **Layer 2** | Hyprland Compositor | In progress | Visual review | `appearance.lua`, `animations.lua`, `theme.lua`, `hyprland-colors.lua`, `rules.lua`, `environment.lua` |
-| **Layer 3** | All 18 App Consumers (3a / 3b / 3c) | Pending | Visual review | Terminal/Editor (3a), Toolkits/Browser/IME (3b), Fixed-dark Tier C (3c) |
+| **Layer 2** | Hyprland Compositor | **Done** | Visual review approved (`luac` + live `hyprctl` PASS, 0 errors) | Squircle `15 / 3.3`, gaps `8/14`, `1px` border, Zen Focus Veil `dim_inactive 0.06`, shadow `22/24`, `haze` blur (`variant=10`, `iridescence=0.08`), silk bezier `silkWindow`/`silkWorkspace` + `breathEase`, `^q0-polkit$` rule |
+| **Layer 3** | All 18 App Consumers (3a / 3b / 3c) | In progress | Visual review | Terminal/Editor (3a), Toolkits/Browser/IME (3b), Fixed-dark Tier C (3c) |
 | **Layer 4** | Quickshell Core Engine | Pending | Automated (`qsb` + `qmllint` + IPC inspect) | `Palette.js`, `Theme.qml`, `ArtTone.qml`, `washi_grain.frag/.qsb`, `GlassSurface.qml`, `SymbolIcon.qml` |
 | **Layer 5** | Quickshell Primary Surfaces (5a / 5b) | Pending | Visual review | Top bar, living centrepiece, 4-ring System, Calendar (5a); sheets, controls, media/lyrics, OSD, capture (5b) |
 | **Layer 6** | Full-Screen Overlays & Polkit S22 | Pending | Visual review | Launcher, Picker + BarPreview, Power, new Polkit prompt |

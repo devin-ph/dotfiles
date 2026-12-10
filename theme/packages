@@ -1,11 +1,9 @@
 awww
-python
-python-pillow
-python-numpy
+rust                     # builds kroma from ~/src/kroma if not already installed
 librsvg                  # the SVG pixbuf loader GTK draws Colloid's icons with
 colloid-icon-theme       # Colloid & Colloid-Dark desktop icons
 bibata-cursor-theme-bin  # Bibata-Modern-Classic & Bibata-Modern-Ice cursors
 kvantum
-lua                 # luac checks the generated Lua
-libnotify           # notify-send: a theme request that failed or did not finish
+lua                      # luac checks the generated Lua
+libnotify                # notify-send: a theme request that failed or did not finish
 xdg-desktop-portal-lxqt

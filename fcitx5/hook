@@ -4,7 +4,7 @@
 # as Wallust (conf/classicui.conf).
 set -euo pipefail
 themes=${XDG_DATA_HOME:-$HOME/.local/share}/fcitx5/themes
-link=$themes/Wallust
+link=$themes/Kroma
 if [[ -d $link && ! -L $link ]]; then
     echo "fcitx5: $link is a directory of its own; move it away, then: ./install fcitx5"
     exit 0

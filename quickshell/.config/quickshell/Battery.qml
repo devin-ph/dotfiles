@@ -109,7 +109,7 @@ Singleton {
     // was said survives a reload of the config, so a reload does not say it again.
     readonly property var warnAt: [20, 10, 5]
     readonly property int warning: available && !plugged ? warnAt.filter(w => Math.round(percent) <= w).pop() || 0 : 0
-    onWarningChanged: {
+    function syncWarning(): void {
         if (!warning) {
             if (warned.id) Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
                 "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.CloseNotification", String(warned.id)]);
@@ -117,12 +117,15 @@ Singleton {
             return;
         }
         if (warned.level && warning >= warned.level) return;
+        if (notifier.running) return;
         warned.level = warning;
         notifier.command = ["notify-send", "-a", "Battery", "-p", "-i", icon, "-u", warning <= 10 ? "critical" : "normal"]
             .concat(warned.id ? ["-r", String(warned.id)] : [])
             .concat(["Battery low", value + (estimate !== status ? " · " + estimate : "")]);
         notifier.running = true;
     }
+    onWarningChanged: syncWarning()
+    Component.onCompleted: Qt.callLater(syncWarning)
     PersistentProperties {
         id: warned
         reloadableId: "q0-battery-warning"
@@ -132,6 +135,7 @@ Singleton {
     Process {
         id: notifier
         stdout: StdioCollector { onStreamFinished: { const id = parseInt(text.trim()); if (id > 0) warned.id = id; } }
+        onExited: Qt.callLater(root.syncWarning)
     }
     Process {
         id: reader

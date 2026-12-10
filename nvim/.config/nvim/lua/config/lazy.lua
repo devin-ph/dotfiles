@@ -21,7 +21,7 @@ vim.opt.rtp:prepend(lazypath)
 require("lazy").setup({
   spec = { { import = "plugins" } },
   defaults = { lazy = true },
-  install = { missing = true, colorscheme = { "wallust", "habamax" } },
+  install = { missing = true, colorscheme = { "kroma", "habamax" } },
   checker = { enabled = false },
   rocks = { enabled = false }, -- no plugin here needs luarocks
   change_detection = { notify = false },

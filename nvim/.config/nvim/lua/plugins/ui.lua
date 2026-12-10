@@ -137,7 +137,7 @@ return {
       end
       return {
         options = {
-          theme = "wallust",
+          theme = "kroma",
           globalstatus = true,
           component_separators = "",
           section_separators = "",

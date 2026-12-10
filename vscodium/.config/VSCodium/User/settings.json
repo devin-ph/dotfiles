@@ -7,9 +7,9 @@
     // between Wallust Dark and Wallust Light while watching the live generated theme file.
     // Brackets read as punctuation, as in Neovim.
     "window.autoDetectColorScheme": true,
-    "workbench.preferredDarkColorTheme": "Wallust Dark",
-    "workbench.preferredLightColorTheme": "Wallust Light",
-    "workbench.colorTheme": "Wallust Dark",
+    "workbench.preferredDarkColorTheme": "Kroma Dark",
+    "workbench.preferredLightColorTheme": "Kroma Light",
+    "workbench.colorTheme": "Kroma Dark",
     "editor.bracketPairColorization.enabled": false,
     "workbench.startupEditor": "none",
     // No chat beside the editor: VSCodium has no assistant of its own.

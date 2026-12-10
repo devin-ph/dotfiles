@@ -36,7 +36,7 @@ end
 
 --- The palette roles read back from the current colour scheme (works for any scheme).
 function M.palette()
-  local raw = vim.g.colors_name == "wallust" and type(vim.g.wallust_palette) == "table" and vim.g.wallust_palette or {}
+  local raw = vim.g.colors_name == "kroma" and type(vim.g.kroma_palette) == "table" and vim.g.kroma_palette or {}
   local normal, float = get("Normal"), get("NormalFloat")
   local fg = raw.foreground or hex(normal.fg) or "#d0d0d0"
   local bg = raw.background or hex(get("Cursor").fg) or hex(normal.bg) or "#1c1c1c"

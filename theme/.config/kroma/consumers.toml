@@ -1,9 +1,9 @@
-# Consumer manifest (ADR-0004). theme-update reads this file; it has no consumer list of its own.
-# Adding or removing a consumer is one edit here (plus its template in ~/.config/wallust/semantic-templates/).
+# Consumer manifest (ADR-0004). kroma apply reads this file; it has no consumer list of its own.
+# Adding or removing a consumer is one edit here (plus its template in ~/.config/kroma/templates/).
 #
 # Each [[consumer]]:
 #   name       display name, used in warnings ("<name> template unavailable ...", "<name> reload failed")
-#   template   file name in wallust/semantic-templates/, expanded with ${role} values; a list for a
+#   template   file name in kroma/templates/, expanded with ${role} values; a list for a
 #              consumer built from several files (Kvantum's generation, fcitx5's theme). semantic.env,
 #              glass.env and palette.json are the pipeline's own outputs (palette interpreter, surface
 #              policy, palette output), not templates; so are icon-theme (Colloid Light/Dark + folder
@@ -19,8 +19,8 @@
 #                write  "atomic" (default: temp file + rename, rolled back on failure)
 #                       "betterdiscord": in-place write (BetterDiscord's watcher misses renames), also
 #                                        enables the theme in BetterDiscord/data/stable/themes.json
-#                       "kvantum-generation": publish an immutable Wallust-<sha256> generation under
-#                                        path and point the stable name Wallust at it, after the wallpaper
+#                       "kvantum-generation": publish an immutable Kroma-<sha256> generation under
+#                                        path and point the stable name Kroma at it, after the wallpaper
 #                                        change and outside rollback; a failure is only a warning
 #   required   true: an invalid build fails the theme request. false: the consumer is dropped with a
 #              warning and keeps its previous theme; a reload of it that raises is only a warning
@@ -45,8 +45,8 @@
 #                "spotify"   spicetify refresh --no-restart when spicetify's current_theme is "text",
 #                            then spotify-live-reload if spotify is running
 #                "gtk-theme" set org.gnome.desktop.interface color-scheme (prefer-light / prefer-dark)
-#                            and switch gtk-theme between Wallust/Wallust-alt (Dark) or
-#                            Wallust-Light/Wallust-Light-alt (Light) so running GTK3 apps reload
+#                            and switch gtk-theme between Kroma/Kroma-alt (Dark) or
+#                            Kroma-Light/Kroma-Light-alt (Light) so running GTK3 apps reload
 #                            gtk-colors.css. A theme of the user's own choice is left alone
 #                "lxqt-portal" restart the LXQt file-dialog portal (it loads Kvantum once) when
 #                            it runs and has no dialog open; restarts are at least 3 s apart (systemd's
@@ -67,13 +67,13 @@
 #                            No socket, or nobody listening, is a silent skip
 #                "vscodium"  when polarity flips, wait for gtk-theme's portal color-scheme switch
 #                            to settle in VSCodium and re-replace the theme file so _watch reloads
-#                            the newly active Wallust Dark / Wallust Light theme instead of using
+#                            the newly active Kroma Dark / Kroma Light theme instead of using
 #                            VSCodium's stale in-memory cache (ensureLoaded skips loaded themes)
 #              Omitted: the consumer watches its file or reads it on launch.
 #              The consumers of a phase are told all at once (one thread each: process check, then
 #              reload), so a slow one delays neither the others nor the next commit; the log lists
 #              them in manifest order. Only consumers whose content actually changed are told
-#              (theme-update --reload-only reloads every consumer).
+#              (kroma apply --reload-only reloads every consumer).
 #   process    only reload if a process with exactly this name runs for the user (pgrep -x)
 
 # The palette output: every role, the glass policy and the transition clock
@@ -138,7 +138,7 @@ process = "yazi"
 
 # Spotify's layout: the fork of the Spicetify "text" theme's user.css. It has no reload of its
 # own: it is committed in the same phase as the colours, whose reload compiles both. After
-# editing only the template, run theme-update --generate-only, then theme-update --reload-only.
+# editing only the template, run kroma apply --generate-only, then kroma apply --reload-only.
 [[consumer]]
 name = "Spotify layout"
 template = "spotify-text.css"
@@ -188,7 +188,7 @@ process = "codium"
 name = "BetterDiscord"
 template = "discord.theme.css"
 targets = ["theme-generated/discord.theme.css",
-           { path = "BetterDiscord/themes/wallust.theme.css", when = "BetterDiscord", write = "betterdiscord" }]
+           { path = "BetterDiscord/themes/kroma.theme.css", when = "BetterDiscord", write = "betterdiscord" }]
 required = false
 validator = "css"
 phase = "midpoint"
@@ -214,7 +214,7 @@ phase = "midpoint"
 reload = "zen"
 
 # The input method's candidate panel (fcitx5's classic UI): a theme of three files, linked into
-# fcitx5's themes as Wallust by fcitx5/hook; reloading the classic UI re-reads it.
+# fcitx5's themes as Kroma by fcitx5/hook; reloading the classic UI re-reads it.
 [[consumer]]
 name = "fcitx5"
 template = ["fcitx5-theme.conf", "fcitx5-panel.svg", "fcitx5-highlight.svg"]
@@ -241,8 +241,8 @@ reload = ["sh", "-c", """busctl --user list --no-legend | awk '$1 ~ /^org[.]pwmt
     while read -r name; do busctl --user call "$name" /org/pwmt/zathura org.pwmt.zathura SourceConfig >/dev/null; done"""]
 process = "zathura"
 
-# GTK and libadwaita named colours. GTK3 reads them through the polarity-matched Wallust /
-# Wallust-Light wrapper themes and is refreshed at the midpoint alongside portal color-scheme;
+# GTK and libadwaita named colours. GTK3 reads them through the polarity-matched Kroma /
+# Kroma-Light wrapper themes and is refreshed at the midpoint alongside portal color-scheme;
 # GTK4 and libadwaita read them on launch through ~/.config/gtk-4.0/gtk.css.
 [[consumer]]
 name = "GTK"
@@ -276,10 +276,10 @@ phase = "midpoint"
 reload = "cursor-theme"
 
 # All Qt apps (QT_STYLE_OVERRIDE=kvantum) and the LXQt file-dialog portal read the stable theme
-# name Wallust, a link to the newest generation; Qt apps pick it up on launch.
+# name Kroma, a link to the newest generation; Qt apps pick it up on launch.
 [[consumer]]
 name = "Kvantum"
-template = ["lxqt-wallust.svg", "lxqt-wallust.kvconfig"]
+template = ["lxqt-kroma.svg", "lxqt-kroma.kvconfig"]
 targets = [{ path = "Kvantum", write = "kvantum-generation" }]
 required = false
 validator = "kvantum"

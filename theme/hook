@@ -2,16 +2,46 @@
 # First-run steps for the theme that are not symlinks. Each one is safe to re-run.
 set -euo pipefail
 tools=$HOME/.config/theme/tools
+kroma_src=$HOME/src/kroma
 
-"$tools/install-gtk-theme"          # adw-gtk3-dark + the Wallust GTK theme, user-locally
+# Ensure kroma binary is installed in ~/.local/bin/kroma
+if ! command -v kroma >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/kroma" ]]; then
+    if [[ -f "$kroma_src/Cargo.toml" ]]; then
+        echo "theme: building kroma from $kroma_src..."
+        cargo build --release --manifest-path "$kroma_src/Cargo.toml" -p kroma
+        install -Dm755 "$kroma_src/target/release/kroma" "$HOME/.local/bin/kroma"
+    else
+        echo "theme: kroma not found in PATH and $kroma_src missing; install kroma first" >&2
+    fi
+fi
+
+# Install optional systemd --user cache auto-sync unit if systemd user session is available
+if [[ -d "$kroma_src/extras/systemd" ]] && command -v systemctl >/dev/null 2>&1; then
+    unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+    mkdir -p "$unit_dir"
+    cp "$kroma_src/extras/systemd/kroma-cache.path" "$unit_dir/"
+    cp "$kroma_src/extras/systemd/kroma-cache.service" "$unit_dir/"
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user enable --now kroma-cache.path 2>/dev/null || true
+fi
+
+"$tools/install-gtk-theme"          # adw-gtk3-dark + the Kroma GTK theme wrappers, user-locally
 "$tools/install-icons-and-cursor"   # Papirus icons, Bibata cursor, papirus-folders
 
+# Carry over legacy current-wallpaper state if migrating from ~/.local/state/theme
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/kroma"
+legacy_wp="${XDG_STATE_HOME:-$HOME/.local/state}/theme/current-wallpaper"
+if [[ ! -s "$state_dir/current-wallpaper" && -s "$legacy_wp" ]]; then
+    mkdir -p "$state_dir"
+    cp "$legacy_wp" "$state_dir/current-wallpaper"
+fi
+
 # A first palette, from one of the sample wallpapers.
-if [[ ! -s $HOME/.local/state/theme/current-wallpaper ]]; then
+if [[ ! -s "$state_dir/current-wallpaper" ]]; then
     wallpaper=$(find "$HOME/Pictures/Wallpapers" -maxdepth 1 -name '*.jpg' | sort | head -1)
-    if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
-        "$HOME/.local/bin/theme-update" "$wallpaper"
-    else
+    if [[ -n ${wallpaper:-} && -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && -x "$HOME/.local/bin/kroma" ]]; then
+        "$HOME/.local/bin/kroma" apply "$wallpaper"
+    elif [[ -n ${wallpaper:-} ]]; then
         echo "theme: the first Hyprland login activates $(basename "$wallpaper")"
     fi
 fi

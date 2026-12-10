@@ -23,7 +23,7 @@ import "Palette.js" as Palette
 Singleton {
     id: root
     readonly property string library: Quickshell.env("Q0_WALLPAPER_LIBRARY")
-        || Quickshell.env("HOME") + "/.local/bin/wallpaper-library"
+        || Quickshell.env("HOME") + "/.local/bin/kroma"
     property bool visible: false
     // The exit is playing: the window gives up the keyboard at once and unmaps when it ends.
     property bool closing: false
@@ -73,6 +73,17 @@ Singleton {
     property string trashError: ""
     property int trashed: 0
     property bool relist: false       // a listing started before a trash: list again after it
+    property bool awaitingCurrent: false
+
+    // Match by exact path first, then by basename (handles symlinked wallpapers whose listed path
+    // is canonicalized).
+    function matchIndex(list: var, path: string): int {
+        if (!path || !path.length) return -1;
+        const exact = list.findIndex(item => item.path === path);
+        if (exact >= 0) return exact;
+        const base = path.split("/").pop();
+        return base ? list.findIndex(item => item.name === base) : -1;
+    }
 
     // Every word typed is in the name; the order stays newest first.
     function filter(list: var, text: string): var {
@@ -87,10 +98,11 @@ Singleton {
     // wallpaper.
     onResultsChanged: {
         if (results.some(item => item.path === selectedPath)) return;
-        const at = selectedPath.length ? -1 : results.findIndex(item => item.path === current);
+        const at = selectedPath.length ? -1 : matchIndex(results, applying.length ? applying : current);
         selectedPath = results.length ? results[Math.max(0, at)].path : "";
     }
     function select(index: int): void {
+        awaitingCurrent = false;
         if (results.length) selectedPath = results[Math.max(0, Math.min(results.length - 1, index))].path;
     }
     function move(step: int): void { select(selected + step); }
@@ -173,7 +185,7 @@ Singleton {
         if (!item) return;
         previewing = item.thumbnail;
         // --json: a failure still prints JSON, with the library's reason in `error`.
-        previewProcess.command = [library, "preview", item.path, "--json"];
+        previewProcess.command = [library, "library", "preview", item.path, "--json"];
         previewProcess.running = true;
     }
     function previewed(text: string, code: int): void {
@@ -194,8 +206,13 @@ Singleton {
     function open(): void {
         query = "";
         closing = false;
+        currentFile.reload();
+        const fresh = currentFile.text().trim();
+        if (fresh.length) current = fresh;
         const active = applying.length ? applying : current;
-        selectedPath = items.some(item => item.path === active) ? active : items.length ? items[0].path : "";
+        const at = matchIndex(items, active);
+        awaitingCurrent = at < 0;
+        selectedPath = at >= 0 ? items[at].path : items.length ? items[0].path : "";
         // Set backdrop before mapping the window so the first frame never shows a stale image.
         backdrop = selectedPath || active;
         dwell.stop();
@@ -217,6 +234,10 @@ Singleton {
         catch (e) { error = "The wallpaper library did not answer"; return; }
         if (data.complete === false) { error = data.error || "The wallpaper library failed"; return; }
         const list = data.items || [];
+        if (typeof data.current === "string" && data.current.trim().length) {
+            const matched = matchIndex(list, data.current.trim());
+            current = matched >= 0 ? list[matched].path : data.current.trim();
+        }
         const nextReady = {}, nextColours = {}, nextSwatches = {}, nextPolarities = {};
         let missing = false;
         for (const item of list) {
@@ -237,6 +258,14 @@ Singleton {
         if (signature !== listed) {
             listed = signature;
             items = list.map(item => ({name: item.name, path: item.path, thumbnail: item.thumbnail}));
+        }
+        if (awaitingCurrent && visible && !query.length) {
+            awaitingCurrent = false;
+            const at = matchIndex(results, applying.length ? applying : current);
+            if (at >= 0) {
+                selectedPath = results[at].path;
+                backdrop = selectedPath;
+            }
         }
         error = list.length ? "" : "No wallpapers in " + (data.root || "the library");
         if (missing && !thumbsProcess.running) { generating = true; thumbsProcess.running = true; }
@@ -268,7 +297,7 @@ Singleton {
         applying = path;
         pending = "";
         requests++;
-        applyProcess.command = [library, "apply", path];
+        applyProcess.command = [library, "library", "apply", path];
         applyProcess.running = true;
     }
     function applyDone(code: int): void {
@@ -293,7 +322,7 @@ Singleton {
         if (trashProcess.running || !trashQueue.length) return;
         trashing = trashQueue[0];
         trashQueue = trashQueue.slice(1);
-        trashProcess.command = [library, "trash", trashing, "--json"];
+        trashProcess.command = [library, "library", "trash", trashing, "--json"];
         trashProcess.running = true;
     }
     function trashDone(text: string, code: int): void {
@@ -327,7 +356,8 @@ Singleton {
     // skips intermediate full-res decodes while normal browsing feels instantaneous.
     Timer { id: dwell; interval: 45; onTriggered: if (root.shown) root.backdrop = root.selectedPath }
     FileView {
-        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/theme/current-wallpaper"
+        id: currentFile
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/kroma/current-wallpaper"
         blockLoading: true
         watchChanges: true
         printErrors: false
@@ -336,14 +366,14 @@ Singleton {
     }
     Process {
         id: listProcess
-        command: [root.library, "list", "--json"]
+        command: [root.library, "library", "list", "--json"]
         stdout: StdioCollector { id: listOutput }
         stderr: StdioCollector {}
         onExited: root.accept(listOutput.text)
     }
     Process {
         id: thumbsProcess
-        command: [root.library, "thumbnails", "--progress", "--json"]
+        command: [root.library, "library", "thumbnails", "--progress", "--json"]
         stdout: SplitParser { onRead: line => root.made(line) }
         stderr: StdioCollector {}
         onExited: root.generating = false

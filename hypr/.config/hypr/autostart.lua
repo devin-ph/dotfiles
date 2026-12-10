@@ -7,7 +7,7 @@ local home = os.getenv("HOME")
 hl.on("hyprland.start", function () 
    -- exec_cmd runs a program, not a shell line: no &, && or tests in here.
    hl.exec_cmd("awww-daemon")
-   hl.exec_cmd(home .. "/.local/bin/wallpaper-restore")
+   hl.exec_cmd(home .. "/.local/bin/kroma library restore")
    -- Native Polkit authentication prompt (S22) runs inside Quickshell (Polkit.qml / PolkitWindow.qml).
    -- EasyEffects with the microphone chain, when the easyeffects config is installed.
    local easyeffects = home .. "/.local/bin/easyeffects-login"

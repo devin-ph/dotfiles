@@ -1,13 +1,53 @@
 #!/usr/bin/env bash
-# Copy the system config into / as root, then put it into effect (docs/adr/0001). Only
-# `./install system` runs this. Each file is installed owner root, mode 644, never linked: the repo
-# is writable by the user, and root runs or reads these files. Safe to re-run: a file that already
-# matches is left alone.
+# Copy hardware-appropriate system configs into / as root, then put them into effect (docs/adr/0001).
+# Only `./install system` runs this. Hardware-specific units/udev rules are auto-detected so the
+# same dotfiles repo installs cleanly on laptops, desktops, NVIDIA hybrid, or AMD/Intel machines.
 set -euo pipefail
 cd "$DOTFILES/system"
 
+# Hardware probes (override with SYSTEM_HARDWARE=all|none if desired)
+hw_mode="${SYSTEM_HARDWARE:-auto}"
+has_battery=0
+has_asus_kbd=0
+has_nvidia_hybrid=0
+has_sddm=0
+
+if [[ $hw_mode == all ]]; then
+    has_battery=1; has_asus_kbd=1; has_nvidia_hybrid=1; has_sddm=1
+elif [[ $hw_mode != none ]]; then
+    compgen -G "/sys/class/power_supply/BAT*" >/dev/null 2>&1 && has_battery=1 || true
+    [[ -d /sys/class/leds/asus::kbd_backlight ]] && has_asus_kbd=1 || true
+    command -v sddm >/dev/null 2>&1 && has_sddm=1 || true
+    # Detect hybrid graphics: at least one NVIDIA (0x10de) + at least one non-NVIDIA display PCI device
+    nv=0; non_nv=0
+    for dev in /sys/bus/pci/devices/*; do
+        cls=$(cat "$dev/class" 2>/dev/null || true)
+        [[ $cls == 0x03* ]] || continue
+        ven=$(cat "$dev/vendor" 2>/dev/null || true)
+        if [[ $ven == 0x10de ]]; then nv=1; else non_nv=1; fi
+    done
+    (( nv && non_nv )) && has_nvidia_hybrid=1 || true
+fi
+
+should_install() {
+    case "$1" in
+        etc/udev/rules.d/90-battery-charge-limit.rules) (( has_battery )) ;;
+        etc/udev/rules.d/90-kbd-rgb.rules)              (( has_asus_kbd )) ;;
+        etc/udev/rules.d/90-dri-igpu.rules|\
+        etc/systemd/system/nvidia-rtd3-rebind.service|\
+        usr/local/libexec/nvidia-rtd3-rebind)           (( has_nvidia_hybrid )) ;;
+        etc/sddm.conf.d/10-greeter.conf)                (( has_sddm )) ;;
+        *)                                              return 0 ;;
+    esac
+}
+
 copied=0
+skipped=0
 while IFS= read -r f; do
+    if ! should_install "$f"; then
+        skipped=$((skipped + 1))
+        continue
+    fi
     if [[ -f /$f ]] && cmp -s "$f" "/$f" && [[ $(stat -c %U:%G:%a "/$f") == root:root:644 ]]; then
         continue
     fi
@@ -15,29 +55,26 @@ while IFS= read -r f; do
     echo "  copied /$f"
     copied=$((copied + 1))
 done < <(find . -name __pycache__ -prune -o -type f ! -path ./packages ! -path ./hook ! -name "*.pyc" -print | sed 's|^\./||' | sort)
-echo "system: $copied files copied"
+echo "system: $copied files copied, $skipped hardware-inapplicable files skipped"
 
 sudo systemctl daemon-reload
-# The udev rules act on devices as they appear; replay that now instead of waiting for a boot.
 sudo udevadm control --reload
-sudo udevadm trigger --action=add --subsystem-match=power_supply --sysname-match='BAT*'
-sudo udevadm trigger --action=add --subsystem-match=leds --sysname-match='asus::kbd_backlight'
-# A "change" only re-applies the /dev/dri/igpu name; an "add" would look to the compositor like a
-# new GPU.
-sudo udevadm trigger --action=change --subsystem-match=drm --property-match=DEVTYPE=drm_minor --sysname-match='card[0-9]*'
-sudo systemctl enable --now fstrim.timer paccache.timer timeshift-weekly.timer
-# Not started now: it unloads nvidia_drm, which would pull the GPU from under a running session.
-sudo systemctl enable nvidia-rtd3-rebind.service
+(( has_battery )) && sudo udevadm trigger --action=add --subsystem-match=power_supply --sysname-match='BAT*' || true
+(( has_asus_kbd )) && sudo udevadm trigger --action=add --subsystem-match=leds --sysname-match='asus::kbd_backlight' || true
+(( has_nvidia_hybrid )) && sudo udevadm trigger --action=change --subsystem-match=drm --property-match=DEVTYPE=drm_minor --sysname-match='card[0-9]*' || true
 
-# Timeshift (docs/adr/0004): rsync snapshots on the root partition, without /home and the package
-# cache. Its own schedule stays off, because it needs cron: the timer and the pacman hook take the
-# snapshots, and timeshift-snapshot keeps their counts. Timeshift rewrites its file itself, so
-# these settings are merged into it rather than copied.
-sudo python3 -I - "$(findmnt -no UUID /)" <<'EOF'
+sudo systemctl enable --now fstrim.timer paccache.timer timeshift-weekly.timer
+(( has_nvidia_hybrid )) && sudo systemctl enable nvidia-rtd3-rebind.service || true
+
+# Timeshift (docs/adr/0004): rsync snapshots on root partition, without /home and package cache.
+if command -v timeshift >/dev/null 2>&1; then
+    sudo python3 -I - "$(findmnt -no UUID /)" <<'EOF'
 import json, sys
 from pathlib import Path
 
 path, defaults = Path('/etc/timeshift/timeshift.json'), Path('/etc/timeshift/default.json')
+if not path.exists() and not defaults.exists():
+    sys.exit(0)
 config = json.loads((path if path.exists() else defaults).read_text())
 config.update({
     'backup_device_uuid': sys.argv[1],
@@ -50,3 +87,4 @@ config.update({
 path.write_text(json.dumps(config, indent=2) + '\n')
 print(f'system: Timeshift snapshots / on {sys.argv[1]}')
 EOF
+fi

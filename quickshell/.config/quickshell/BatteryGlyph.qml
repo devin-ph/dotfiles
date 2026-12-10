@@ -4,15 +4,12 @@ import QtQuick.Shapes
 
 // The battery drawn in a 26 × 14 box: its outline with a fill as wide as the charge, and a small
 // badge at the lower right corner (Battery.mark) with a clear halo cut around it, so the fill is
-// never covered. While it charges, the fill rises to where charging stops (Battery.target), holds a
-// beat, glides back to the charge and rests; it never fades or empties.
+// never covered.
 Item {
     id: root
     property color ink: Theme.palette.toneBattery
     readonly property real level: Math.max(.06, Math.min(1, Battery.percent / 100))
-    readonly property real target: Math.max(level, Battery.target / 100)
     readonly property string mark: Battery.mark
-    readonly property bool charging: mark === "charging"
     readonly property real unit: width / 26
     readonly property var marks: ({
         charging: "M23.1 6.2L19.4 10.6H21.7L20.9 13.8L24.6 9.4H22.3L23.1 6.2Z",
@@ -21,22 +18,6 @@ Item {
     })
     readonly property string path: marks[mark] || ""
     implicitWidth: 22; implicitHeight: Math.round(implicitWidth * 14 / 26)
-    property real sweep: level
-    onLevelChanged: if (!charge.running) sweep = level
-    onChargingChanged: restart()
-    onTargetChanged: restart()
-    Component.onCompleted: restart()
-    // Nothing to sweep once the charge has reached where charging stops.
-    function restart(): void { charge.stop(); sweep = level; if (charging && visible && target > level + .01) charge.start(); }
-    onVisibleChanged: restart()
-    SequentialAnimation {
-        id: charge
-        loops: Animation.Infinite
-        NumberAnimation { target: root; property: "sweep"; to: root.target; duration: 1280; easing.type: Easing.InOutSine }
-        PauseAnimation { duration: 384 }
-        NumberAnimation { target: root; property: "sweep"; to: root.level; duration: 1088; easing.type: Easing.InOutSine }
-        PauseAnimation { duration: 448 }
-    }
     // The body, with the badge's halo cut out of it.
     Item {
         id: body
@@ -66,7 +47,7 @@ Item {
         }
         Rectangle {
             x: 2.8 * root.unit; y: 3.4 * root.unit
-            width: 15.4 * root.unit * root.sweep; height: 5.2 * root.unit
+            width: 15.4 * root.unit * root.level; height: 5.2 * root.unit
             radius: 1.3 * root.unit
             color: root.ink
         }

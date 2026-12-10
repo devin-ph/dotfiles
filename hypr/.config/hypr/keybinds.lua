@@ -39,7 +39,7 @@ launch("SUPER + R",         "Launcher",          hl.dsp.exec_cmd(toggle .. "laun
 launch("SUPER + V",         "Clipboard history", hl.dsp.exec_cmd(toggle .. "launcher clipboard"))
 launch("SUPER + period",    "Emoji",             hl.dsp.exec_cmd(toggle .. "launcher emoji"))
 launch("SUPER + W",         "Wallpaper picker",  hl.dsp.exec_cmd(toggle .. "picker"))
-launch("SUPER + SHIFT + W", "Random wallpaper",  hl.dsp.exec_cmd(bin .. "wallpaper-random"))
+launch("SUPER + SHIFT + W", "Random wallpaper",  hl.dsp.exec_cmd(bin .. "kroma library random"))
 
 -- The drop-down terminal: one kitty, of class drop-down-terminal, which rules.lua puts on the
 -- special workspace "drop-down", floating at the top centre. The key shows or hides that workspace

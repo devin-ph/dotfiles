@@ -38,6 +38,7 @@ Singleton {
     readonly property bool paused: inhibited || hovered || Power.visible
     property real pausedAt: 0
     property var hooked: ({})
+    property var pendingReplace: ({})
     property var lastActivation: null
     signal toggleRequested()
 
@@ -161,10 +162,25 @@ Singleton {
         if (n.expireTimeout === 0) return 0;
         return critical(n) ? 0 : defaultTimeout;
     }
+    function replaced(id: int): void {
+        if (pendingReplace[id]) return;
+        pendingReplace[id] = true;
+        Qt.callLater(() => {
+            delete pendingReplace[id];
+            const n = find(id);
+            if (n) receive(n);
+        });
+    }
     function hook(n): void {
         if (hooked[n.id]) return;
         const id = n.id;
         n.closed.connect(() => root.forget(id));
+        // Quickshell updates a tracked notification in place when replaced by id (`notify-send -r`)
+        // without re-emitting server.notification; re-present it once the new fields have landed.
+        const onReplaced = () => root.replaced(id);
+        n.summaryChanged.connect(onReplaced);
+        n.bodyChanged.connect(onReplaced);
+        n.urgencyChanged.connect(onReplaced);
         hooked[id] = true;
         if (!root.stamps()[id]) root.stamps()[id] = Date.now();
     }
@@ -208,6 +224,7 @@ Singleton {
         removePopup(id, false);
         delete root.stamps()[id];
         delete hooked[id];
+        delete pendingReplace[id];
     }
     onPausedChanged: {
         if (paused) { pausedAt = Date.now(); return; }

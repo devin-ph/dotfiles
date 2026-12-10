@@ -1,0 +1,28 @@
+{
+  "name": "kroma",
+  "displayName": "Kroma",
+  "description": "The desktop's theme in VSCodium: kroma writes the colours, vscodium/hook links them here.",
+  "publisher": "dotfiles",
+  "version": "1.2.0",
+  "license": "MIT",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Themes"],
+  "contributes": {
+    "themes": [
+      {
+        "id": "Kroma Dark",
+        "label": "Kroma Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/kroma-dark-color-theme.json",
+        "_watch": true
+      },
+      {
+        "id": "Kroma Light",
+        "label": "Kroma Light",
+        "uiTheme": "vs",
+        "path": "./themes/kroma-light-color-theme.json",
+        "_watch": true
+      }
+    ]
+  }
+}

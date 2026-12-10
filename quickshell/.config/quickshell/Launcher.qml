@@ -12,7 +12,7 @@ import "Fuzzy.js" as Fuzzy
 //   name, generic name, keywords and id. An entry's actions (Zen's New Private Window) are ranked
 //   with them once a word of the query starts a word of the action's name ("zen private").
 //   Apps and actions launched often rank first among equals; with no query the apps are listed
-//   by launch count, then name. When nothing matches, one result searches the web with Zen.
+//   by launch count, then name.
 // - files: `/` typed first in apps. Files and folders under home (Files) whose path holds every
 //   word of the query, best name match first. Enter opens one in its default app, Shift+Enter
 //   shows a file in yazi, in its folder. No query lists nothing.
@@ -40,8 +40,6 @@ Singleton {
     readonly property var modes: ["apps", "files", "clipboard", "emoji"]
     readonly property string terminal: Quickshell.env("Q0_TERMINAL") || "kitty"
     readonly property var apps: DesktopEntries.applications.values.filter(entry => !entry.noDisplay)
-    // The web row's browser: Zen, which searches with its default engine.
-    readonly property var browser: apps.find(entry => entry.id === "zen") || null
     readonly property var results: build(mode, query.trim(), apps, counts, Emoji.items, Emoji.counts, Clipboard.items, Files.items)
     onQueryChanged: selected = 0
     onModeChanged: {
@@ -138,14 +136,10 @@ Singleton {
             }).map(item => ({kind: "clip", key: "clip:" + item.id, item: item,
                 name: item.image ? item.width + " × " + item.height + " · " + String(item.format).toUpperCase() + " · " + item.size : item.text}));
         }
-        const found = rank(q, entries, table);
-        const rows = found.map(({entry, action}) => action
+        return rank(q, entries, table).map(({entry, action}) => action
             ? {kind: "action", key: "action:" + countId(entry, action), entry: entry, action: action, name: action.name,
                icon: entry.icon || "application-x-executable"}
             : {kind: "app", key: "app:" + entry.id, entry: entry, name: entry.name, icon: entry.icon || "application-x-executable"});
-        if (q.length && !found.length && browser)
-            rows.push({kind: "web", key: "web", query: q, name: "Search the web", symbol: "local/globe"});
-        return rows;
     }
 
     function find(id: string): var { return apps.find(entry => entry.id === id) || null; }
@@ -209,7 +203,6 @@ Singleton {
         }
         if (row.kind === "clip") Clipboard.copy(row.item);
         else if (row.kind === "file") openFile(row.item, !!reveal);
-        else if (row.kind === "web") Quickshell.execDetached(command(browser, null).concat(["--search", row.query]));
         else return false;
         close();
         return true;

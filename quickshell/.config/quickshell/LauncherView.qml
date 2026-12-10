@@ -361,20 +361,10 @@ Item {
                                 Image {
                                     id: appIcon
                                     anchors.fill: parent
-                                    visible: tile.modelData.kind === "app" || tile.modelData.kind === "action"
                                     sourceSize: Qt.size(96, 96)
                                     asynchronous: true
                                     fillMode: Image.PreserveAspectFit
-                                    source: visible ? Quickshell.iconPath(tile.modelData.icon, "application-x-executable") : ""
-                                }
-                                SymbolIcon {
-                                    id: webIcon
-                                    anchors.centerIn: parent
-                                    visible: tile.modelData.kind === "web"
-                                    width: 28; height: 28
-                                    name: tile.modelData.symbol || "local/globe"
-                                    filled: tile.current
-                                    ink: tile.current ? Theme.palette.primary : Theme.palette.muted
+                                    source: Quickshell.iconPath(tile.modelData.icon, "application-x-executable")
                                 }
                             }
                             UiText {

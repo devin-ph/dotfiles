@@ -11,7 +11,8 @@ set -euo pipefail
 
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 extensions=$HOME/.vscode-oss/extensions
-generated=$config/theme-generated/vscodium-color-theme.json
+generated_dark=$config/theme-generated/vscodium-dark-color-theme.json
+generated_light=$config/theme-generated/vscodium-light-color-theme.json
 
 if ! command -v codium >/dev/null; then
     echo "vscodium: codium is not installed; run ./install vscodium again once it is" >&2
@@ -19,9 +20,11 @@ if ! command -v codium >/dev/null; then
 fi
 
 mkdir -p "$extensions/dotfiles.wallust/themes"
-ln -sfn "$generated" "$extensions/dotfiles.wallust/themes/wallust-color-theme.json"
+ln -sfn "$generated_dark" "$extensions/dotfiles.wallust/themes/wallust-dark-color-theme.json"
+ln -sfn "$generated_light" "$extensions/dotfiles.wallust/themes/wallust-light-color-theme.json"
+rm -f "$extensions/dotfiles.wallust/themes/wallust-color-theme.json"
 # No activation has written the theme yet: write it now from the current wallpaper.
-if [[ ! -e $generated && -s ${XDG_STATE_HOME:-$HOME/.local/state}/theme/current-wallpaper ]]; then
+if [[ ! -e $generated_dark && ! -e $generated_light && -s ${XDG_STATE_HOME:-$HOME/.local/state}/theme/current-wallpaper ]]; then
     "$HOME/.local/bin/theme-update" --generate-only ||
         echo "vscodium: theme-update --generate-only failed; the theme appears with the next wallpaper" >&2
 fi

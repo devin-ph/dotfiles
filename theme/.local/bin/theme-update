@@ -104,6 +104,14 @@ GTK_LIGHT_THEMES = ('Wallust-Light', 'Wallust-Light-alt')
 GTK_ALL_THEMES = GTK_DARK_THEMES + GTK_LIGHT_THEMES
 GTK_THEME_KEY = ('org.gnome.desktop.interface', 'gtk-theme')
 COLOR_SCHEME_KEY = ('org.gnome.desktop.interface', 'color-scheme')
+# VSCodium (ADR-0011, ADR-0013): when portal color-scheme flips between Wallust Dark and Wallust
+# Light, VSCodium's internalSetColorTheme calls ensureLoaded() which is a no-op if that theme was
+# already loaded in the session. Re-replacing the watched theme file after Electron processes the
+# D-Bus SettingChanged signal triggers reloadCurrentColorTheme() on the newly active theme.
+VSCODIUM_SCHEME_SETTLE = 0.35
+COLOR_SCHEME_EVENT = threading.Event()
+COLOR_SCHEME_EVENT.set()
+COLOR_SCHEME_FLIPPED = False
 PORTAL_UNIT = 'xdg-desktop-portal-lxqt.service'
 # systemd starts a unit at most 5 times in 10 s by default and leaves it failed after that, so
 # portal restarts are spaced at least this far apart (at most 4 in 10 s). The last restart and
@@ -223,8 +231,11 @@ class Target:
     when: str | None
     write: str
     template: str | None   # the built file it receives; None for a Kvantum generation
+    polarity: str | None = None
 
-    def configured(self):
+    def configured(self, polarity=None):
+        if self.polarity is not None and polarity is not None and self.polarity != polarity:
+            return False
         return self.when is None or (CONFIG / self.when).is_dir()
 
 
@@ -239,8 +250,8 @@ class Consumer:
     reload: object
     process: str | None
 
-    def file_targets(self):
-        return [t for t in self.targets if t.write != 'kvantum-generation' and t.configured()]
+    def file_targets(self, polarity=None):
+        return [t for t in self.targets if t.write != 'kvantum-generation' and t.configured(polarity)]
 
 
 def load_manifest(path=MANIFEST):
@@ -287,12 +298,15 @@ def load_manifest(path=MANIFEST):
             targets = []
             for raw_target in entry.get('targets') or []:
                 spec = {'path': raw_target} if isinstance(raw_target, str) else raw_target
-                if not isinstance(spec, dict) or set(spec) - {'path', 'when', 'write', 'template'}:
-                    raise ValueError('a target is a path or a table of path, when, write, template')
+                if not isinstance(spec, dict) or set(spec) - {'path', 'when', 'write', 'template', 'polarity'}:
+                    raise ValueError('a target is a path or a table of path, when, write, template, polarity')
                 write = spec.get('write', 'atomic')
                 if write not in WRITES:
                     raise ValueError(f'write must be one of {", ".join(WRITES)}')
                 when = spec.get('when')
+                polarity = spec.get('polarity')
+                if polarity not in (None, 'light', 'dark'):
+                    raise ValueError('polarity must be light or dark')
                 # A file target receives one built file: the consumer's only template, or the
                 # one it names when the consumer has several.
                 source = None
@@ -303,7 +317,7 @@ def load_manifest(path=MANIFEST):
                 elif 'template' in spec:
                     raise ValueError('a kvantum-generation target takes both templates')
                 targets.append(Target(CONFIG / relative(spec.get('path'), 'target path'),
-                                      None if when is None else relative(when, 'when'), write, source))
+                                      None if when is None else relative(when, 'when'), write, source, polarity))
             if not targets:
                 raise ValueError('no targets')
             if entry['validator'] == 'kvantum':
@@ -950,9 +964,10 @@ def activate(directory, wallpaper, generate_only, consumers):
     generate-only has no wallpaper and a zero-length clock: everything commits at once and
     no consumer is told. Returns (clock start on the monotonic clock, warnings)."""
     active = [c for c in consumers if c.phase != 'post']
+    polarity = environment(directory / 'semantic.env').get('polarity', 'dark').strip().lower()
     targets = {}
     for consumer in active:
-        for target in consumer.file_targets():
+        for target in consumer.file_targets(polarity):
             targets[target.path] = (directory / target.template, consumer, target.write)
     prepared, previous, committed = {}, {}, []
     changed, unavailable, warnings = set(), set(), []
@@ -1012,7 +1027,7 @@ def activate(directory, wallpaper, generate_only, consumers):
             members = [c for c in active if c.phase in phases]
             with phase(step, clock):
                 for consumer in members:
-                    for target in consumer.file_targets():
+                    for target in consumer.file_targets(polarity):
                         source, _, write = targets[target.path]
                         if consumer.name in unavailable and target.path not in prepared:
                             continue
@@ -1315,14 +1330,20 @@ def reload_gtk_theme(consumer, failures, clock=None):
     """Update portal color-scheme (prefer-light / prefer-dark) and switch the GTK3 theme
     wrapper twin for the active polarity so running GTK3 apps reload gtk-colors.css.
     A user's custom GTK theme outside the Wallust pair is left untouched."""
+    global COLOR_SCHEME_FLIPPED
     polarity = committed_polarity()
     reached = False
-    target_scheme = 'prefer-light' if polarity == 'light' else 'prefer-dark'
-    current_scheme = (capture(['gsettings', 'get', *COLOR_SCHEME_KEY]) or '').strip().strip('\'"')
-    if current_scheme != target_scheme:
-        reached = True
-        if not run(['gsettings', 'set', *COLOR_SCHEME_KEY, target_scheme], required=False, timeout=5):
-            failures.append(f'{consumer.name} color-scheme switch failed')
+    try:
+        target_scheme = 'prefer-light' if polarity == 'light' else 'prefer-dark'
+        current_scheme = (capture(['gsettings', 'get', *COLOR_SCHEME_KEY]) or '').strip().strip('\'"')
+        if current_scheme != target_scheme:
+            reached = True
+            if run(['gsettings', 'set', *COLOR_SCHEME_KEY, target_scheme], required=False, timeout=5):
+                COLOR_SCHEME_FLIPPED = True
+            else:
+                failures.append(f'{consumer.name} color-scheme switch failed')
+    finally:
+        COLOR_SCHEME_EVENT.set()
 
     current = capture(['gsettings', 'get', *GTK_THEME_KEY])
     name = (current or '').strip().strip('\'"')
@@ -1338,6 +1359,29 @@ def reload_gtk_theme(consumer, failures, clock=None):
         return reached
     if not run(['gsettings', 'set', *GTK_THEME_KEY, target], required=False, timeout=5):
         failures.append(f'{consumer.name} theme switch failed')
+    return True
+
+
+def reload_vscodium(consumer, failures, clock=None):
+    """After a portal color-scheme flip, wait for VSCodium to switch between Wallust Dark and
+    Wallust Light and atomically re-replace the watched theme file so _watch reloads the newly
+    active theme from disk (internalSetColorTheme's ensureLoaded skips already-loaded themes).
+    Same-polarity activations already reloaded from the midpoint commit and return immediately."""
+    COLOR_SCHEME_EVENT.wait(timeout=5.0)
+    flipped = COLOR_SCHEME_FLIPPED
+    if clock is not None and not flipped:
+        return False
+    if flipped:
+        time.sleep(VSCODIUM_SCHEME_SETTLE)
+    targets = consumer.file_targets(committed_polarity())
+    if not targets:
+        return False
+    target = targets[0].path
+    try:
+        content = target.read_bytes()
+        os.replace(replacement(target, content), target)
+    except OSError as error:
+        failures.append(f'{consumer.name} live reload failed ({error})')
     return True
 
 
@@ -1617,7 +1661,8 @@ def reload_zen(consumer, failures, clock=None):
 RELOAD_BUILTINS = {'hyprland': reload_hyprland, 'spotify': reload_spotify,
                    'gtk-theme': reload_gtk_theme, 'lxqt-portal': reload_lxqt_portal,
                    'icon-theme': reload_icon_theme, 'cursor-theme': reload_cursor_theme,
-                   'zen': reload_zen, 'login-screen': reload_login_screen}
+                   'zen': reload_zen, 'login-screen': reload_login_screen,
+                   'vscodium': reload_vscodium}
 
 
 def tell_consumers(consumers, changed=None, clock=None):
@@ -1628,8 +1673,18 @@ def tell_consumers(consumers, changed=None, clock=None):
     returns (failures, consumers told, names skipped as unchanged) in manifest order, and
     re-raises the first error a reload raised (unless raise_error=False, which still reports
     every consumer told, so a rollback can tell them again).'''
+    global COLOR_SCHEME_FLIPPED
     uid = str(os.getuid())
     jobs, unchanged = [], []
+    gtk_pending = any(
+        c.reload == 'gtk-theme' and (changed is None or c.name in changed)
+        for c in consumers
+    )
+    COLOR_SCHEME_FLIPPED = False
+    if gtk_pending:
+        COLOR_SCHEME_EVENT.clear()
+    else:
+        COLOR_SCHEME_EVENT.set()
 
     def tell(consumer, outcome):
         try:

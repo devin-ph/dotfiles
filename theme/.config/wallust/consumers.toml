@@ -14,6 +14,8 @@
 #                template  which of the consumer's templates it receives; needed only when there
 #                       are several (every template goes somewhere)
 #                when   only write it if this config dir exists (the app is set up)
+#                polarity  optional "light" or "dark": only write this target when the active
+#                       polarity matches (so dual-polarity consumers keep each polarity's file clean)
 #                write  "atomic" (default: temp file + rename, rolled back on failure)
 #                       "betterdiscord": in-place write (BetterDiscord's watcher misses renames), also
 #                                        enables the theme in BetterDiscord/data/stable/themes.json
@@ -63,6 +65,10 @@
 #                            *.sock, the zen config's install-zen-receiver) to apply palette.json: it
 #                            sets Zen's workspace gradient, fading along the rest of the clock.
 #                            No socket, or nobody listening, is a silent skip
+#                "vscodium"  when polarity flips, wait for gtk-theme's portal color-scheme switch
+#                            to settle in VSCodium and re-replace the theme file so _watch reloads
+#                            the newly active Wallust Dark / Wallust Light theme instead of using
+#                            VSCodium's stale in-memory cache (ensureLoaded skips loaded themes)
 #              Omitted: the consumer watches its file or reads it on launch.
 #              The consumers of a phase are told all at once (one thread each: process check, then
 #              reload), so a slow one delays neither the others nor the next commit; the log lists
@@ -161,16 +167,21 @@ required = false
 validator = "lua"
 phase = "midpoint"
 
-# VSCodium (ADR-0011): the colour theme of a local extension, dotfiles.wallust, whose theme file
-# is a link to this one (vscodium/hook). The extension's package.json sets _watch, so VSCodium
-# watches the file.
+# VSCodium (ADR-0011, ADR-0013): the colour theme of a local extension, dotfiles.wallust, whose
+# Dark and Light theme files are separate links to these two generated files (vscodium/hook) so
+# switching polarity never cross-contaminates or flashes the other polarity's watcher. When a
+# polarity flip also updates the newly active polarity's palette, reload = "vscodium" re-replaces
+# its file after the portal color-scheme switch settles so _watch reloads it from disk.
 [[consumer]]
 name = "VSCodium"
 template = "vscodium-color-theme.json"
-targets = ["theme-generated/vscodium-color-theme.json"]
+targets = [{ path = "theme-generated/vscodium-dark-color-theme.json", polarity = "dark" },
+           { path = "theme-generated/vscodium-light-color-theme.json", polarity = "light" }]
 required = false
 validator = "json"
 phase = "midpoint"
+reload = "vscodium"
+process = "codium"
 
 # BetterDiscord watches its theme file.
 [[consumer]]

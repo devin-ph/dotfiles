@@ -4,11 +4,16 @@ set -euo pipefail
 tools=$HOME/.config/theme/tools
 kroma_src=$HOME/src/kroma
 
-# Ensure kroma binary is installed in ~/.local/bin/kroma
+# Ensure kroma binary is installed in ~/.local/bin/kroma (clone & build on a fresh machine)
 if ! command -v kroma >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/kroma" ]]; then
+    if [[ ! -d "$kroma_src" ]]; then
+        mkdir -p "$(dirname "$kroma_src")"
+        echo "theme: cloning kroma into $kroma_src..."
+        git clone https://github.com/devin-ph/kroma "$kroma_src" || true
+    fi
     if [[ -f "$kroma_src/Cargo.toml" ]]; then
         echo "theme: building kroma from $kroma_src..."
-        cargo build --release --manifest-path "$kroma_src/Cargo.toml" -p kroma
+        cargo build --release --manifest-path "$kroma_src/Cargo.toml" --workspace
         install -Dm755 "$kroma_src/target/release/kroma" "$HOME/.local/bin/kroma"
     else
         echo "theme: kroma not found in PATH and $kroma_src missing; install kroma first" >&2

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# One-command fresh-machine bootstrap for dotfiles + kroma + hardware-adaptive system config.
+# Usage: ./bootstrap [--no-system] [--no-sddm] [--no-sync]
+set -euo pipefail
+
+DOTFILES=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+DO_SYSTEM=1
+DO_SDDM=1
+DO_SYNC=1
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --no-system) DO_SYSTEM=0; shift ;;
+        --no-sddm)   DO_SDDM=0; shift ;;
+        --no-sync)   DO_SYNC=0; shift ;;
+        -h|--help)
+            cat <<'EOF'
+Usage: ./bootstrap [OPTIONS]
+
+Sets up the complete desktop environment on a fresh machine in one command:
+  1. ./install          (packages, user configs, auto-clone & build kroma, hooks)
+  2. ./install system   (hardware-adaptive udev/systemd rules for this machine)
+  3. kroma-sddm-sync    (only if SDDM is installed)
+  4. kroma sync + doctor
+
+Options:
+  --no-system  Skip root system configs (./install system)
+  --no-sddm    Skip SDDM login screen sync setup
+  --no-sync    Skip initial wallpaper cache pre-warm
+EOF
+            exit 0
+            ;;
+        *) echo "bootstrap: unknown option '$1'" >&2; exit 2 ;;
+    esac
+done
+
+step() { printf '\n\033[1;36m[%s]\033[0m %s\n' "$1" "$2"; }
+
+step "1/4" "Installing user configs, packages & kroma..."
+"$DOTFILES/install"
+
+if [[ $DO_SYSTEM -eq 1 ]]; then
+    step "2/4" "Applying hardware-adaptive system configs (sudo)..."
+    "$DOTFILES/install" system
+else
+    step "2/4" "Skipping system configs (--no-system)"
+fi
+
+if [[ $DO_SDDM -eq 1 ]] && command -v sddm >/dev/null 2>&1 && [[ -x "$HOME/src/kroma/extras/sddm-sync/install" ]]; then
+    step "3/4" "Installing kroma SDDM login screen sync (sudo)..."
+    sudo "$HOME/src/kroma/extras/sddm-sync/install"
+else
+    step "3/4" "Skipping SDDM sync (SDDM not installed or --no-sddm)"
+fi
+
+if [[ $DO_SYNC -eq 1 ]] && [[ -x "$HOME/.local/bin/kroma" ]]; then
+    step "4/4" "Pre-warming wallpaper caches & running diagnostics..."
+    "$HOME/.local/bin/kroma" sync
+    "$HOME/.local/bin/kroma" doctor
+else
+    step "4/4" "Done."
+fi
+
+printf '\n\033[1;32mBootstrap complete!\033[0m Log in to Hyprland to enjoy your synchronized desktop.\n'

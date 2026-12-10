@@ -309,3 +309,14 @@ required = false
 validator = "none"
 phase = "post"
 reload = ["keyboard-rgb"]
+
+# Generic RGB mouse sync (mouse-rgb: auto-detects OpenRGB -> libratbag/ratbagctl -> kernel LED sysfs;
+# exits 0 silently when no supported RGB mouse or daemon is present).
+[[consumer]]
+name = "Mouse RGB"
+template = "mouse-rgb"
+targets = ["theme-generated/mouse-rgb"]
+required = false
+validator = "none"
+phase = "post"
+reload = ["mouse-rgb"]

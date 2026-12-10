@@ -21,6 +21,9 @@ hl.on("hyprland.start", function ()
    hl.exec_cmd("wl-paste --type image --watch cliphist -max-items 200 store")
    -- Only locks before sleep: hypridle.conf has no idle listener (theme ADR-0008).
    hl.exec_cmd("hypridle")
+   -- Optional OpenRGB SDK server for instant (~20ms) mouse-rgb sync when installed.
+   local openrgb = io.open("/usr/bin/openrgb")
+   if openrgb then openrgb:close(); hl.exec_cmd("openrgb --server") end
    -- Mounts USB drives as they are plugged in. No tray: its notifications are UI host toasts.
    hl.exec_cmd("udiskie --automount --notify --no-tray")
 end)

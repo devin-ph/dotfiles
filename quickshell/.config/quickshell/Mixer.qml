@@ -150,10 +150,25 @@ Singleton {
     }
     function isStream(node: var): bool { return streams.includes(node); }
     function isDefault(node: var): bool { return !!node && (node === defaultSink || node === defaultSource); }
+    function streamAppName(node: var): string {
+        const props = node && node.properties || {};
+        const rawName = String(props["application.name"] || "").trim();
+        const bin = String(props["application.process.binary"] || "").trim();
+        const appId = String(props["application.id"] || "").trim();
+        const cleanBin = bin.replace(/\.bin$|-bin$/i, "");
+        const engineName = /^(webrtc\s*voiceengine|audioipc|chromium|electron|pulseaudio|pipewire|alsa\s*plug-in|cubeb)/i.test(rawName);
+        for (const candidate of [appId, bin, cleanBin, engineName ? "" : rawName]) {
+            if (!candidate) continue;
+            const entry = DesktopEntries.heuristicLookup(candidate);
+            if (entry && entry.name) return entry.name;
+        }
+        if (!engineName && rawName.length) return rawName;
+        if (cleanBin.length) return cleanBin[0].toUpperCase() + cleanBin.slice(1);
+        return rawName;
+    }
     function label(node: var): string {
         if (!node) return "Device unavailable";
-        const props = node.properties || {};
-        return (isStream(node) ? props["application.name"] : "") || node.description || node.nickname || node.name;
+        return (isStream(node) ? streamAppName(node) : "") || node.description || node.nickname || node.name;
     }
     function detail(node: var): string {
         const props = node && node.properties || {};
